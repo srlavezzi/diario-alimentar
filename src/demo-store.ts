@@ -23,6 +23,7 @@ export function demoStore(): Store {
     if (i % 4 === 0) body.set(`${ago(i)}_${p}`, { date: ago(i), p, kg: p === "a" ? 82 - i * 0.1 : 61 - i * 0.05, waist: p === "a" ? 92 - i / 8 : 74, fat: p === "a" ? 25 + i / 10 : 30, muscle: 36 - i / 20, visceral: 8, bmi: 26, chest: 97, belly: 92, at: Date.now() });
   }
   log.set(docId(ago(0), "a", "pa"), { date: ago(0), p: "a", m: "pa", text: "Iogurte natural, 30 g de aveia, 1 banana", time: "08:15", at: Date.now() });
+  log.set(docId(ago(1), "b", "pa"), { date: ago(1), p: "b", m: "pa", text: "", time: "", skip: true, at: Date.now() });
   log.set(docId(ago(0), "b", "pa"), { date: ago(0), p: "b", m: "pa", text: "Torrada integral com queijo fresco, café", time: "08:40", at: Date.now() });
   water.set(`${ago(0)}_a`, { date: ago(0), p: "a", ml: 1250, goal: 2500, at: Date.now() });
   ["Aveia", "Iogurtes naturais x6", "Bananas", "Peito de frango"].forEach((t, i) => shop.set("s" + i, { id: "s" + i, text: t, done: i === 2, at: Date.now() + i }));

@@ -30,7 +30,7 @@ export async function loadMonth() {
 function draw() {
   const [y, m] = ym.split("-").map(Number), days = new Date(y, m, 0).getDate(), lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
   const count = new Map<string, number>(), wet = new Set<string>();
-  for (const e of log) if (e.date.startsWith(ym) && (e.text.trim() || e.time)) count.set(e.date + e.p, (count.get(e.date + e.p) ?? 0) + 1);
+  for (const e of log) if (e.date.startsWith(ym) && (e.skip || e.text.trim() || e.time)) count.set(e.date + e.p, (count.get(e.date + e.p) ?? 0) + 1);
   for (const w of water) if (w.date.startsWith(ym) && w.ml >= w.goal) wet.add(w.date + w.p);
   const t = today();
   let cells = ["S", "T", "Q", "Q", "S", "S", "D"].map(d => `<span class="wd">${d}</span>`).join("") + "<span></span>".repeat(lead);

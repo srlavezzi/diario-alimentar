@@ -1,5 +1,5 @@
 export type Person = "a" | "b";
-export type Entry = { date: string; p: Person; m: string; text: string; at: number; time?: string };
+export type Entry = { date: string; p: Person; m: string; text: string; at: number; time?: string; skip?: boolean };
 export type Names = { a: string; b: string };
 export type Goals = { a: number; b: number };
 export type Water = { date: string; p: Person; ml: number; goal: number; at: number };

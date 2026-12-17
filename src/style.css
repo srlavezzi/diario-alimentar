@@ -222,3 +222,11 @@ dialog label{margin-bottom:12px}
 
 /* quem entrou fica à esquerda e primeiro */
 body[data-me=b] .pair>[data-p=b],body[data-me=b] #water>[data-p=b],body[data-me=b] .seg>[data-s=b]{order:-1}
+
+/* não comi */
+.skipb{align-self:flex-start;min-height:34px;padding:0 10px;margin-top:6px;font-size:13px;font-weight:500;color:var(--mut);border:1px dashed var(--line);border-radius:999px;background:none}
+.skipb[hidden]{display:none}
+.skipped{display:none;align-items:center;justify-content:space-between;gap:4px;min-height:44px;padding:0 2px 0 10px;margin-top:2px;border-radius:10px;background:var(--soft);color:var(--mut);font-size:14px;white-space:nowrap}
+.skipped .undo{min-height:36px;padding:0 8px;font-size:14px;color:var(--ink);background:none;border:0;text-decoration:underline}
+.meal.skip .skipped{display:flex}
+.meal.skip textarea,.meal.skip .tm,.meal.skip .sug{display:none}

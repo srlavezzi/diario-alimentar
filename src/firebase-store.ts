@@ -16,7 +16,7 @@ export function firebaseStore(): Store {
   auth.languageCode = "pt";
   const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
   const log = collection(db, "log"), water = collection(db, "water"), body = collection(db, "body"), shop = collection(db, "shop");
-  const entry = (x: any): Entry => ({ date: String(x.date), p: per(x.p), m: String(x.m), text: String(x.text ?? ""), at: Number(x.at) || 0, time: /^\d\d:\d\d$/.test(String(x.time ?? "")) ? String(x.time) : "" });
+  const entry = (x: any): Entry => ({ date: String(x.date), p: per(x.p), m: String(x.m), text: String(x.text ?? ""), at: Number(x.at) || 0, time: /^\d\d:\d\d$/.test(String(x.time ?? "")) ? String(x.time) : "", skip: x.skip === true || undefined });
   const wat = (x: any): Water => ({ date: String(x.date), p: per(x.p), ml: num(x.ml) ?? 0, goal: num(x.goal) ?? 2000, at: Number(x.at) || 0 });
   const bod = (x: any): Body => { const b: Body = { date: String(x.date), p: per(x.p), at: Number(x.at) || 0 }; for (const f of BODY_FIELDS) b[f] = num(x[f]); return b; };
   const between = (c: typeof log, from: string, to: string) => query(c, where("date", ">=", from), where("date", "<=", to));
@@ -28,7 +28,7 @@ export function firebaseStore(): Store {
     watchDay: (date, cb, err) =>
       onSnapshot(query(log, where("date", "==", date)), { includeMetadataChanges: true },
         s => cb(s.docs.map(d => entry(d.data())), s.metadata.fromCache), err),
-    put: e => setDoc(doc(log, docId(e.date, e.p, e.m)), e),
+    put: e => setDoc(doc(log, docId(e.date, e.p, e.m)), clean(e)),
     del: (date, p, m) => deleteDoc(doc(log, docId(date, p, m))),
     range: async (from, to) => (await getDocs(between(log, from, to))).docs.map(d => entry(d.data())),
     getPeople: async () => { const x = (await getDoc(doc(db, "config", "people"))).data() ?? {}; return { a: x.a ? String(x.a) : undefined, b: x.b ? String(x.b) : undefined }; },

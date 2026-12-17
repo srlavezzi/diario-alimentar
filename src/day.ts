@@ -11,7 +11,7 @@ const cp = (p: Person, m: string) => $<HTMLButtonElement>(`c-${p}-${m}`);
 const sg = (p: Person, m: string) => $(`g-${p}-${m}`);
 
 let ready = false, unsub: (() => void) | null = null;
-const timers: Record<string, number> = {}, dirty: Record<string, boolean> = {};
+const timers: Record<string, number> = {}, dirty: Record<string, boolean> = {}, skip: Record<string, boolean> = {};
 
 export function initDay() {
   $("grid").innerHTML = M.map(([m, l, ph]) =>
@@ -22,6 +22,8 @@ export function initDay() {
         `<button class="cp" id="c-${p}-${m}" data-p="${p}" data-m="${m}" disabled></button></div>` +
         `<textarea id="t-${p}-${m}" data-p="${p}" data-m="${m}" placeholder="${ph}" rows="2" disabled></textarea>` +
         `<div class="sug" id="g-${p}-${m}" hidden></div>` +
+        `<button class="skipb" id="k-${p}-${m}" data-p="${p}" data-m="${m}" type="button">Não comi</button>` +
+        `<div class="skipped"><span>Não comeu</span><button class="undo" data-p="${p}" data-m="${m}" type="button">Desfazer</button></div>` +
       `</div>`).join("") + `</div></section>`).join("");
 
   initWater();
@@ -32,6 +34,7 @@ export function initDay() {
   $("v-dia").addEventListener("input", edited);
   $("v-dia").addEventListener("change", edited);
   $("v-dia").addEventListener("click", onCopy);
+  $("grid").addEventListener("click", onSkip);
   $("v-dia").addEventListener("focusin", e => { const t = e.target; if (t instanceof HTMLTextAreaElement) showSug(t.dataset.p as Person, t.dataset.m!); });
   $("v-dia").addEventListener("focusout", e => { const t = e.target; if (t instanceof HTMLTextAreaElement) { const p = t.dataset.p as Person, m = t.dataset.m!; setTimeout(() => { if (document.activeElement !== t) sg(p, m).hidden = true; }, 200); } });
   // tocar numa sugestão não tira o foco da caixa
@@ -95,14 +98,19 @@ export function label() {
 }
 const addDayFrom = (s: string, n: number) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
 
-const filled = (p: Person, m: string) => !!(ta(p, m).value.trim() || hr(p, m).value);
-function syncCopy(p: Person, m: string) { cp(p, m).disabled = !ready || !filled(p, m); }
+const filled = (p: Person, m: string) => !!(skip[p + "_" + m] || ta(p, m).value.trim() || hr(p, m).value);
+function syncCopy(p: Person, m: string) {
+  cp(p, m).disabled = !ready || !filled(p, m);
+  const k = p + "_" + m, card = ta(p, m).closest(".meal")!;
+  card.classList.toggle("skip", !!skip[k]);
+  $(`k-${p}-${m}`).hidden = !ready || filled(p, m); // "Não comi" só com a refeição vazia
+}
 
 function fill(p: Person, m: string, e: Entry | null) {
   const t = ta(p, m), h = hr(p, m), s = st(p, m), k = p + "_" + m;
   const focused = document.activeElement === t || document.activeElement === h;
-  if (!focused && !dirty[k]) { t.value = e ? e.text : ""; h.value = e?.time || ""; grow(t); tmark(p, m); }
-  if (!dirty[k]) { s.className = ""; s.textContent = e && e.at ? "escrito às " + hm(e.at) : ""; }
+  if (!focused && !dirty[k]) { t.value = e ? e.text : ""; h.value = e?.time || ""; skip[k] = !!e?.skip; grow(t); tmark(p, m); }
+  if (!dirty[k]) { s.className = ""; s.textContent = e && e.at ? (e.skip ? "marcado às " : "escrito às ") + hm(e.at) : ""; }
   syncCopy(p, m);
 }
 function enable(on: boolean) { document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("#grid textarea, #grid .ctl input").forEach(t => (t.disabled = !on)); }
@@ -122,10 +130,10 @@ export function subscribe() {
   watchWaterDay();
 }
 
-function save(p: Person, m: string, date: string, text: string, time: string, note = "guardado") {
-  const k = p + "_" + m;
-  enqueue("log_" + date + "_" + k, () => (text.trim() || time ? ctx.store.put({ date, p, m, text, time, at: Date.now() }) : ctx.store.del(date, p, m))).then(() => {
-    if (date === ctx.day) { delete dirty[k]; const s = st(p, m); s.className = "ok"; s.textContent = text.trim() || time ? `${note} ${hm(Date.now())}` : ""; }
+function save(p: Person, m: string, date: string, text: string, time: string, note = "guardado", sk = false) {
+  const k = p + "_" + m, has = sk || !!(text.trim() || time);
+  enqueue("log_" + date + "_" + k, () => (has ? ctx.store.put({ date, p, m, text: sk ? "" : text, time: sk ? "" : time, skip: sk || undefined, at: Date.now() }) : ctx.store.del(date, p, m))).then(() => {
+    if (date === ctx.day) { delete dirty[k]; const s = st(p, m); s.className = "ok"; s.textContent = has ? `${note} ${hm(Date.now())}` : ""; }
   }, e => { console.error(e); if (date === ctx.day) { delete dirty[k]; st(p, m).textContent = "erro ao guardar"; } });
 }
 
@@ -152,16 +160,16 @@ function onCopy(e: Event) {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".cp");
   if (!b || b.disabled) return;
   const p = b.dataset.p as Person, m = b.dataset.m!, o = other(p);
-  const text = ta(p, m).value, time = hr(p, m).value, dest = ta(o, m);
-  if (filled(o, m) && (dest.value !== text || hr(o, m).value !== time) && !b.classList.contains("warn")) {
+  const text = ta(p, m).value, time = hr(p, m).value, dest = ta(o, m), sk = !!skip[p + "_" + m];
+  if (filled(o, m) && (dest.value !== text || hr(o, m).value !== time || !!skip[o + "_" + m] !== sk) && !b.classList.contains("warn")) {
     b.classList.add("warn"); b.textContent = "Substituir?";
     setTimeout(() => b.classList.contains("warn") && copyLabel(p, m), 4000);
     return;
   }
   const ko = o + "_" + m;
   clearTimeout(timers[ko]); delete timers[ko];
-  dest.value = text; hr(o, m).value = time; grow(dest); tmark(o, m); dirty[ko] = true;
-  save(o, m, ctx.day, text, time, "copiado");
+  dest.value = sk ? "" : text; hr(o, m).value = sk ? "" : time; skip[ko] = sk; grow(dest); tmark(o, m); dirty[ko] = true;
+  save(o, m, ctx.day, dest.value, hr(o, m).value, "copiado", sk);
   syncCopy(o, m);
   b.classList.remove("warn"); b.textContent = "Copiado ✓"; setTimeout(() => copyLabel(p, m), 1500);
 }
@@ -170,7 +178,18 @@ export function flush() {
   for (const k in timers) {
     clearTimeout(timers[k]); delete timers[k];
     const [p, m] = k.split("_") as [Person, string];
-    if (dirty[k]) save(p, m, ctx.day, ta(p, m).value, hr(p, m).value);
+    if (dirty[k]) save(p, m, ctx.day, ta(p, m).value, hr(p, m).value, "guardado", !!skip[k]);
   }
+}
+// "Não comi" marca a refeição como saltada; "Desfazer" volta a deixá-la vazia. Grava logo.
+function onSkip(e: Event) {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".skipb, .undo");
+  if (!b || !ready) return;
+  const p = b.dataset.p as Person, m = b.dataset.m!, k = p + "_" + m, on = b.classList.contains("skipb");
+  clearTimeout(timers[k]); delete timers[k];
+  skip[k] = on; ta(p, m).value = ""; hr(p, m).value = ""; grow(ta(p, m)); tmark(p, m); dirty[k] = true;
+  sg(p, m).hidden = true;
+  save(p, m, ctx.day, "", "", on ? "marcado" : "guardado", on);
+  syncCopy(p, m);
 }
 export function goTo(d: string) { flush(); for (const k in dirty) delete dirty[k]; ctx.day = d; label(); subscribe(); }
