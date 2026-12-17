@@ -2,7 +2,7 @@ import { initializeApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, setDoc, deleteDoc, updateDoc, addDoc, onSnapshot, query, where, getDocs,
+  collection, doc, setDoc, deleteDoc, updateDoc, addDoc, onSnapshot, query, where, getDocs, getDoc,
 } from "firebase/firestore";
 import { firebaseConfig } from "./firebase-config";
 import { BODY_FIELDS, docId, type Body, type Entry, type Goals, type Names, type Person, type ShopItem, type Store, type Water } from "./store";
@@ -31,6 +31,7 @@ export function firebaseStore(): Store {
     put: e => setDoc(doc(log, docId(e.date, e.p, e.m)), e),
     del: (date, p, m) => deleteDoc(doc(log, docId(date, p, m))),
     range: async (from, to) => (await getDocs(between(log, from, to))).docs.map(d => entry(d.data())),
+    getPeople: async () => { const x = (await getDoc(doc(db, "config", "people"))).data() ?? {}; return { a: x.a ? String(x.a) : undefined, b: x.b ? String(x.b) : undefined }; },
     watchNames: cb => { onSnapshot(doc(db, "config", "names"), s => { const x = s.data(); if (x) cb({ a: String(x.a || "Pessoa 1"), b: String(x.b || "Pessoa 2") }); }, () => {}); },
     setNames: (n: Names) => setDoc(doc(db, "config", "names"), n),
     watchGoals: cb => { onSnapshot(doc(db, "config", "goals"), s => { const x = s.data(); if (x) cb({ a: num(x.a) ?? 2000, b: num(x.b) ?? 2000 }); }, () => {}); },

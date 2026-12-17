@@ -40,7 +40,10 @@ export const ctx = {
   goals: { a: 2000, b: 2000 } as Goals,
   day: today(),
   show: "both" as "a" | "b" | "both",
+  me: "a" as Person, // pessoa ligada ao email de quem entrou
 };
+// Eu primeiro (à esquerda), depois o outro.
+export const order = (): Person[] => [ctx.me, other(ctx.me)];
 export const onCtx = (f: Listener) => listeners.add(f);
 export const changed = () => listeners.forEach(f => f());
 

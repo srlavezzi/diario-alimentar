@@ -56,6 +56,11 @@ store.onUser(email => {
   if (email && !started) {
     started = true;
     route();
+    store.getPeople().then(pp => {
+      const e = email.toLowerCase();
+      ctx.me = pp.b?.toLowerCase() === e ? "b" : "a";
+      document.body.dataset.me = ctx.me; changed();
+    }).catch(console.error);
     store.watchNames(n => { ctx.names = n; changed(); });
     store.watchGoals(g => { ctx.goals = g; changed(); });
     subscribe();

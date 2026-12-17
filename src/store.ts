@@ -19,6 +19,7 @@ export interface Store {
   del(date: string, p: Person, m: string): Promise<void>;
   range(from: string, to: string): Promise<Entry[]>;
   // nomes e metas
+  getPeople(): Promise<{ a?: string; b?: string }>;
   watchNames(cb: (n: Names) => void): void;
   setNames(n: Names): Promise<void>;
   watchGoals(cb: (g: Goals) => void): void;

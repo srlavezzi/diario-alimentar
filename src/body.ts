@@ -1,6 +1,6 @@
 // Separador Peso: uma pessoa de cada vez. Números grandes que escolhem o gráfico, lista de consultas.
 import { BODY_FIELDS, type Body, type BodyField, type Person } from "./store";
-import { $, P, ctx, esc, fmtDay, onCtx, today } from "./util";
+import { $, P, order, ctx, esc, fmtDay, onCtx, today } from "./util";
 
 type Meta = { l: string; s: string; u: string; lo: number; hi: number; ph: string };
 export const FIELD: Record<BodyField, Meta> = {
@@ -17,7 +17,7 @@ export const FIELD: Record<BodyField, Meta> = {
 const MAIN: BodyField[] = ["kg", "fat", "waist"];
 const MORE: BodyField[] = ["muscle", "bmi", "visceral", "chest", "belly", "hip"];
 
-let list: Body[] = [], metric: BodyField = "kg", who: Person = "a", openRow = "", moreOpen = false;
+let list: Body[] = [], metric: BodyField = "kg", who: Person = "a", chose = false, openRow = "", moreOpen = false;
 export const bodyList = () => list;
 
 export const fmt = (f: BodyField, v: number) =>
@@ -31,16 +31,14 @@ function delta(f: BodyField, a: number, b: number) {
 }
 
 export function initBody() {
-  let saved: string | null = null; try { saved = localStorage.getItem("bwho"); } catch {}
-  who = saved === "a" || saved === "b" ? saved : ctx.show === "b" ? "b" : "a";
-
+  
   const inp = (f: BodyField) => `<label>${FIELD[f].l}${unit(f) ? ` (${unit(f)})` : ""}<input id="b-${f}" inputmode="decimal" autocomplete="off" placeholder="Ex.: ${FIELD[f].ph}"></label>`;
   $("bform").innerHTML = `<div class="mgrid">${inp("kg")}${inp("waist")}</div>` +
     `<details class="more" id="bdet"><summary>Mais medidas</summary><div class="mgrid">${["bmi", "fat", "muscle", "visceral", "chest", "belly", "hip"].map(f => inp(f as BodyField)).join("")}</div></details>`;
 
   $("bwho").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-p]"); if (!b) return;
-    who = b.dataset.p as Person; openRow = ""; try { localStorage.setItem("bwho", who); } catch {}
+    who = b.dataset.p as Person; chose = true; openRow = "";
     draw();
   });
   $("bstats").addEventListener("click", e => {
@@ -102,8 +100,9 @@ async function save() {
 const mine = () => list.filter(b => b.p === who);
 
 function draw() {
-  $("bwho").innerHTML = P.map(p => `<button data-p="${p}" aria-pressed="${p === who}"></button>`).join("");
-  $("bwho").querySelectorAll("button").forEach((b, i) => (b.textContent = ctx.names[P[i]]));
+  if (!chose) who = ctx.me; // abre sempre em mim; troca só se eu escolher
+  $("bwho").innerHTML = order().map(p => `<button data-p="${p}" aria-pressed="${p === who}"></button>`).join("");
+  $("bwho").querySelectorAll("button").forEach((b, i) => (b.textContent = ctx.names[order()[i]]));
 
   const rec = mine();
   const tile = (f: BodyField, extraCls = "") => {

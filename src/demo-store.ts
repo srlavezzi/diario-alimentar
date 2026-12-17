@@ -35,6 +35,7 @@ export function demoStore(): Store {
     put: async e => { log.set(docId(e.date, e.p, e.m), e); fire(); },
     del: async (d, p, m) => { log.delete(docId(d, p, m)); fire(); },
     range: async (f, t) => inRange(log, f, t),
+    getPeople: async () => (new URLSearchParams(location.search).get("me") === "b" ? { a: "outro@local", b: "demo@local" } : { a: "demo@local", b: "outro@local" }),
     watchNames: cb => cb(names),
     setNames: async n => { names = n; },
     watchGoals: cb => { sub(() => cb(goals)); },

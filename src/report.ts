@@ -1,5 +1,5 @@
 // Separador Consulta: resumo de um intervalo de datas para mostrar à nutricionista.
-import { $, M, P, addDays, copy, ctx, fmtDay, liters, msg, share, today } from "./util";
+import { $, M, P, order, addDays, copy, ctx, fmtDay, liters, msg, share, today } from "./util";
 
 let text = "";
 
@@ -23,7 +23,7 @@ async function build() {
     const days: string[] = []; for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
     const long = (s: string) => fmtDay(s, { day: "numeric", month: "long" });
     let out = `Diário alimentar: ${long(from)} a ${long(to)}\n`;
-    for (const p of P) {
+    for (const p of order()) {
       out += `\n=== ${ctx.names[p]} ===\n`;
       let full = 0, wet = 0;
       for (const d of days) {

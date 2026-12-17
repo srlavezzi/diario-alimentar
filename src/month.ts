@@ -1,6 +1,6 @@
 // Separador Mês: calendário com o estado de cada dia para os dois.
 import type { Entry, Water } from "./store";
-import { $, P, ctx, iso, pad, today, onCtx } from "./util";
+import { $, P, order, ctx, iso, pad, today, onCtx } from "./util";
 
 let ym = today().slice(0, 7), log: Entry[] = [], water: Water[] = [], loading = 0;
 let open: (d: string) => void = () => {};
@@ -37,7 +37,7 @@ function draw() {
   const stats = { a: { full: 0, water: 0 }, b: { full: 0, water: 0 } };
   for (let d = 1; d <= days; d++) {
     const ds = `${ym}-${pad(d)}`;
-    const dots = P.map(p => {
+    const dots = order().map(p => {
       const n = count.get(ds + p) ?? 0;
       if (n >= 4) stats[p].full++;
       if (wet.has(ds + p)) stats[p].water++;
@@ -46,12 +46,12 @@ function draw() {
     cells += `<button data-d="${ds}" class="${ds === t ? "now" : ""}${ds > t ? " fut" : ""}" aria-label="${d}"><span>${d}</span><span class="dots">${dots}</span></button>`;
   }
   $("mcal").innerHTML = cells;
-  $("mstats").innerHTML = P.map(p =>
+  $("mstats").innerHTML = order().map(p =>
     `<div class="card tile"><span class="big">${stats[p].full}</span><span class="lbl"></span><span class="sub"></span></div>`).join("");
   $("mstats").querySelectorAll(".tile").forEach((el, i) => {
-    const p = P[i];
+    const p = order()[i];
     el.querySelector(".lbl")!.textContent = `dias completos · ${ctx.names[p]}`;
     el.querySelector(".sub")!.textContent = `meta de água cumprida em ${stats[p].water} dia${stats[p].water === 1 ? "" : "s"}`;
   });
-  $("mlegend").textContent = `Bolinha da esquerda: ${ctx.names.a}. Da direita: ${ctx.names.b}. Cheia: 4 ou mais refeições. Meia: 1 a 3. Com aro: meta de água cumprida.`;
+  $("mlegend").textContent = `Bolinha da esquerda: ${ctx.names[order()[0]]}. Da direita: ${ctx.names[order()[1]]}. Cheia: 4 ou mais refeições. Meia: 1 a 3. Com aro: meta de água cumprida.`;
 }
