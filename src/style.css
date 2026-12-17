@@ -230,3 +230,35 @@ body[data-me=b] .pair>[data-p=b],body[data-me=b] #water>[data-p=b],body[data-me=
 .skipped .undo{min-height:36px;padding:0 8px;font-size:14px;color:var(--ink);background:none;border:0;text-decoration:underline}
 .meal.skip .skipped{display:flex}
 .meal.skip textarea,.meal.skip .tm,.meal.skip .sug{display:none}
+
+/* próxima consulta */
+.next{display:flex;flex-direction:column;gap:2px;padding:14px;margin-bottom:6px}
+.nhd{display:flex;justify-content:space-between;align-items:center}
+.next .sub{color:var(--mut);font-size:14px}
+.nset{display:grid;gap:4px;margin-top:10px;font-size:14px;color:var(--mut);font-weight:500}
+.nset[hidden]{display:none}
+.nset input{font:16px var(--font);color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px;width:100%;-webkit-appearance:none;appearance:none}
+.nprog{display:grid;gap:8px;margin-top:12px}
+.nprog:empty{display:none}
+.nprog .lbl{font-size:13px}
+.nrow{display:grid;grid-template-columns:5.5em 1fr auto;align-items:center;gap:10px;font-size:14px}
+.nrow .who{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nrow .bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
+.nrow .bar i{display:block;height:100%;background:var(--ink);border-radius:99px}
+.nrow b{font-weight:600;font-variant-numeric:tabular-nums}
+.actions[hidden]{display:none}
+
+/* calendário da próxima consulta */
+#ndlg{width:min(94vw,400px)}
+#ndlg .mnav{margin:0 0 4px}
+.cal.pick{padding:0;gap:4px;margin-bottom:10px}
+.cal.pick button{min-height:42px;padding:0;justify-content:center;font-size:16px;border-radius:12px}
+.cal.pick button:disabled{opacity:.25}
+.cal.pick button.today{box-shadow:inset 0 0 0 1.5px var(--line)}
+.cal.pick button.sel{background:var(--inv);color:var(--invink);font-weight:700}
+.ntime{display:grid;gap:6px;margin:4px 0 0}
+.ntime[hidden]{display:none}
+.ntime span{color:var(--ink);font-weight:600;font-size:16px}
+.ntime input[type=time]{width:100%;min-height:44px;font-size:18px}
+#ndlg .actions .link{margin-left:auto}
+#ndlg .actions .link[hidden]{display:none}

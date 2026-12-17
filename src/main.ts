@@ -7,7 +7,7 @@ import { initDay, label, subscribe, goTo, flush } from "./day";
 import { initMonth, loadMonth } from "./month";
 import { initBody, watchBodyData } from "./body";
 import { initShop, watchShopData } from "./shop";
-import { initReport } from "./report";
+import { initReport, watchNextData, drawNext } from "./report";
 import { loadSuggest } from "./suggest";
 
 const store: Store = new URLSearchParams(location.search).has("demo") ? demoStore() : firebaseStore();
@@ -28,6 +28,7 @@ function route() {
   $("title").textContent = v === "dia" ? "Diário" : VIEWS[v];
   document.querySelectorAll<HTMLAnchorElement>("#tabs a").forEach(a => a.toggleAttribute("aria-current", a.dataset.v === v));
   if (v === "mes") loadMonth();
+  if (v === "consulta") drawNext();
   if (v === "dia") label();
   try { localStorage.setItem("view", v); } catch {}
   scrollTo(0, 0);
@@ -62,6 +63,7 @@ store.onUser(email => {
       document.body.dataset.me = ctx.me; changed();
     }).catch(console.error);
     store.watchNames(n => { ctx.names = n; changed(); });
+    watchNextData();
     store.watchGoals(g => { ctx.goals = g; changed(); });
     subscribe();
     stops = [watchBodyData(), watchShopData()];

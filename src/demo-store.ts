@@ -5,6 +5,7 @@ export function demoStore(): Store {
   const pad = (n: number) => String(n).padStart(2, "0");
   const ago = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const log = new Map<string, Entry>(), water = new Map<string, Water>(), body = new Map<string, Body>(), shop = new Map<string, ShopItem>();
+  let next = { date: (() => { const d = new Date(); d.setDate(d.getDate() + 14); return d.toISOString().slice(0, 10); })(), time: "10:30" };
   let names: Names = { a: "Ele", b: "Ela" }, goals: Goals = { a: 2500, b: 2000 };
   const subs = new Set<() => void>();
   const fire = () => subs.forEach(f => f());
@@ -39,6 +40,8 @@ export function demoStore(): Store {
     getPeople: async () => (new URLSearchParams(location.search).get("me") === "b" ? { a: "outro@local", b: "demo@local" } : { a: "demo@local", b: "outro@local" }),
     watchNames: cb => cb(names),
     setNames: async n => { names = n; },
+    watchNext: cb => { sub(() => cb(next)); },
+    setNext: async d => { next = d; fire(); },
     watchGoals: cb => { sub(() => cb(goals)); },
     setGoals: async g => { goals = g; fire(); },
     watchWater: (date, cb) => sub(() => cb([...water.values()].filter(w => w.date === date))),

@@ -1,6 +1,6 @@
 // Separador Peso: uma pessoa de cada vez. Números grandes que escolhem o gráfico, lista de consultas.
 import { BODY_FIELDS, type Body, type BodyField, type Person } from "./store";
-import { $, P, order, ctx, esc, fmtDay, onCtx, today } from "./util";
+import { $, P, order, changed, ctx, esc, fmtDay, onCtx, today } from "./util";
 
 type Meta = { l: string; s: string; u: string; lo: number; hi: number; ph: string };
 export const FIELD: Record<BodyField, Meta> = {
@@ -77,7 +77,7 @@ export function initBody() {
   onCtx(draw);
 }
 
-export function watchBodyData() { return ctx.store.watchBody(l => { list = l.sort((x, y) => x.date.localeCompare(y.date)); draw(); }); }
+export function watchBodyData() { return ctx.store.watchBody(l => { list = l.sort((x, y) => x.date.localeCompare(y.date)); changed(); }); } // changed() redesenha o Peso e a próxima consulta
 
 const n = (s: string) => { const v = parseFloat(s.replace(",", ".")); return isFinite(v) ? v : undefined; };
 async function save() {

@@ -34,6 +34,8 @@ export function firebaseStore(): Store {
     getPeople: async () => { const x = (await getDoc(doc(db, "config", "people"))).data() ?? {}; return { a: x.a ? String(x.a) : undefined, b: x.b ? String(x.b) : undefined }; },
     watchNames: cb => { onSnapshot(doc(db, "config", "names"), s => { const x = s.data(); if (x) cb({ a: String(x.a || "Pessoa 1"), b: String(x.b || "Pessoa 2") }); }, () => {}); },
     setNames: (n: Names) => setDoc(doc(db, "config", "names"), n),
+    watchNext: cb => { onSnapshot(doc(db, "config", "next"), s => { const x = s.data() ?? {}, d = String(x.date ?? ""), t = String(x.time ?? ""); cb({ date: /^\d{4}-\d\d-\d\d$/.test(d) ? d : "", time: /^\d\d:\d\d$/.test(t) ? t : "" }); }, () => {}); },
+    setNext: n => setDoc(doc(db, "config", "next"), n),
     watchGoals: cb => { onSnapshot(doc(db, "config", "goals"), s => { const x = s.data(); if (x) cb({ a: num(x.a) ?? 2000, b: num(x.b) ?? 2000 }); }, () => {}); },
     setGoals: (g: Goals) => setDoc(doc(db, "config", "goals"), g),
     watchWater: (date, cb) => onSnapshot(query(water, where("date", "==", date)), s => cb(s.docs.map(d => wat(d.data()))), () => {}),
