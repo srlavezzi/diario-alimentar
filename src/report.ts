@@ -27,7 +27,7 @@ async function build() {
       out += `\n=== ${ctx.names[p]} ===\n`;
       let full = 0, wet = 0;
       for (const d of days) {
-        const rows = M.map(([m, l]) => { const e = L.get(`${d}_${p}_${m}`); if (e?.skip) return `  ${l}: não comeu`; return e && (e.text.trim() || e.time) ? `  ${l}${e.time ? ` (${e.time})` : ""}: ${e.text.replace(/\n+/g, "; ") || "—"}` : ""; }).filter(Boolean);
+        const rows = M.map(([m, l]) => { const e = L.get(`${d}_${p}_${m}`); if (e?.skip) return ""; return e && (e.text.trim() || e.time) ? `  ${l}${e.time ? ` (${e.time})` : ""}: ${e.text.replace(/\n+/g, "; ") || "—"}` : ""; }).filter(Boolean);
         if (rows.length >= 4) full++;
         const w = W.get(`${d}_${p}`);
         if (w && w.ml >= w.goal) wet++;
