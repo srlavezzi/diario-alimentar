@@ -1,6 +1,7 @@
 // Sugestões: só sugere, nunca escreve sozinho.
 // Guarda cada prato, bebida ou alimento em separado (não a refeição inteira) e ignora quantidades:
 // "2 filetes, copo de sumo" vira "filetes" e "copo de sumo". Escrever "1 fi" sugere "filetes" e fica "1 filetes".
+// Um alimento novo passa a ser sugerido logo depois de gravado (não é preciso reabrir a app).
 import type { Person } from "./store";
 import { addDays, ctx, today } from "./util";
 
@@ -10,8 +11,8 @@ const GROUP: Record<string, string> = { pa: "pl", la: "pl", al: "aj", ja: "aj", 
 const idx = new Map<string, Map<string, { t: string; n: number }>>(); // "p_grupo" -> item normalizado -> {texto, vezes}
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
 
-// Separa uma refeição em itens: por linha, vírgula, ponto e vírgula, "+" e " e ".
-const SPLIT = /\n|,|;|\+|\s+e\s+/i;
+// Separa uma refeição em itens só por vírgula e por linha ("pão com queijo e fiambre" fica inteiro).
+const SPLIT = /\n|,/;
 // Quantidade no início: "2", "1/2", "½", "30 g de", "2x", "200ml de"... fica de fora.
 const QTY = /^(?:\d+(?:[.,/]\d+)?|[½¼¾⅓])\s*(?:x|un|unid\.?|uni|g|gr|grs|gramas?|kg|ml|cl|dl|l|lt|litros?)?\.?\s*(?:de\s+)?/i;
 const TAILQTY = /\s*(?:x\s*\d+|\d+\s*x|\(\s*\d+[^)]*\))\s*$/i;
@@ -69,3 +70,6 @@ export function applySuggestion(text: string, item: string) {
   const keepCase = start > 0 || prefix.trim() ? item.charAt(0).toLowerCase() + item.slice(1) : item;
   return text.slice(0, start) + prefix + keepCase;
 }
+
+let soon = 0;
+export function refreshSuggestSoon() { clearTimeout(soon); soon = window.setTimeout(loadSuggest, 1500); }
