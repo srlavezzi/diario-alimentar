@@ -58,16 +58,13 @@
   </section>
 
   <section class="view" id="v-peso">
-    <div class="seg metric" id="bmetric" role="group" aria-label="Medida do gráfico"></div>
-    <div class="tiles" id="bcharts"></div>
-    <h3 class="sec">Novo registo</h3>
-    <div class="card form">
-      <label class="row1">Data<input type="date" id="bdate"></label>
-      <div class="bform" id="bform"></div>
-      <div class="actions"><button class="primary" id="bsave">Guardar</button><span class="note" id="bmsg" role="status"></span></div>
-    </div>
-    <h3 class="sec">Registos</h3>
-    <ul class="card list" id="blist"></ul>
+    <div class="seg" id="bwho" role="group" aria-label="Pessoa"></div>
+    <div class="stats" id="bstats"></div>
+    <div class="chips more-pick" id="bmore" hidden></div>
+    <div class="card chart" id="bchart"></div>
+    <button class="primary wide" id="bnew">Nova medição</button>
+    <h3 class="sec">Consultas</h3>
+    <ul class="card list cons" id="blist"></ul>
   </section>
 
   <section class="view" id="v-compras">
@@ -101,6 +98,13 @@
   <label>Pessoa 1<input id="na" maxlength="30" autocomplete="off"></label>
   <label>Pessoa 2<input id="nb" maxlength="30" autocomplete="off"></label>
   <div class="actions"><button class="primary" type="submit">Guardar</button><button class="ghost" type="button" id="ncancel">Cancelar</button></div>
+</form></dialog>
+<dialog id="bdlg"><form id="bf">
+  <h3 id="btitle">Nova medição</h3>
+  <label>Data<input type="date" id="bdate"></label>
+  <div id="bform"></div>
+  <p class="note" id="bmsg" role="status"></p>
+  <div class="actions"><button class="primary" type="submit">Guardar</button><button class="ghost" type="button" id="bcancel">Cancelar</button></div>
 </form></dialog>
 <dialog id="gdlg"><form id="gf">
   <h3 id="gtitle">Meta de água</h3>

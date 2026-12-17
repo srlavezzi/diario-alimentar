@@ -1,4 +1,4 @@
-// Separador Peso: peso e medidas de cada um, gráfico com seletor e lista de registos.
+// Separador Peso: uma pessoa de cada vez. Números grandes que escolhem o gráfico, lista de consultas.
 import { BODY_FIELDS, type Body, type BodyField, type Person } from "./store";
 import { $, P, ctx, esc, fmtDay, onCtx, today } from "./util";
 
@@ -14,41 +14,68 @@ export const FIELD: Record<BodyField, Meta> = {
   belly: { l: "Barriga", s: "Barriga", u: "cm", lo: 30, hi: 300, ph: "90" },
   hip: { l: "Anca", s: "Anca", u: "cm", lo: 30, hi: 300, ph: "100" },
 };
-const MORE: BodyField[] = ["bmi", "fat", "muscle", "visceral", "chest", "belly", "hip"];
-const CHART: BodyField[] = ["kg", "waist", "fat", "muscle"];
+const MAIN: BodyField[] = ["kg", "fat", "waist"];
+const MORE: BodyField[] = ["muscle", "bmi", "visceral", "chest", "belly", "hip"];
 
-let list: Body[] = [], metric: BodyField = "kg", openRow = "";
+let list: Body[] = [], metric: BodyField = "kg", who: Person = "a", openRow = "", moreOpen = false;
 export const bodyList = () => list;
 
 export const fmt = (f: BodyField, v: number) =>
   v.toLocaleString("pt-PT", { minimumFractionDigits: f === "visceral" ? 0 : 1, maximumFractionDigits: 1 }) + (FIELD[f].u ? (FIELD[f].u === "%" ? "%" : " " + FIELD[f].u) : "");
+const num = (f: BodyField, v: number) => fmt(f, v).replace(/\s?(kg|cm|%)$/, "");
+const unit = (f: BodyField) => FIELD[f].u;
+const short = (s: string) => fmtDay(s, { day: "numeric", month: "short" }).replace(".", "");
+function delta(f: BodyField, a: number, b: number) {
+  const d = b - a;
+  return Math.abs(d) < 0.05 ? "igual" : (d > 0 ? "+" : "−") + fmt(f, Math.abs(d));
+}
 
 export function initBody() {
-  $<HTMLInputElement>("bdate").value = today();
-  const inp = (p: Person, f: BodyField) => `<label>${FIELD[f].l}${FIELD[f].u ? ` (${FIELD[f].u})` : ""}<input id="b-${f}-${p}" inputmode="decimal" autocomplete="off" placeholder="Ex.: ${FIELD[f].ph}"></label>`;
-  $("bform").innerHTML = P.map(p =>
-    `<fieldset class="bp"><legend id="bl-${p}"></legend>${inp(p, "kg")}${inp(p, "waist")}` +
-    `<details class="more"><summary>Mais medidas</summary><div class="mgrid">${MORE.map(f => inp(p, f)).join("")}</div></details></fieldset>`).join("");
-  $("bmetric").innerHTML = CHART.map(f => `<button data-f="${f}" aria-pressed="${f === metric}">${FIELD[f].s}</button>`).join("");
-  $("bmetric").addEventListener("click", e => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-f]"); if (!b) return;
-    metric = b.dataset.f as BodyField;
-    $("bmetric").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  let saved: string | null = null; try { saved = localStorage.getItem("bwho"); } catch {}
+  who = saved === "a" || saved === "b" ? saved : ctx.show === "b" ? "b" : "a";
+
+  const inp = (f: BodyField) => `<label>${FIELD[f].l}${unit(f) ? ` (${unit(f)})` : ""}<input id="b-${f}" inputmode="decimal" autocomplete="off" placeholder="Ex.: ${FIELD[f].ph}"></label>`;
+  $("bform").innerHTML = `<div class="mgrid">${inp("kg")}${inp("waist")}</div>` +
+    `<details class="more" id="bdet"><summary>Mais medidas</summary><div class="mgrid">${["bmi", "fat", "muscle", "visceral", "chest", "belly", "hip"].map(f => inp(f as BodyField)).join("")}</div></details>`;
+
+  $("bwho").addEventListener("click", e => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-p]"); if (!b) return;
+    who = b.dataset.p as Person; openRow = ""; try { localStorage.setItem("bwho", who); } catch {}
     draw();
   });
-  $("bsave").addEventListener("click", save);
+  $("bstats").addEventListener("click", e => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-f]"); if (!b) return;
+    if (b.dataset.f === "more") { moreOpen = !moreOpen; draw(); return; }
+    metric = b.dataset.f as BodyField; if (MAIN.includes(metric)) moreOpen = false; draw();
+  });
+  $("bmore").addEventListener("click", e => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-f]"); if (!b) return;
+    metric = b.dataset.f as BodyField; moreOpen = false; draw();
+  });
   $("blist").addEventListener("click", e => {
     const t = e.target as HTMLElement;
-    const x = t.closest<HTMLButtonElement>("button.x");
-    if (x) {
-      if (x.classList.contains("warn")) ctx.store.delBody(x.dataset.d!, x.dataset.p as Person).catch(console.error);
-      else { x.classList.add("warn"); x.textContent = "Apagar?"; setTimeout(() => { x.classList.remove("warn"); x.textContent = "×"; }, 3000); }
+    const del = t.closest<HTMLButtonElement>("button.del");
+    if (del) {
+      if (del.classList.contains("warn")) { ctx.store.delBody(del.dataset.d!, who).catch(console.error); openRow = ""; }
+      else { del.classList.add("warn"); del.textContent = "Tens a certeza? Apagar"; setTimeout(() => { del.classList.remove("warn"); del.textContent = "Apagar esta medição"; }, 3500); }
       return;
     }
     const row = t.closest<HTMLButtonElement>("button.rowbtn");
-    if (row) { openRow = openRow === row.dataset.k ? "" : row.dataset.k!; draw(); }
+    if (row) { openRow = openRow === row.dataset.d ? "" : row.dataset.d!; draw(); }
   });
-  const ro = new ResizeObserver(draw); ro.observe($("bcharts"));
+
+  const dlg = $<HTMLDialogElement>("bdlg");
+  $("bnew").addEventListener("click", () => {
+    $("btitle").textContent = "Nova medição · " + ctx.names[who];
+    $<HTMLInputElement>("bdate").value = today();
+    for (const f of BODY_FIELDS) $<HTMLInputElement>(`b-${f}`).value = "";
+    $<HTMLDetailsElement>("bdet").open = false; $("bmsg").textContent = "";
+    dlg.showModal();
+  });
+  $("bcancel").addEventListener("click", () => dlg.close());
+  $("bf").addEventListener("submit", e => { e.preventDefault(); save(); });
+
+  const ro = new ResizeObserver(() => drawChart()); ro.observe($("bchart"));
   onCtx(draw);
 }
 
@@ -57,70 +84,76 @@ export function watchBodyData() { return ctx.store.watchBody(l => { list = l.sor
 const n = (s: string) => { const v = parseFloat(s.replace(",", ".")); return isFinite(v) ? v : undefined; };
 async function save() {
   const date = $<HTMLInputElement>("bdate").value || today();
-  const jobs: Promise<void>[] = [];
-  for (const p of P) {
-    const vals: Partial<Record<BodyField, number>> = {};
-    for (const f of BODY_FIELDS) {
-      const v = n($<HTMLInputElement>(`b-${f}-${p}`).value);
-      if (v === undefined) continue;
-      if (v < FIELD[f].lo || v > FIELD[f].hi) { $("bmsg").textContent = `Confirma ${FIELD[f].l.toLowerCase()} de ${ctx.names[p]}.`; return; }
-      vals[f] = v;
-    }
-    if (!Object.keys(vals).length) continue;
-    const prev = list.find(b => b.date === date && b.p === p); // juntar ao que já havia nesse dia
-    const merged: Body = { date, p, at: Date.now() };
-    for (const f of BODY_FIELDS) merged[f] = vals[f] ?? prev?.[f];
-    jobs.push(ctx.store.putBody(merged));
+  const vals: Partial<Record<BodyField, number>> = {};
+  for (const f of BODY_FIELDS) {
+    const v = n($<HTMLInputElement>(`b-${f}`).value);
+    if (v === undefined) continue;
+    if (v < FIELD[f].lo || v > FIELD[f].hi) { $("bmsg").textContent = `Confirma o valor de ${FIELD[f].l.toLowerCase()}.`; return; }
+    vals[f] = v;
   }
-  if (!jobs.length) { $("bmsg").textContent = "Escreve pelo menos um valor."; return; }
-  try {
-    await Promise.all(jobs);
-    for (const p of P) for (const f of BODY_FIELDS) $<HTMLInputElement>(`b-${f}-${p}`).value = "";
-    $("bmsg").textContent = "Guardado.";
-  } catch (e) { console.error(e); $("bmsg").textContent = "Não foi possível guardar."; }
-  setTimeout(() => ($("bmsg").textContent = ""), 2500);
+  if (!Object.keys(vals).length) { $("bmsg").textContent = "Escreve pelo menos um valor."; return; }
+  const prev = list.find(b => b.date === date && b.p === who); // juntar ao que já havia nesse dia
+  const merged: Body = { date, p: who, at: Date.now() };
+  for (const f of BODY_FIELDS) merged[f] = vals[f] ?? prev?.[f];
+  try { await ctx.store.putBody(merged); $<HTMLDialogElement>("bdlg").close(); openRow = date; }
+  catch (e) { console.error(e); $("bmsg").textContent = "Não foi possível guardar."; }
 }
 
-function delta(f: BodyField, a: number, b: number) {
-  const d = b - a;
-  if (Math.abs(d) < 0.05) return "igual";
-  return (d > 0 ? "+" : "−") + fmt(f, Math.abs(d));
-}
+const mine = () => list.filter(b => b.p === who);
 
 function draw() {
-  for (const p of P) $(`bl-${p}`).textContent = ctx.names[p];
-  const box = $("bcharts"), w = Math.max(240, box.clientWidth / (box.clientWidth > 640 ? 2 : 1) - 2);
-  box.innerHTML = P.map(p => {
-    const mine = list.filter(b => b.p === p);
-    const pts = mine.filter(b => b[metric] !== undefined);
-    const last = pts.at(-1), first = pts[0];
-    const minis = (["fat", "muscle", "waist"] as BodyField[]).filter(f => f !== metric).map(f => {
-      const ps = mine.filter(b => b[f] !== undefined); const l = ps.at(-1);
-      return l ? `<span><b>${fmt(f, l[f]!)}</b> ${FIELD[f].s.toLowerCase()}${ps.length > 1 ? ` (${delta(f, ps[0][f]!, l[f]!)})` : ""}</span>` : "";
-    }).join("");
-    const head = `<div class="tile"><span class="lbl">${esc(ctx.names[p])} · ${FIELD[metric].l.toLowerCase()}</span><span class="big">${last ? fmt(metric, last[metric]!) : "—"}</span>` +
-      `<span class="sub">${last && first && last !== first ? `${delta(metric, first[metric]!, last[metric]!)} desde ${fmtDay(first.date, { day: "numeric", month: "short" })}` : pts.length ? "primeiro registo" : "ainda sem registos"}</span>` +
-      (minis ? `<div class="minis">${minis}</div>` : "") + `</div>`;
-    if (pts.length < 2) return `<div class="card chart">${head}</div>`;
-    const h = 130, px = 12, ys = pts.map(b => b[metric]!), span = Math.max(1, Math.max(...ys) - Math.min(...ys));
-    const lo = Math.min(...ys) - span * 0.15, hi = Math.max(...ys) + span * 0.15;
-    const t0 = +new Date(pts[0].date), t1 = +new Date(pts.at(-1)!.date);
-    const X = (b: Body) => px + ((+new Date(b.date) - t0) / Math.max(1, t1 - t0)) * (w - px * 2);
-    const Y = (v: number) => 10 + (1 - (v - lo) / (hi - lo)) * (h - 30);
-    const path = pts.map((b, i) => `${i ? "L" : "M"}${X(b).toFixed(1)} ${Y(b[metric]!).toFixed(1)}`).join(" ");
-    const axis = `<text x="${px}" y="${h - 4}">${esc(fmtDay(pts[0].date, { day: "numeric", month: "short" }))}</text><text x="${w - px}" y="${h - 4}" text-anchor="end">${esc(fmtDay(pts.at(-1)!.date, { day: "numeric", month: "short" }))}</text>`;
-    return `<div class="card chart">${head}<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Evolução de ${FIELD[metric].l.toLowerCase()} de ${esc(ctx.names[p])}">` +
-      `<path d="${path}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>` +
-      pts.map(b => `<circle cx="${X(b).toFixed(1)}" cy="${Y(b[metric]!).toFixed(1)}" r="3.5" fill="currentColor" stroke="none"/>`).join("") + axis + `</svg></div>`;
-  }).join("");
+  $("bwho").innerHTML = P.map(p => `<button data-p="${p}" aria-pressed="${p === who}"></button>`).join("");
+  $("bwho").querySelectorAll("button").forEach((b, i) => (b.textContent = ctx.names[P[i]]));
 
-  const rows = [...list].reverse();
+  const rec = mine();
+  const tile = (f: BodyField, extraCls = "") => {
+    const ps = rec.filter(b => b[f] !== undefined), last = ps.at(-1), first = ps[0];
+    return `<button class="stat${f === metric ? " on" : ""}${extraCls}" data-f="${f}" aria-pressed="${f === metric}">` +
+      `<span class="lbl">${FIELD[f].l}</span>` +
+      `<span class="big">${last ? num(f, last[f]!) : "—"}<small>${last ? unit(f) : ""}</small></span>` +
+      `<span class="sub">${last && first && last !== first ? `${delta(f, first[f]!, last[f]!)} desde ${short(first.date)}` : last ? "uma medição" : "sem dados"}</span></button>`;
+  };
+  const extra = MORE.includes(metric) ? tile(metric, " pick") : `<button class="stat more${moreOpen ? " open" : ""}" data-f="more" aria-expanded="${moreOpen}"><span class="lbl">Mais</span><span class="big">+</span><span class="sub">outras medidas</span></button>`;
+  $("bstats").innerHTML = MAIN.map(f => tile(f)).join("") + extra;
+  const mb = $("bmore");
+  mb.hidden = !moreOpen && !MORE.includes(metric);
+  mb.innerHTML = MORE.map(f => `<button class="chip${f === metric ? " on" : ""}" data-f="${f}" ${rec.some(b => b[f] !== undefined) ? "" : "disabled"}>${FIELD[f].l}</button>`).join("");
+
+  drawChart();
+
+  const rows = [...rec].reverse();
+  const kgRows = rec.filter(b => b.kg !== undefined);
   $("blist").innerHTML = rows.length ? rows.map(b => {
-    const k = b.date + b.p, open = k === openRow;
-    const det = open ? `<div class="det">${BODY_FIELDS.filter(f => b[f] !== undefined).map(f => `<span><small>${FIELD[f].l}</small><b>${fmt(f, b[f]!)}</b></span>`).join("")}</div>` : "";
-    return `<li class="${open ? "open" : ""}"><div class="rowline"><button class="rowbtn" data-k="${esc(k)}" aria-expanded="${open}">` +
-      `<span class="d">${fmtDay(b.date, { day: "numeric", month: "short", year: "2-digit" })}</span><span class="who">${esc(ctx.names[b.p])}</span>` +
-      `<span class="v">${[b.kg !== undefined ? fmt("kg", b.kg) : "", b.waist !== undefined ? fmt("waist", b.waist) : ""].filter(Boolean).join(" · ")}</span></button>` +
-      `<button class="x" data-d="${esc(b.date)}" data-p="${b.p}" aria-label="Apagar registo">×</button></div>${det}</li>`;
-  }).join("") : `<li class="empty">Ainda sem registos.</li>`;
+    const open = b.date === openRow;
+    const i = kgRows.indexOf(b), prev = i > 0 ? kgRows[i - 1] : undefined;
+    const d = b.kg !== undefined && prev ? b.kg - prev.kg! : undefined;
+    const chg = d === undefined ? "" : Math.abs(d) < 0.05 ? "=" : `${d < 0 ? "↓" : "↑"} ${fmt("kg", Math.abs(d))}`;
+    const det = open ? `<div class="det">${BODY_FIELDS.filter(f => b[f] !== undefined).map(f => `<span><small>${FIELD[f].l}</small><b>${fmt(f, b[f]!)}</b></span>`).join("")}</div>` +
+      `<button class="del" data-d="${esc(b.date)}">Apagar esta medição</button>` : "";
+    return `<li class="${open ? "open" : ""}"><button class="rowbtn" data-d="${esc(b.date)}" aria-expanded="${open}">` +
+      `<span class="d">${fmtDay(b.date, { day: "numeric", month: "short", year: "numeric" }).replace(".", "")}</span>` +
+      `<span class="v">${b.kg !== undefined ? fmt("kg", b.kg) : "—"}</span><span class="chg">${chg}</span>` +
+      `<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>${det}</li>`;
+  }).join("") : `<li class="empty">Ainda sem medições. Toca em "Nova medição".</li>`;
+}
+
+function drawChart() {
+  const box = $("bchart"), f = metric, pts = mine().filter(b => b[f] !== undefined);
+  const w = Math.max(260, box.clientWidth - 2), h = 210;
+  if (pts.length < 2) { box.innerHTML = `<p class="note pad">${pts.length ? "Com mais uma medição aparece aqui o gráfico." : "Ainda não há dados para esta medida."}</p>`; return; }
+  const ys = pts.map(b => b[f]!), mn = Math.min(...ys), mx = Math.max(...ys), span = Math.max(0.5, mx - mn);
+  const lo = mn - span * 0.2, hi = mx + span * 0.2, L = 44, R = 16, T = 30, B = 28;
+  const t0 = +new Date(pts[0].date), t1 = +new Date(pts.at(-1)!.date);
+  const X = (b: Body) => L + ((+new Date(b.date) - t0) / Math.max(1, t1 - t0)) * (w - L - R);
+  const Y = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (h - T - B);
+  const path = pts.map((b, i) => `${i ? "L" : "M"}${X(b).toFixed(1)} ${Y(b[f]!).toFixed(1)}`).join(" ");
+  const last = pts.at(-1)!, lx = X(last), ly = Y(last[f]!);
+  const grid = [mx, mn].map(v => `<line x1="${L}" x2="${w - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="gl"/><text x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${esc(num(f, v))}</text>`).join("");
+  box.innerHTML = `<div class="chd"><span class="lbl">${esc(FIELD[f].l)} · ${esc(ctx.names[who])}</span><span class="lbl">${pts.length} medições</span></div>` +
+    `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Evolução de ${esc(FIELD[f].l.toLowerCase())} de ${esc(ctx.names[who])}">${grid}` +
+    `<path d="${path}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>` +
+    pts.slice(0, -1).map(b => `<circle cx="${X(b).toFixed(1)}" cy="${Y(b[f]!).toFixed(1)}" r="3" fill="currentColor" stroke="none"/>`).join("") +
+    `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="6" fill="var(--card)" stroke="currentColor" stroke-width="3"/>` +
+    `<text x="${Math.min(lx, w - R).toFixed(1)}" y="${(ly - 14).toFixed(1)}" text-anchor="end" class="lv">${esc(fmt(f, last[f]!))}</text>` +
+    `<text x="${L}" y="${h - 6}">${esc(short(pts[0].date))}</text><text x="${w - R}" y="${h - 6}" text-anchor="end">${esc(short(last.date))}</text></svg>`;
 }
