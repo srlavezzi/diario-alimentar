@@ -16,7 +16,9 @@ export const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${p
 export const parse = (s: string) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 export const hm = (ts: number) => { const d = new Date(ts); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
 export const addDays = (s: string, n: number) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
-export const today = () => iso(new Date());
+// O dia do diário só muda às 05:00: uma ceia à meia-noite e meia ainda conta para o dia anterior.
+export const DAY_START_H = 5;
+export const today = () => iso(new Date(Date.now() - DAY_START_H * 3600_000));
 export const liters = (ml: number) => (ml / 1000).toLocaleString("pt-PT", { maximumFractionDigits: 2 }) + " L";
 export const fmtDay = (s: string, o: Intl.DateTimeFormatOptions) => parse(s).toLocaleDateString("pt-PT", o);
 export const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);

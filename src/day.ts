@@ -19,7 +19,7 @@ let unsubPh: (() => void) | null = null, phTarget: [Person, string] | null = nul
 
 export function initDay() {
   $("grid").innerHTML = M.map(([m, l, ph]) =>
-    `<section class="mrow" data-m="${m}"><h3>${l}</h3><div class="pair">` + P.map(p =>
+    `<section class="mrow" data-m="${m}"><h3>${l}${m === "ce" ? ` <small class="hint">depois da meia-noite também conta neste dia</small>` : ""}</h3><div class="pair">` + P.map(p =>
       `<div class="card meal" data-p="${p}">` +
         `<div class="hd"><b class="pn" id="pn-${p}-${m}"></b><small id="s-${p}-${m}"></small></div>` +
         `<div class="ctl"><hora-24 class="tm" id="h-${p}-${m}" data-p="${p}" data-m="${m}"></hora-24>` +
@@ -145,6 +145,8 @@ function enable(on: boolean) { document.querySelectorAll<HTMLTextAreaElement | H
 
 export function subscribe() {
   unsub?.(); ready = false; enable(false);
+  // apagar as fotos do dia anterior ANTES de encher os cartões; senão ficam à vista até a internet responder
+  unsubPh?.(); unsubPh = null; for (const k in photos) delete photos[k];
   for (const p of P) for (const [m] of M) fill(p, m, null);
   const myDay = ctx.day;
   const tm = setTimeout(() => msg("Sem ligação. O que escreveres grava quando a internet voltar."), 10000);
@@ -155,7 +157,6 @@ export function subscribe() {
     if (!ready) { ready = true; enable(true); }
     for (const p of P) for (const [m] of M) fill(p, m, by.get(p + "_" + m) ?? null);
   }, e => { clearTimeout(tm); console.error(e); msg("Sem acesso aos dados. Confirma que entraste com a conta certa."); enable(false); });
-  unsubPh?.(); for (const k in photos) delete photos[k];
   unsubPh = ctx.store.watchPhotos(myDay, list => {
     if (myDay !== ctx.day) return;
     for (const k in photos) delete photos[k];

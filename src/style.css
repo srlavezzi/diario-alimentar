@@ -317,3 +317,4 @@ dialog.full[open]{display:flex;flex-direction:column}
 .mbtns{gap:8px}
 /* sem zoom: nem duplo toque nem beliscar */
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.mrow h3 .hint{font-size:13px;font-weight:400;color:var(--mut);margin-left:6px}
