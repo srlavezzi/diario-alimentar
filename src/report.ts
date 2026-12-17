@@ -114,9 +114,14 @@ async function gather(withPhotos: boolean): Promise<Data | null> {
   if (from > to) [from, to] = [to, from];
   const [log, water, photos] = await Promise.all([ctx.store.range(from, to), ctx.store.waterRange(from, to), withPhotos ? ctx.store.photoRange(from, to) : Promise.resolve([])]);
   const days: string[] = []; for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
+  const L = new Map(log.map(e => [`${e.date}_${e.p}_${e.m}`, e]));
+  // Ceia mais cedo do que o jantar (ou antes das 05:00) foi depois da meia-noite: fica no mesmo dia, mas diz-se.
+  for (const [k, e] of L) if (e.m === "ce" && e.time) {
+    const ja = L.get(k.replace(/_ce$/, "_ja"))?.time;
+    if (e.time < "05:00" || (ja && e.time < ja)) L.set(k, { ...e, time: `${e.time}, dia seguinte` });
+  }
   return {
-    from, to, days,
-    L: new Map(log.map(e => [`${e.date}_${e.p}_${e.m}`, e])),
+    from, to, days, L,
     W: new Map(water.map(w => [`${w.date}_${w.p}`, w])),
     F: new Map(photos.map(f => [`${f.date}_${f.p}_${f.m}`, f])),
   };
