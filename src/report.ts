@@ -2,22 +2,26 @@
 import { $, M, P, order, addDays, copy, ctx, fmtDay, liters, msg, share, today, parse, onCtx } from "./util";
 import { bodyList } from "./body";
 import type { Next } from "./store";
+import type { Data } from "./pdf";
+import type { Hora24 } from "./time24";
+import "./time24";
 
 let text = "";
 
 export function initReport() {
   preset(7);
-  document.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach(b => b.addEventListener("click", () => { preset(Number(b.dataset.preset)); build(); }));
+  document.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach(b => b.addEventListener("click", () => preset(Number(b.dataset.preset))));
   $("rgo").addEventListener("click", build);
+  $("rpdf").addEventListener("click", pdf);
   $("rshare").addEventListener("click", () => share("Diário alimentar", text, $<HTMLButtonElement>("rshare")));
   $("rcopy").addEventListener("click", () => copy(text, $<HTMLButtonElement>("rcopy")));
-  $("rlast").addEventListener("click", () => { const l = lastVisit(); if (!l) return; $<HTMLInputElement>("rfrom").value = l; $<HTMLInputElement>("rto").value = today(); build(); });
+  $("rlast").addEventListener("click", () => { const l = lastVisit(); if (!l) return; $<HTMLInputElement>("rfrom").value = l; $<HTMLInputElement>("rto").value = today(); });
   // Calendário: tocar no dia, depois escolher a hora.
   const dlg = $<HTMLDialogElement>("ndlg");
   $("nedit").addEventListener("click", () => {
     pick = next.date && next.date >= today() ? next.date : "";
     const base = parse(pick || today()); cm = new Date(base.getFullYear(), base.getMonth(), 1);
-    $<HTMLInputElement>("ntime").value = pick ? next.time : "";
+    $<Hora24>("ntime").value = pick ? next.time : "";
     $("nclear").hidden = !next.date; $("nmsg").textContent = "";
     drawCal(); dlg.showModal();
   });
@@ -26,13 +30,13 @@ export function initReport() {
   $("ncal").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-d]"); if (!b || b.disabled) return;
     pick = b.dataset.d!; drawCal();
-    if (!$<HTMLInputElement>("ntime").value) $<HTMLInputElement>("ntime").focus();
+    if (!$<Hora24>("ntime").value) $<Hora24>("ntime").focus();
   });
   $("nxcancel").addEventListener("click", () => dlg.close());
   $("nclear").addEventListener("click", () => { dlg.close(); setNext({ date: "", time: "" }); });
   $("nxf").addEventListener("submit", e => {
     e.preventDefault(); if (!pick) return;
-    const time = $<HTMLInputElement>("ntime").value;
+    const time = $<Hora24>("ntime").value;
     if (!time) { $("nmsg").textContent = "Escolhe a hora da consulta."; return; }
     dlg.close(); setNext({ date: pick, time });
   });
@@ -61,18 +65,26 @@ function drawCal() {
 }
 const lastVisit = () => bodyList().map(b => b.date).filter(d => d <= today()).sort().at(-1) ?? "";
 const daysBetween = (a: string, b: string) => Math.round((+parse(b) - +parse(a)) / 864e5);
-let drawing = 0;
+let drawing = 0, tick = 0;
+function countdown(when: Date) {
+  const s = Math.floor((+when - Date.now()) / 1000);
+  if (s <= 0) { clearInterval(tick); drawNext(); return; }
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+  $("nbig").textContent = (h ? `${h} h ` : "") + `${String(m).padStart(h ? 2 : 1, "0")} min ${String(ss).padStart(2, "0")} s`;
+}
 export async function drawNext() {
   const t = today(), last = lastVisit();
   $("rlast").hidden = !last;
+  clearInterval(tick);
   const when = next.date ? new Date(`${next.date}T${next.time || "23:59"}`) : null;
   if (!when || +when < Date.now()) {
     $("nbig").textContent = "Sem data";
     $("nsub").textContent = "Toca em \"Marcar\" e escolhe o dia e a hora.";
     $("nedit").textContent = "Marcar";
   } else {
-    const n = daysBetween(t, next.date), hrs = Math.floor((+when - Date.now()) / 36e5);
-    $("nbig").textContent = n === 0 ? (hrs >= 1 ? `Faltam ${hrs} h` : "É já a seguir") : n === 1 ? "Amanhã" : `Faltam ${n} dias`;
+    const n = daysBetween(t, next.date);
+    $("nbig").textContent = n === 1 ? "Amanhã" : `Faltam ${n} dias`;
+    if (n === 0) { countdown(when); clearInterval(tick); tick = window.setInterval(() => countdown(when), 1000); } // no próprio dia: horas, minutos e segundos
     $("nsub").textContent = fmtDay(next.date, { weekday: "long", day: "numeric", month: "long" }) + (next.time ? ` às ${next.time}` : "");
     $("nedit").textContent = "Mudar";
   }
@@ -93,30 +105,47 @@ export async function drawNext() {
 }
 function preset(n: number) { $<HTMLInputElement>("rto").value = today(); $<HTMLInputElement>("rfrom").value = addDays(today(), -(n - 1)); }
 
-async function build() {
+// Junta tudo do período escolhido (refeições, água e fotos).
+async function gather(withPhotos: boolean): Promise<Data | null> {
   let from = $<HTMLInputElement>("rfrom").value, to = $<HTMLInputElement>("rto").value;
-  if (!from || !to) return;
+  if (!from || !to) return null;
   if (from > to) [from, to] = [to, from];
+  const [log, water, photos] = await Promise.all([ctx.store.range(from, to), ctx.store.waterRange(from, to), withPhotos ? ctx.store.photoRange(from, to) : Promise.resolve([])]);
+  const days: string[] = []; for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
+  return {
+    from, to, days,
+    L: new Map(log.map(e => [`${e.date}_${e.p}_${e.m}`, e])),
+    W: new Map(water.map(w => [`${w.date}_${w.p}`, w])),
+    F: new Map(photos.map(f => [`${f.date}_${f.p}_${f.m}`, f])),
+  };
+}
+
+async function build() {
   $("rgo").textContent = "A preparar…";
   try {
-    const [log, water] = await Promise.all([ctx.store.range(from, to), ctx.store.waterRange(from, to)]);
-    const L = new Map(log.map(e => [`${e.date}_${e.p}_${e.m}`, e])), W = new Map(water.map(w => [`${w.date}_${w.p}`, w]));
-    const days: string[] = []; for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
+    const d = await gather(false); if (!d) return;
     const long = (s: string) => fmtDay(s, { day: "numeric", month: "long" });
-    let out = `Diário alimentar: ${long(from)} a ${long(to)}\n`;
+    let out = `Diário alimentar: ${long(d.from)} a ${long(d.to)}\n`;
     for (const p of order()) {
       out += `\n=== ${ctx.names[p]} ===\n`;
-      let full = 0, wet = 0;
-      for (const d of days) {
-        const rows = M.map(([m, l]) => { const e = L.get(`${d}_${p}_${m}`); if (e?.skip) return ""; return e && (e.text.trim() || e.time) ? `  ${l}${e.time ? ` (${e.time})` : ""}: ${e.text.replace(/\n+/g, "; ") || "—"}` : ""; }).filter(Boolean);
-        if (rows.length >= 4) full++;
-        const w = W.get(`${d}_${p}`);
-        if (w && w.ml >= w.goal) wet++;
-        out += `\n${fmtDay(d, { weekday: "long", day: "numeric", month: "short" })}\n` + (rows.length ? rows.join("\n") : "  (sem registos)") + "\n" + (w ? `  Água: ${liters(w.ml)} de ${liters(w.goal)}\n` : "");
+      for (const day of d.days) {
+        const rows = M.map(([m, l]) => { const e = d.L.get(`${day}_${p}_${m}`); if (!e || e.skip || !(e.text.trim() || e.time)) return ""; return `  ${l}${e.time ? ` (${e.time})` : ""}: ${e.text.replace(/\n+/g, "; ") || "—"}`; }).filter(Boolean);
+        const w = d.W.get(`${day}_${p}`);
+        out += `\n${fmtDay(day, { weekday: "long", day: "numeric", month: "short" })}\n` + (rows.length ? rows.join("\n") : "  (sem registos)") + "\n" + (w ? `  Água: ${liters(w.ml)} de ${liters(w.goal)}\n` : "");
       }
-      out += `\nDias com 4 ou mais refeições registadas: ${full} de ${days.length}. Meta de água cumprida: ${wet} de ${days.length}.\n`;
     }
     text = out; $("rout").textContent = out; $("rout").hidden = false; $("ract").hidden = false;
   } catch (e) { console.error(e); msg("Não foi possível preparar o resumo."); }
-  $("rgo").textContent = "Preparar resumo";
+  finally { $("rgo").textContent = "Ver em texto"; }
+}
+
+async function pdf() {
+  const b = $<HTMLButtonElement>("rpdf"); b.disabled = true; b.textContent = "A criar PDF…";
+  try {
+    const d = await gather(true); if (!d) return;
+    const { makePdf, sendPdf } = await import("./pdf"); // só carrega a parte do PDF quando é preciso
+    const f = (s: string) => s.slice(8, 10) + "-" + s.slice(5, 7);
+    await sendPdf(makePdf(d), `diario-alimentar_${f(d.from)}_a_${f(d.to)}.pdf`);
+  } catch (e) { console.error(e); msg("Não foi possível criar o PDF."); }
+  finally { b.disabled = false; b.textContent = "Criar PDF"; }
 }

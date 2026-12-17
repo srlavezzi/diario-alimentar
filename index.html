@@ -80,13 +80,13 @@
       <div class="nprog" id="nprog"></div>
     </div>
     <h3 class="sec">Resumo para a nutricionista</h3>
-    <p class="note">Junta as refeições e a água de um período, pronto a mostrar ou mandar.</p>
+    <p class="note">Junta as refeições e a água de um período, pronto a mostrar ou mandar. O PDF leva as fotos.</p>
     <div class="card form">
       <div class="dates"><label>De<input type="date" id="rfrom"></label><label>Até<input type="date" id="rto"></label></div>
       <div class="chips"><button class="chip" id="rlast" hidden>Desde a última consulta</button><button class="chip" data-preset="7">Última semana</button><button class="chip" data-preset="15">Últimos 15 dias</button><button class="chip" data-preset="30">Últimos 30 dias</button></div>
-      <button class="primary" id="rgo">Preparar resumo</button>
+      <div class="actions two"><button class="primary" id="rpdf">Criar PDF</button><button class="ghost" id="rgo">Ver em texto</button></div>
     </div>
-    <div class="actions" id="ract" hidden><button class="primary" id="rshare">Partilhar</button><button class="ghost" id="rcopy">Copiar</button></div>
+    <div class="actions" id="ract" hidden><button class="ghost" id="rshare">Partilhar texto</button><button class="ghost" id="rcopy">Copiar</button></div>
     <pre class="card" id="rout" hidden></pre>
   </section>
 </div></main>
@@ -116,10 +116,12 @@
   <h3>Próxima consulta</h3>
   <div class="mnav"><button class="icon" type="button" id="nprev" aria-label="Mês anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="nmlabel"></b><button class="icon" type="button" id="nnext" aria-label="Mês seguinte"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div class="cal pick" id="ncal"></div>
-  <label class="ntime" id="ntimew" hidden><span id="nchosen"></span>A que horas?<input type="time" id="ntime"></label>
+  <label class="ntime" id="ntimew" hidden><span id="nchosen"></span>A que horas?<hora-24 id="ntime" class="tm big"></hora-24></label>
   <p class="note" id="nmsg"></p>
   <div class="actions"><button class="primary" type="submit" id="nsave" disabled>Guardar</button><button class="ghost" type="button" id="nxcancel">Cancelar</button><button class="link" type="button" id="nclear">Tirar data</button></div>
 </form></dialog>
+<input type="file" id="phin" accept="image/*" hidden>
+<dialog id="phdlg" class="phdlg"><img id="phbig" alt="Foto da refeição"><p class="note">Toca para fechar</p></dialog>
 <dialog id="gdlg"><form id="gf">
   <h3 id="gtitle">Meta de água</h3>
   <label>Litros por dia<input id="gl" inputmode="decimal" autocomplete="off"></label>

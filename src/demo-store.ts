@@ -1,10 +1,10 @@
 // Armazenamento em memória só para testar a interface localmente (?demo).
-import { docId, type Body, type Entry, type Goals, type Names, type ShopItem, type Store, type Water } from "./store";
+import { docId, type Body, type Entry, type Goals, type Photo, type Names, type ShopItem, type Store, type Water } from "./store";
 
 export function demoStore(): Store {
   const pad = (n: number) => String(n).padStart(2, "0");
   const ago = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
-  const log = new Map<string, Entry>(), water = new Map<string, Water>(), body = new Map<string, Body>(), shop = new Map<string, ShopItem>();
+  const log = new Map<string, Entry>(), water = new Map<string, Water>(), body = new Map<string, Body>(), shop = new Map<string, ShopItem>(), photo = new Map<string, Photo>();
   let next = { date: (() => { const d = new Date(); d.setDate(d.getDate() + 14); return d.toISOString().slice(0, 10); })(), time: "10:30" };
   let names: Names = { a: "Ele", b: "Ela" }, goals: Goals = { a: 2500, b: 2000 };
   const subs = new Set<() => void>();
@@ -36,6 +36,10 @@ export function demoStore(): Store {
     watchDay: (date, cb) => sub(() => cb([...log.values()].filter(e => e.date === date), false)),
     put: async e => { log.set(docId(e.date, e.p, e.m), e); fire(); },
     del: async (d, p, m) => { log.delete(docId(d, p, m)); fire(); },
+    watchPhotos: (date, cb) => sub(() => cb([...photo.values()].filter(x => x.date === date))),
+    putPhoto: async ph => { photo.set(docId(ph.date, ph.p, ph.m), ph); fire(); },
+    delPhoto: async (d, p, m) => { photo.delete(docId(d, p, m)); fire(); },
+    photoRange: async (f, t) => inRange(photo, f, t),
     range: async (f, t) => inRange(log, f, t),
     getPeople: async () => (new URLSearchParams(location.search).get("me") === "b" ? { a: "outro@local", b: "demo@local" } : { a: "demo@local", b: "outro@local" }),
     watchNames: cb => cb(names),

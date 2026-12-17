@@ -9,7 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "firebase": "^13.5.1"
+    "firebase": "^13.5.1",
+    "jspdf": "^4.2.1"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

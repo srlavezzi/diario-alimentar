@@ -94,14 +94,6 @@ body[data-show=both] .pn{display:inline}
 .meal small{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .meal small.ok{color:var(--ok)}
 .ctl{display:flex;gap:6px;align-items:center;margin-top:6px}
-.tm{position:relative;display:flex;flex:none}
-.tm span{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:15px;pointer-events:none}
-.tm.has span{display:none}
-.tm:not(.has) input{color:transparent}
-input[type=time]{-webkit-appearance:none;appearance:none;font:16px var(--font);color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;min-height:38px;padding:0 6px;width:5.2em;text-align:center}
-input[type=time]::-webkit-date-and-time-value{text-align:center}
-input[type=time]::-webkit-calendar-picker-indicator{display:none}
-input[type=time]:disabled{opacity:.5}
 .cp{min-height:38px;padding:0 10px;font-size:14px;font-weight:500;border:1px solid var(--line);border-radius:10px;white-space:nowrap;flex:1;overflow:hidden;text-overflow:ellipsis}
 .cp .sh{display:none}
 body[data-show=both] .cp .lg{display:none}
@@ -259,6 +251,33 @@ body[data-me=b] .pair>[data-p=b],body[data-me=b] #water>[data-p=b],body[data-me=
 .ntime{display:grid;gap:6px;margin:4px 0 0}
 .ntime[hidden]{display:none}
 .ntime span{color:var(--ink);font-weight:600;font-size:16px}
-.ntime input[type=time]{width:100%;min-height:44px;font-size:18px}
 #ndlg .actions .link{margin-left:auto}
 #ndlg .actions .link[hidden]{display:none}
+
+/* hora em 24 h */
+hora-24{display:inline-flex;align-items:center;flex:none;background:var(--soft);border:1px solid var(--line);border-radius:10px;min-height:38px;padding:0 2px}
+hora-24 select{-webkit-appearance:none;appearance:none;background:none;border:0;font:16px var(--font);color:var(--ink);padding:0 3px;min-height:36px;text-align:center;text-align-last:center;font-variant-numeric:tabular-nums;cursor:pointer}
+hora-24:not(.has) select{color:var(--mut)}
+hora-24 b{color:var(--mut);font-weight:500}
+hora-24:has(select:disabled){opacity:.5}
+hora-24.big{min-height:48px;justify-content:center;width:100%}
+hora-24.big select{font-size:20px;min-height:46px;padding:0 10px}
+.meal.skip hora-24{display:none}
+
+/* fotos */
+.mbtns{display:flex;flex-wrap:wrap;gap:6px}
+.mbtns .skipb{margin-top:6px}
+.phb{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 10px;margin-top:6px;font-size:13px;font-weight:500;color:var(--mut);border:1px dashed var(--line);border-radius:999px;background:none}
+.phb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.phb[hidden]{display:none}
+.phbox{position:relative;margin-top:6px}
+.phbox[hidden]{display:none}
+.phimg{display:block;width:100%;padding:0;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.phimg img{display:block;width:100%;max-height:170px;object-fit:cover}
+.phx{position:absolute;top:6px;right:6px;min-width:34px;min-height:34px;padding:0 8px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:18px;border:0}
+.phx.warn{background:var(--warn);font-size:13px}
+.phdlg{padding:10px;width:min(96vw,720px);text-align:center}
+.phdlg img{display:block;width:100%;max-height:78vh;object-fit:contain;border-radius:12px}
+.phdlg .note{margin:8px 0 0}
+.actions.two{margin-top:2px}
+.actions.two button{flex:1}

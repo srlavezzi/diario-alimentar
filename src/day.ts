@@ -1,28 +1,34 @@
 // Separador Dia: refeições de cada um, com hora, copiar para o outro e sugestões.
-import type { Entry, Person } from "./store";
+import type { Entry, Person, Photo } from "./store";
+import type { Hora24 } from "./time24";
+import "./time24";
+import { shrink } from "./photo";
 import { $, M, P, other, ctx, hm, msg, enqueue, parse, iso, today, onCtx } from "./util";
-import { suggestions } from "./suggest";
+import { suggestions, applySuggestion } from "./suggest";
 import { initWater, watchWaterDay } from "./water";
 
 const ta = (p: Person, m: string) => $<HTMLTextAreaElement>(`t-${p}-${m}`);
-const hr = (p: Person, m: string) => $<HTMLInputElement>(`h-${p}-${m}`);
+const hr = (p: Person, m: string) => $<Hora24>(`h-${p}-${m}`);
 const st = (p: Person, m: string) => $(`s-${p}-${m}`);
 const cp = (p: Person, m: string) => $<HTMLButtonElement>(`c-${p}-${m}`);
 const sg = (p: Person, m: string) => $(`g-${p}-${m}`);
 
 let ready = false, unsub: (() => void) | null = null;
-const timers: Record<string, number> = {}, dirty: Record<string, boolean> = {}, skip: Record<string, boolean> = {};
+const timers: Record<string, number> = {}, dirty: Record<string, boolean> = {}, skip: Record<string, boolean> = {}, photos: Record<string, string> = {};
+let unsubPh: (() => void) | null = null, phTarget: [Person, string] | null = null;
 
 export function initDay() {
   $("grid").innerHTML = M.map(([m, l, ph]) =>
     `<section class="mrow"><h3>${l}</h3><div class="pair">` + P.map(p =>
       `<div class="card meal" data-p="${p}">` +
         `<div class="hd"><b class="pn" id="pn-${p}-${m}"></b><small id="s-${p}-${m}"></small></div>` +
-        `<div class="ctl"><label class="tm" id="tm-${p}-${m}"><input type="time" id="h-${p}-${m}" data-p="${p}" data-m="${m}" disabled><span>Hora</span></label>` +
+        `<div class="ctl"><hora-24 class="tm" id="h-${p}-${m}" data-p="${p}" data-m="${m}"></hora-24>` +
         `<button class="cp" id="c-${p}-${m}" data-p="${p}" data-m="${m}" disabled></button></div>` +
         `<textarea id="t-${p}-${m}" data-p="${p}" data-m="${m}" placeholder="${ph}" rows="2" disabled></textarea>` +
         `<div class="sug" id="g-${p}-${m}" hidden></div>` +
-        `<button class="skipb" id="k-${p}-${m}" data-p="${p}" data-m="${m}" type="button">Não comi</button>` +
+        `<div class="phbox" id="f-${p}-${m}" hidden><button class="phimg" type="button" data-p="${p}" data-m="${m}" aria-label="Ver foto"><img alt=""></button><button class="phx" type="button" data-p="${p}" data-m="${m}" aria-label="Tirar foto">×</button></div>` +
+        `<div class="mbtns"><button class="skipb" id="k-${p}-${m}" data-p="${p}" data-m="${m}" type="button">Não comi</button>` +
+        `<button class="phb" id="pb-${p}-${m}" data-p="${p}" data-m="${m}" type="button"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg>Foto</button></div>` +
         `<div class="skipped"><span>Não comeu</span><button class="undo" data-p="${p}" data-m="${m}" type="button">Desfazer</button></div>` +
       `</div>`).join("") + `</div></section>`).join("");
 
@@ -35,6 +41,9 @@ export function initDay() {
   $("v-dia").addEventListener("change", edited);
   $("v-dia").addEventListener("click", onCopy);
   $("grid").addEventListener("click", onSkip);
+  $("grid").addEventListener("click", onPhoto);
+  $("phin").addEventListener("change", addPhoto);
+  $("phdlg").addEventListener("click", () => $<HTMLDialogElement>("phdlg").close());
   $("v-dia").addEventListener("focusin", e => { const t = e.target; if (t instanceof HTMLTextAreaElement) showSug(t.dataset.p as Person, t.dataset.m!); });
   $("v-dia").addEventListener("focusout", e => { const t = e.target; if (t instanceof HTMLTextAreaElement) { const p = t.dataset.p as Person, m = t.dataset.m!; setTimeout(() => { if (document.activeElement !== t) sg(p, m).hidden = true; }, 200); } });
   // tocar numa sugestão não tira o foco da caixa
@@ -42,7 +51,8 @@ export function initDay() {
   $("grid").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".sug button"); if (!b) return;
     const box = b.parentElement!, p = box.dataset.p as Person, m = box.dataset.m!, t = ta(p, m);
-    t.value = b.textContent || ""; grow(t); t.focus();
+    t.value = applySuggestion(t.value, b.textContent || ""); grow(t); t.focus();
+    t.setSelectionRange(t.value.length, t.value.length);
     t.dispatchEvent(new Event("input", { bubbles: true }));
     box.hidden = true;
   });
@@ -87,7 +97,7 @@ function showNames() {
   }
 }
 
-function tmark(p: Person, m: string) { $(`tm-${p}-${m}`).classList.toggle("has", !!hr(p, m).value); }
+function tmark(p: Person, m: string) { hr(p, m).classList.toggle("has", !!hr(p, m).value); }
 function grow(t: HTMLTextAreaElement) { t.style.height = ""; if (t.value) t.style.height = Math.max(t.offsetHeight, t.scrollHeight + 2) + "px"; }
 const growAll = () => document.querySelectorAll("textarea").forEach(grow);
 
@@ -98,12 +108,15 @@ export function label() {
 }
 const addDayFrom = (s: string, n: number) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
 
-const filled = (p: Person, m: string) => !!(skip[p + "_" + m] || ta(p, m).value.trim() || hr(p, m).value);
+const filled = (p: Person, m: string) => !!(skip[p + "_" + m] || photos[p + "_" + m] || ta(p, m).value.trim() || hr(p, m).value);
 function syncCopy(p: Person, m: string) {
   cp(p, m).disabled = !ready || !filled(p, m);
   const k = p + "_" + m, card = ta(p, m).closest(".meal")!;
   card.classList.toggle("skip", !!skip[k]);
-  $(`k-${p}-${m}`).hidden = !ready || filled(p, m); // "Não comi" só com a refeição vazia
+  $(`k-${p}-${m}`).hidden = !ready || filled(p, m) || !!photos[k]; // "Não comi" só com a refeição vazia
+  $(`pb-${p}-${m}`).hidden = !ready || !!skip[k] || !!photos[k];
+  const box = $(`f-${p}-${m}`); box.hidden = !photos[k] || !!skip[k];
+  const img = box.querySelector("img")!; if (photos[k] && img.getAttribute("src") !== photos[k]) img.src = photos[k];
 }
 
 function fill(p: Person, m: string, e: Entry | null) {
@@ -113,7 +126,7 @@ function fill(p: Person, m: string, e: Entry | null) {
   if (!dirty[k]) { s.className = ""; s.textContent = e && e.at ? (e.skip ? "marcado às " : "escrito às ") + hm(e.at) : ""; }
   syncCopy(p, m);
 }
-function enable(on: boolean) { document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("#grid textarea, #grid .ctl input").forEach(t => (t.disabled = !on)); }
+function enable(on: boolean) { document.querySelectorAll<HTMLTextAreaElement | Hora24>("#grid textarea, #grid hora-24").forEach(t => (t.disabled = !on)); }
 
 export function subscribe() {
   unsub?.(); ready = false; enable(false);
@@ -127,6 +140,13 @@ export function subscribe() {
     if (!ready) { ready = true; enable(true); }
     for (const p of P) for (const [m] of M) fill(p, m, by.get(p + "_" + m) ?? null);
   }, e => { clearTimeout(tm); console.error(e); msg("Sem acesso aos dados. Confirma que entraste com a conta certa."); enable(false); });
+  unsubPh?.(); for (const k in photos) delete photos[k];
+  unsubPh = ctx.store.watchPhotos(myDay, list => {
+    if (myDay !== ctx.day) return;
+    for (const k in photos) delete photos[k];
+    for (const ph of list) photos[ph.p + "_" + ph.m] = ph.data;
+    for (const p of P) for (const [m] of M) syncCopy(p, m);
+  });
   watchWaterDay();
 }
 
@@ -145,14 +165,15 @@ function showSug(p: Person, m: string) {
 }
 
 function edited(e: Event) {
-  const t = e.target as HTMLElement;
-  if (!(t instanceof HTMLTextAreaElement || (t instanceof HTMLInputElement && t.type === "time")) || !ready || !t.closest("#grid")) return;
+  const t = ((e.target as HTMLElement).closest("hora-24") ?? e.target) as HTMLElement;
+  if (e.type === "input" && t.tagName === "HORA-24") return; // a hora grava no "change"
+  if (!(t instanceof HTMLTextAreaElement || t.tagName === "HORA-24") || !ready || !t.closest("#grid")) return;
   const p = t.dataset.p as Person, m = t.dataset.m!, k = p + "_" + m, date = ctx.day;
   if (t instanceof HTMLTextAreaElement) { grow(t); if (e.type === "input") showSug(p, m); } else tmark(p, m);
   dirty[k] = true; st(p, m).className = ""; st(p, m).textContent = "a escrever…";
   syncCopy(p, m);
   clearTimeout(timers[k]);
-  timers[k] = window.setTimeout(() => { delete timers[k]; save(p, m, date, ta(p, m).value, hr(p, m).value); }, t instanceof HTMLInputElement ? 300 : 700);
+  timers[k] = window.setTimeout(() => { delete timers[k]; save(p, m, date, ta(p, m).value, hr(p, m).value); }, t.tagName === "HORA-24" ? 300 : 700);
 }
 
 // Copiar a refeição (texto e hora) para o outro: fica um documento separado, cada um edita o seu.
@@ -170,6 +191,8 @@ function onCopy(e: Event) {
   clearTimeout(timers[ko]); delete timers[ko];
   dest.value = sk ? "" : text; hr(o, m).value = sk ? "" : time; skip[ko] = sk; grow(dest); tmark(o, m); dirty[ko] = true;
   save(o, m, ctx.day, dest.value, hr(o, m).value, "copiado", sk);
+  const ph = photos[p + "_" + m];
+  if (ph && !sk) { photos[ko] = ph; ctx.store.putPhoto({ date: ctx.day, p: o, m, data: ph, at: Date.now() }).catch(console.error); }
   syncCopy(o, m);
   b.classList.remove("warn"); b.textContent = "Copiado ✓"; setTimeout(() => copyLabel(p, m), 1500);
 }
@@ -191,5 +214,30 @@ function onSkip(e: Event) {
   sg(p, m).hidden = true;
   save(p, m, ctx.day, "", "", on ? "marcado" : "guardado", on);
   syncCopy(p, m);
+}
+// Foto opcional: "Foto" abre a câmara ou a galeria; tocar na foto mostra-a grande; × tira-a.
+function onPhoto(e: Event) {
+  const t = e.target as HTMLElement;
+  const add = t.closest<HTMLButtonElement>(".phb"), view = t.closest<HTMLButtonElement>(".phimg"), rm = t.closest<HTMLButtonElement>(".phx");
+  if (add && ready) { phTarget = [add.dataset.p as Person, add.dataset.m!]; const i = $<HTMLInputElement>("phin"); i.value = ""; i.click(); }
+  if (view) { const k = view.dataset.p + "_" + view.dataset.m; $<HTMLImageElement>("phbig").src = photos[k]; $<HTMLDialogElement>("phdlg").showModal(); }
+  if (rm) {
+    if (!rm.classList.contains("warn")) { rm.classList.add("warn"); rm.textContent = "Tirar?"; setTimeout(() => { rm.classList.remove("warn"); rm.textContent = "×"; }, 3000); return; }
+    const p = rm.dataset.p as Person, m = rm.dataset.m!;
+    delete photos[p + "_" + m]; syncCopy(p, m);
+    ctx.store.delPhoto(ctx.day, p, m).catch(console.error);
+  }
+}
+async function addPhoto() {
+  const f = $<HTMLInputElement>("phin").files?.[0], tg = phTarget; if (!f || !tg) return;
+  const [p, m] = tg, date = ctx.day, k = p + "_" + m;
+  st(p, m).className = ""; st(p, m).textContent = "a preparar foto…";
+  try {
+    const data = await shrink(f);
+    const ph: Photo = { date, p, m, data, at: Date.now() };
+    if (date === ctx.day) { photos[k] = data; syncCopy(p, m); }
+    await ctx.store.putPhoto(ph);
+    if (date === ctx.day) { st(p, m).className = "ok"; st(p, m).textContent = "foto guardada " + hm(Date.now()); }
+  } catch (err) { console.error(err); if (date === ctx.day) st(p, m).textContent = "não deu para guardar a foto"; }
 }
 export function goTo(d: string) { flush(); for (const k in dirty) delete dirty[k]; ctx.day = d; label(); subscribe(); }

@@ -1,33 +1,58 @@
-// Refeições favoritas: só sugere, nunca escreve sozinho.
+// Sugestões: só sugere, nunca escreve sozinho.
+// Guarda cada prato, bebida ou alimento em separado (não a refeição inteira) e ignora quantidades:
+// "2 filetes, copo de sumo" vira "filetes" e "copo de sumo". Escrever "1 fi" sugere "filetes" e fica "1 filetes".
 import type { Person } from "./store";
 import { addDays, ctx, today } from "./util";
 
 // Refeições que partilham sugestões: almoço com jantar, pequeno-almoço com lanche.
 const GROUP: Record<string, string> = { pa: "pl", la: "pl", al: "aj", ja: "aj", ce: "ce" };
 
-const idx = new Map<string, Map<string, number>>(); // "p_grupo" -> texto -> vezes
+const idx = new Map<string, Map<string, { t: string; n: number }>>(); // "p_grupo" -> item normalizado -> {texto, vezes}
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+
+// Separa uma refeição em itens: por linha, vírgula, ponto e vírgula, "+" e " e ".
+const SPLIT = /\n|,|;|\+|\s+e\s+/i;
+// Quantidade no início: "2", "1/2", "½", "30 g de", "2x", "200ml de"... fica de fora.
+const QTY = /^(?:\d+(?:[.,/]\d+)?|[½¼¾⅓])\s*(?:x|un|unid\.?|uni|g|gr|grs|gramas?|kg|ml|cl|dl|l|lt|litros?)?\.?\s*(?:de\s+)?/i;
+const TAILQTY = /\s*(?:x\s*\d+|\d+\s*x|\(\s*\d+[^)]*\))\s*$/i;
+export const splitQty = (seg: string) => {
+  const lead = seg.match(/^\s*/)![0], rest = seg.slice(lead.length), q = rest.match(QTY)?.[0] ?? "";
+  return { prefix: lead + q, item: rest.slice(q.length) };
+};
+const clean = (seg: string) => splitQty(seg).item.replace(TAILQTY, "").replace(/[.\s]+$/, "").trim();
 
 export async function loadSuggest() {
   try {
-    const list = await ctx.store.range(addDays(today(), -90), today());
+    const list = await ctx.store.range(addDays(today(), -120), today());
     idx.clear();
     for (const e of list) {
-      const t = e.text.trim(); if (!t) continue;
-      const k = e.p + "_" + (GROUP[e.m] ?? e.m), m = idx.get(k) ?? new Map<string, number>();
-      m.set(t, (m.get(t) ?? 0) + 1); idx.set(k, m);
+      if (e.skip || !e.text.trim()) continue;
+      const k = e.p + "_" + (GROUP[e.m] ?? e.m), m = idx.get(k) ?? new Map();
+      for (const seg of e.text.split(SPLIT)) {
+        const t = clean(seg), nt = norm(t);
+        if (nt.length < 2 || !/[a-z]/.test(nt)) continue;
+        const cur = m.get(nt); m.set(nt, { t: cur?.t ?? t.charAt(0).toUpperCase() + t.slice(1), n: (cur?.n ?? 0) + 1 });
+      }
+      idx.set(k, m);
     }
   } catch (e) { console.error(e); }
 }
 
-// Só aparece depois de escrever pelo menos uma letra. "F" mostra Filetes e Frango; "Fr" só Frango.
+// O pedaço que está a ser escrito agora: o que vem depois da última separação.
+function current(text: string) {
+  let start = 0;
+  const re = new RegExp(SPLIT.source, "gi"); let mm: RegExpExecArray | null;
+  while ((mm = re.exec(text))) start = mm.index + mm[0].length;
+  return { start, seg: text.slice(start) };
+}
+
+// Só aparece depois de escrever pelo menos uma letra do alimento (os números não contam).
 export function suggestions(p: Person, m: string, typed: string): string[] {
-  const q = norm(typed);
+  const q = norm(splitQty(current(typed).seg).item);
   if (!/[a-z]/.test(q)) return [];
   const g = GROUP[m] ?? m, seen = new Set<string>(), out: [string, number][] = [];
   for (const [who, bonus] of [[p, 1000], [p === "a" ? "b" : "a", 0]] as const) {
-    for (const [t, n] of idx.get(who + "_" + g) ?? []) {
-      const nt = norm(t);
+    for (const [nt, { t, n }] of idx.get(who + "_" + g) ?? []) {
       if (seen.has(nt) || nt === q) continue;
       // primeiro o que começa pelo que escreveste, depois o que tem uma palavra a começar assim
       const rank = nt.startsWith(q) ? 2000 : (" " + nt.replace(/[,;.+/()-]/g, " ")).includes(" " + q) ? 0 : -1;
@@ -35,5 +60,12 @@ export function suggestions(p: Person, m: string, typed: string): string[] {
       seen.add(nt); out.push([t, n + bonus + rank]);
     }
   }
-  return out.sort((x, y) => y[1] - x[1]).slice(0, 4).map(x => x[0]);
+  return out.sort((x, y) => y[1] - x[1]).slice(0, 5).map(x => x[0]);
+}
+
+// Tocar numa sugestão troca só o alimento que estavas a escrever; a quantidade e o resto ficam.
+export function applySuggestion(text: string, item: string) {
+  const { start, seg } = current(text), { prefix } = splitQty(seg);
+  const keepCase = start > 0 || prefix.trim() ? item.charAt(0).toLowerCase() + item.slice(1) : item;
+  return text.slice(0, start) + prefix + keepCase;
 }

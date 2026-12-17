@@ -7,6 +7,7 @@ export type Water = { date: string; p: Person; ml: number; goal: number; at: num
 export const BODY_FIELDS = ["kg", "waist", "bmi", "fat", "muscle", "visceral", "chest", "belly", "hip"] as const;
 export type BodyField = (typeof BODY_FIELDS)[number];
 export type Body = { date: string; p: Person; at: number } & Partial<Record<BodyField, number>>;
+export type Photo = { date: string; p: Person; m: string; data: string; at: number }; // data = JPEG pequeno em data URL
 export type ShopItem = { id: string; text: string; done: boolean; at: number };
 type Unsub = () => void;
 
@@ -19,6 +20,11 @@ export interface Store {
   put(e: Entry): Promise<void>;
   del(date: string, p: Person, m: string): Promise<void>;
   range(from: string, to: string): Promise<Entry[]>;
+  // fotos (opcionais), uma por refeição
+  watchPhotos(date: string, cb: (list: Photo[]) => void): Unsub;
+  putPhoto(ph: Photo): Promise<void>;
+  delPhoto(date: string, p: Person, m: string): Promise<void>;
+  photoRange(from: string, to: string): Promise<Photo[]>;
   // nomes e metas
   getPeople(): Promise<{ a?: string; b?: string }>;
   watchNames(cb: (n: Names) => void): void;

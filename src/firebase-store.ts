@@ -5,7 +5,7 @@ import {
   collection, doc, setDoc, deleteDoc, updateDoc, addDoc, onSnapshot, query, where, getDocs, getDoc,
 } from "firebase/firestore";
 import { firebaseConfig } from "./firebase-config";
-import { BODY_FIELDS, docId, type Body, type Entry, type Goals, type Names, type Person, type ShopItem, type Store, type Water } from "./store";
+import { BODY_FIELDS, docId, type Body, type Entry, type Goals, type Photo, type Names, type Person, type ShopItem, type Store, type Water } from "./store";
 
 const per = (x: any): Person => (x === "b" ? "b" : "a");
 const num = (x: any) => (typeof x === "number" && isFinite(x) ? x : undefined);
@@ -15,11 +15,12 @@ export function firebaseStore(): Store {
   const auth = getAuth(app);
   auth.languageCode = "pt";
   const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
-  const log = collection(db, "log"), water = collection(db, "water"), body = collection(db, "body"), shop = collection(db, "shop");
+  const log = collection(db, "log"), water = collection(db, "water"), body = collection(db, "body"), shop = collection(db, "shop"), photo = collection(db, "photo");
   const entry = (x: any): Entry => ({ date: String(x.date), p: per(x.p), m: String(x.m), text: String(x.text ?? ""), at: Number(x.at) || 0, time: /^\d\d:\d\d$/.test(String(x.time ?? "")) ? String(x.time) : "", skip: x.skip === true || undefined });
   const wat = (x: any): Water => ({ date: String(x.date), p: per(x.p), ml: num(x.ml) ?? 0, goal: num(x.goal) ?? 2000, at: Number(x.at) || 0 });
   const bod = (x: any): Body => { const b: Body = { date: String(x.date), p: per(x.p), at: Number(x.at) || 0 }; for (const f of BODY_FIELDS) b[f] = num(x[f]); return b; };
   const between = (c: typeof log, from: string, to: string) => query(c, where("date", ">=", from), where("date", "<=", to));
+  const pho = (x: any): Photo => ({ date: String(x.date), p: per(x.p), m: String(x.m), data: String(x.data ?? ""), at: Number(x.at) || 0 });
   const clean = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
   return {
     onUser: cb => onAuthStateChanged(auth, u => cb(u?.email ?? null)),
@@ -30,6 +31,10 @@ export function firebaseStore(): Store {
         s => cb(s.docs.map(d => entry(d.data())), s.metadata.fromCache), err),
     put: e => setDoc(doc(log, docId(e.date, e.p, e.m)), clean(e)),
     del: (date, p, m) => deleteDoc(doc(log, docId(date, p, m))),
+    watchPhotos: (date, cb) => onSnapshot(query(photo, where("date", "==", date)), s => cb(s.docs.map(d => pho(d.data()))), () => {}),
+    putPhoto: ph => setDoc(doc(photo, docId(ph.date, ph.p, ph.m)), ph),
+    delPhoto: (date, p, m) => deleteDoc(doc(photo, docId(date, p, m))),
+    photoRange: async (from, to) => (await getDocs(between(photo, from, to))).docs.map(d => pho(d.data())),
     range: async (from, to) => (await getDocs(between(log, from, to))).docs.map(d => entry(d.data())),
     getPeople: async () => { const x = (await getDoc(doc(db, "config", "people"))).data() ?? {}; return { a: x.a ? String(x.a) : undefined, b: x.b ? String(x.b) : undefined }; },
     watchNames: cb => { onSnapshot(doc(db, "config", "names"), s => { const x = s.data(); if (x) cb({ a: String(x.a || "Pessoa 1"), b: String(x.b || "Pessoa 2") }); }, () => {}); },
