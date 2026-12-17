@@ -3,9 +3,9 @@ import type { Entry, Person, Photo } from "./store";
 import type { Hora24 } from "./time24";
 import "./time24";
 import { shrink } from "./photo";
-import { $, M, P, other, ctx, changed, hiddenMeals, setHiddenMeals, liters, hm, msg, enqueue, parse, iso, today, onCtx } from "./util";
+import { $, M, P, other, ctx, changed, hiddenMeals, setHiddenMeals, hm, msg, enqueue, parse, iso, today, onCtx } from "./util";
 import { suggestions, applySuggestion } from "./suggest";
-import { initWater, watchWaterDay, waterLeft } from "./water";
+import { initWater, watchWaterDay } from "./water";
 
 const ta = (p: Person, m: string) => $<HTMLTextAreaElement>(`t-${p}-${m}`);
 const hr = (p: Person, m: string) => $<Hora24>(`h-${p}-${m}`);
@@ -46,9 +46,6 @@ export function initDay() {
     setTimeout(() => document.querySelector(`.mrow[data-m="${m}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
   });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") yesterday(); });
-  $("todo").addEventListener("click", () => { const m = $("todo").dataset.m; if (m) document.querySelector(`.mrow[data-m="${m}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }); });
-  document.addEventListener("water", todo);
-  setInterval(todo, 60_000);
   applyHidden();
   initWater();
   document.querySelectorAll<HTMLButtonElement>(".seg button").forEach(b => b.addEventListener("click", () => setShow(b.dataset.s as typeof ctx.show)));
@@ -132,7 +129,6 @@ function syncCopy(p: Person, m: string) {
   const k = p + "_" + m, card = ta(p, m).closest(".meal")!;
   card.classList.toggle("skip", !!skip[k]);
   $(`k-${p}-${m}`).hidden = !ready || filled(p, m) || !!photos[k]; // "Não comi" só com a refeição vazia
-  if (p === ctx.me) todo();
   $(`pb-${p}-${m}`).hidden = !ready || !!skip[k] || !!photos[k];
   const box = $(`f-${p}-${m}`); box.hidden = !photos[k] || !!skip[k];
   const img = box.querySelector("img")!; if (photos[k] && img.getAttribute("src") !== photos[k]) img.src = photos[k];
@@ -269,7 +265,7 @@ function openMeals() {
 function applyHidden() {
   const h = hiddenMeals();
   document.querySelectorAll<HTMLElement>(".mrow[data-m]").forEach(s => (s.hidden = h.has(s.dataset.m!)));
-  todo(); yesterday(); changed();
+  yesterday(); changed();
 }
 
 // Aviso do dia anterior: ao passar o dia, lembra as refeições de ontem que ficaram por escrever (minhas).
@@ -280,9 +276,11 @@ async function yesterday() {
   if (ctx.day !== today()) { box.hidden = true; return; }
   const y = addDayFrom(today(), -1), me = ctx.me, h = hiddenMeals();
   try {
-    const list = await ctx.store.range(y, y);
+    // só avisa se o diário já tinha começado (há registos meus até ontem); no primeiro dia não há aviso
+    const list = (await ctx.store.range(addDayFrom(y, -30), y)).filter(e => e.p === me && (e.skip || e.text.trim() || e.time));
     if (id !== ydone || ctx.day !== today()) return;
-    const have = new Set(list.filter(e => e.p === me && (e.skip || e.text.trim() || e.time)).map(e => e.m));
+    if (!list.length) { box.hidden = true; return; }
+    const have = new Set(list.filter(e => e.date === y).map(e => e.m));
     const miss = M.filter(([m]) => !h.has(m) && !have.has(m));
     if (!miss.length) { box.hidden = true; return; }
     const names = miss.map(([m, l]) => `${m === "ce" ? "a" : "o"} ${l.toLowerCase()}`);
@@ -292,20 +290,4 @@ async function yesterday() {
   } catch (e) { console.error(e); }
 }
 
-// Aviso "dia por fechar": só hoje, só para mim, para refeições cuja hora já passou e ainda estão vazias.
-const LATE: Record<string, number> = { pa: 11 * 60, al: 15 * 60 + 30, la: 18 * 60 + 30, ja: 22 * 60, ce: 23 * 60 + 30 };
-function todo() {
-  const box = $("todo");
-  if (!ready || ctx.day !== today()) { box.hidden = true; return; }
-  const now = new Date(), mins = now.getHours() * 60 + now.getMinutes(), me = ctx.me, h = hiddenMeals();
-  const miss = M.filter(([m]) => !h.has(m) && mins >= LATE[m] && !filled(me, m));
-  const left = mins >= 21 * 60 ? waterLeft(me) : 0;
-  if (!miss.length && !left) { box.hidden = true; return; }
-  const ART: Record<string, string> = { ce: "a" }; // "o almoço", "a ceia"
-  const names = miss.map(([m, l]) => `${ART[m] ?? "o"} ${l.toLowerCase()}`);
-  const list = names.length > 1 ? names.slice(0, -1).join(", ") + " e " + names.at(-1) : names[0];
-  box.textContent = [miss.length ? `Ainda não escreveste ${list}.` : "", left ? `Faltam ${liters(left)} de água para a meta.` : "", miss.length ? `Se não comeste, toca em "Não comi".` : ""].filter(Boolean).join(" ");
-  box.dataset.m = miss[0]?.[0] ?? "";
-  box.hidden = false;
-}
 export function goTo(d: string) { flush(); for (const k in dirty) delete dirty[k]; ctx.day = d; label(); subscribe(); }

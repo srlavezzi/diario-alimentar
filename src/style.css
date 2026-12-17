@@ -308,11 +308,12 @@ dialog.full[open]{display:flex;flex-direction:column}
 /* notas nas compras */
 .shop .t{display:flex;flex-direction:column;gap:2px}
 .shop .sn{color:var(--mut);font-size:13px}
-.shop .nin{font:15px var(--font);color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;min-height:38px;padding:0 10px;margin-top:4px;width:100%}
+.shop .nin{font:16px var(--font);color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:8px;min-height:38px;padding:0 10px;margin-top:4px;width:100%}
 .nb{width:40px;min-height:44px;padding:0;color:var(--mut);flex:none;display:grid;place-items:center}
 .nb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 .nb.has{color:var(--ink)}
 /* toques mais fáceis no iPhone */
 .skipb,.phb{min-height:40px}
 .mbtns{gap:8px}
-#todo{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+/* sem zoom: nem duplo toque nem beliscar */
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}

@@ -81,3 +81,6 @@ document.addEventListener("visibilitychange", () => {
 });
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) navigator.serviceWorker.register(import.meta.env.BASE_URL + "sw.js").catch(() => {});
+
+// Sem zoom no iPhone: o Safari ignora "user-scalable=no", por isso bloqueia-se o gesto de beliscar.
+for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
