@@ -16,9 +16,25 @@ export function initWater() {
         `<button class="wb on" id="wp-${p}" data-p="${p}" data-d="1" aria-label="Mais 250 ml">+250 ml</button></div></div>` +
       `<div class="bar"><i id="wb-${p}"></i></div>` +
     `</div>`).join("");
+  // Carregar sem largar no "+250 ml" abre +500 ml, +750 ml e +1 L.
+  let hold = 0, held = false;
+  const closeMore = () => document.querySelectorAll(".wmore").forEach(x => x.remove());
+  $("water").addEventListener("pointerdown", e => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".wb.on"); held = false; if (!b) return;
+    hold = window.setTimeout(() => {
+      held = true; closeMore(); navigator.vibrate?.(10);
+      const p = b.dataset.p!;
+      b.closest(".wcard")!.insertAdjacentHTML("beforeend", `<div class="wmore">${[500, 750, 1000].map(ml => `<button type="button" data-p="${p}" data-ml="${ml}">+${ml < 1000 ? ml + " ml" : "1 L"}</button>`).join("")}</div>`);
+    }, 450);
+  });
+  for (const ev of ["pointerup", "pointercancel", "pointerleave"]) $("water").addEventListener(ev, () => clearTimeout(hold));
+  $("water").addEventListener("contextmenu", e => e.preventDefault());
+  document.addEventListener("click", e => { if (!(e.target as HTMLElement).closest(".wmore, .wb.on")) closeMore(); });
   $("water").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button"); if (!b) return;
     const p = b.dataset.p as Person;
+    if (b.dataset.ml) { bump(p, Number(b.dataset.ml)); closeMore(); return; }
+    if (held) { held = false; return; } // foi carregar sem largar: o menu já abriu
     if (b.dataset.d) bump(p, Number(b.dataset.d) * STEP);
     else openGoal(p);
   });
@@ -60,6 +76,7 @@ function write(w: Water) {
 }
 
 export function watchWaterDay() {
+  document.querySelectorAll(".wmore").forEach(x => x.remove());
   unsub?.(); cur.a = cur.b = null; render();
   const day = ctx.day;
   unsub = ctx.store.watchWater(day, list => {

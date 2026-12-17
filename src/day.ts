@@ -4,7 +4,7 @@ import type { Hora24 } from "./time24";
 import "./time24";
 import { shrink } from "./photo";
 import { $, M, P, other, ctx, changed, hiddenMeals, setHiddenMeals, hm, msg, enqueue, parse, iso, today, onCtx } from "./util";
-import { suggestions, applySuggestion, refreshSuggestSoon } from "./suggest";
+import { suggestions, applySuggestion, noteSaved } from "./suggest";
 import { initWater, watchWaterDay } from "./water";
 
 const ta = (p: Person, m: string) => $<HTMLTextAreaElement>(`t-${p}-${m}`);
@@ -169,8 +169,9 @@ export function subscribe() {
 
 function save(p: Person, m: string, date: string, text: string, time: string, note = "guardado", sk = false) {
   const k = p + "_" + m, has = sk || !!(text.trim() || time);
-  enqueue("log_" + date + "_" + k, () => (has ? ctx.store.put({ date, p, m, text: sk ? "" : text, time: sk ? "" : time, skip: sk || undefined, at: Date.now() }) : ctx.store.del(date, p, m))).then(() => {
-    refreshSuggestSoon();
+  const e: Entry = { date, p, m, text: sk ? "" : text, time: sk ? "" : time, skip: sk || undefined, at: Date.now() };
+  enqueue("log_" + date + "_" + k, () => (has ? ctx.store.put(e) : ctx.store.del(date, p, m))).then(() => {
+    noteSaved(has ? e : { date, p, m });
     if (date === ctx.day) { delete dirty[k]; const s = st(p, m); s.className = "ok"; s.textContent = has ? `${note} ${hm(Date.now())}` : ""; }
   }, e => { console.error(e); if (date === ctx.day) { delete dirty[k]; st(p, m).textContent = "erro ao guardar"; } });
 }

@@ -2,7 +2,7 @@
 // Guarda cada prato, bebida ou alimento em separado (não a refeição inteira) e ignora quantidades:
 // "2 filetes, copo de sumo" vira "filetes" e "copo de sumo". Escrever "1 fi" sugere "filetes" e fica "1 filetes".
 // Um alimento novo passa a ser sugerido logo depois de gravado (não é preciso reabrir a app).
-import type { Person } from "./store";
+import type { Entry, Person } from "./store";
 import { addDays, ctx, today } from "./util";
 
 // Refeições que partilham sugestões: almoço com jantar, pequeno-almoço com lanche.
@@ -25,19 +25,33 @@ const clean = (seg: string) => splitQty(seg).item.replace(TAILQTY, "").replace(/
 export async function loadSuggest() {
   try {
     const list = await ctx.store.range(addDays(today(), -120), today());
-    idx.clear();
-    for (const e of list) {
-      if (e.skip || !e.text.trim()) continue;
-      const k = e.p + "_" + (GROUP[e.m] ?? e.m), m = idx.get(k) ?? new Map();
-      for (const seg of e.text.split(SPLIT)) {
-        const t = clean(seg), nt = norm(t);
-        if (nt.length < 2 || !/[a-z]/.test(nt)) continue;
-        const cur = m.get(nt); m.set(nt, { t: cur?.t ?? t.charAt(0).toUpperCase() + t.slice(1), n: (cur?.n ?? 0) + 1 });
-      }
-      idx.set(k, m);
-    }
+    idx.clear(); byEntry.clear();
+    for (const e of list) add(e);
   } catch (e) { console.error(e); }
 }
+
+// O que cada refeição pôs no índice, para a poder tirar quando muda (sem reler a base de dados).
+const byEntry = new Map<string, { k: string; items: string[] }>();
+const ekey = (e: { date: string; p: string; m: string }) => `${e.date}_${e.p}_${e.m}`;
+function add(e: Entry) {
+  if (e.skip || !e.text.trim()) return;
+  const k = e.p + "_" + (GROUP[e.m] ?? e.m), m = idx.get(k) ?? new Map(), items: string[] = [];
+  for (const seg of e.text.split(SPLIT)) {
+    const t = clean(seg), nt = norm(t);
+    if (nt.length < 2 || !/[a-z]/.test(nt)) continue;
+    const cur = m.get(nt); m.set(nt, { t: cur?.t ?? t.charAt(0).toUpperCase() + t.slice(1), n: (cur?.n ?? 0) + 1 });
+    items.push(nt);
+  }
+  idx.set(k, m); byEntry.set(ekey(e), { k, items });
+}
+function remove(key: string) {
+  const old = byEntry.get(key); if (!old) return;
+  const m = idx.get(old.k);
+  for (const nt of old.items) { const c = m?.get(nt); if (!c) continue; if (c.n <= 1) m!.delete(nt); else c.n--; }
+  byEntry.delete(key);
+}
+// Chamado depois de gravar uma refeição: só atualiza essa (0 leituras).
+export function noteSaved(e: Entry | { date: string; p: string; m: string }) { remove(ekey(e)); if ("text" in e) add(e); }
 
 // O pedaço que está a ser escrito agora: o que vem depois da última separação.
 function current(text: string) {
@@ -71,5 +85,3 @@ export function applySuggestion(text: string, item: string) {
   return text.slice(0, start) + prefix + keepCase;
 }
 
-let soon = 0;
-export function refreshSuggestSoon() { clearTimeout(soon); soon = window.setTimeout(loadSuggest, 1500); }

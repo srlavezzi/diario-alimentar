@@ -318,3 +318,9 @@ dialog.full[open]{display:flex;flex-direction:column}
 /* sem zoom: nem duplo toque nem beliscar */
 html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .mrow h3 .hint{font-size:13px;font-weight:400;color:var(--mut);margin-left:6px}
+/* água: carregar sem largar */
+.wcard{position:relative}
+.wb.on{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.wmore{display:flex;gap:6px;margin-top:10px;animation:wpop .12s ease-out}
+.wmore button{flex:1;min-height:44px;border-radius:12px;background:var(--inv);color:var(--invink);font-weight:600;border:0;padding:0 6px}
+@keyframes wpop{from{opacity:0;transform:translateY(-4px)}}
