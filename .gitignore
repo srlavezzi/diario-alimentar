@@ -1,0 +1,5 @@
+node_modules
+dist
+firestore.rules
+.firebase
+*.log
