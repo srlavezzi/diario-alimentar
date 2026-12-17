@@ -1,7 +1,5 @@
 // Separador Consulta: resumo de um intervalo de datas para mostrar à nutricionista.
 import { $, M, P, addDays, copy, ctx, fmtDay, liters, msg, share, today } from "./util";
-import { bodyList, FIELD, fmt } from "./body";
-import type { BodyField } from "./store";
 
 let text = "";
 
@@ -27,15 +25,6 @@ async function build() {
     let out = `Diário alimentar: ${long(from)} a ${long(to)}\n`;
     for (const p of P) {
       out += `\n=== ${ctx.names[p]} ===\n`;
-      const mine = bodyList().filter(b => b.p === p);
-      for (const f of ["kg", "waist", "fat", "muscle"] as BodyField[]) {
-        const ps = mine.filter(b => b[f] !== undefined);
-        const start = [...ps].reverse().find(b => b.date <= from) ?? ps.find(b => b.date >= from && b.date <= to);
-        const end = [...ps].reverse().find(b => b.date <= to);
-        if (!end) continue;
-        const d = (b: typeof end) => fmtDay(b.date, { day: "numeric", month: "short" });
-        out += start && start !== end ? `${FIELD[f].l}: ${fmt(f, start[f]!)} (${d(start)}) → ${fmt(f, end[f]!)} (${d(end)})\n` : `${FIELD[f].l}: ${fmt(f, end[f]!)} (${d(end)})\n`;
-      }
       let full = 0, wet = 0;
       for (const d of days) {
         const rows = M.map(([m, l]) => { const e = L.get(`${d}_${p}_${m}`); return e && (e.text.trim() || e.time) ? `  ${l}${e.time ? ` (${e.time})` : ""}: ${e.text.replace(/\n+/g, "; ") || "—"}` : ""; }).filter(Boolean);
