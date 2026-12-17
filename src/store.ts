@@ -1,5 +1,5 @@
 export type Person = "a" | "b";
-export type Entry = { date: string; p: Person; m: string; text: string; at: number };
+export type Entry = { date: string; p: Person; m: string; text: string; at: number; time?: string };
 export type Names = { a: string; b: string };
 
 export interface Store {

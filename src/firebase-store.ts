@@ -13,7 +13,7 @@ export function firebaseStore(): Store {
   auth.languageCode = "pt";
   const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
   const log = collection(db, "log");
-  const clean = (x: any): Entry => ({ date: String(x.date), p: x.p === "b" ? "b" : "a", m: String(x.m), text: String(x.text ?? ""), at: Number(x.at) || 0 });
+  const clean = (x: any): Entry => ({ date: String(x.date), p: x.p === "b" ? "b" : "a", m: String(x.m), text: String(x.text ?? ""), at: Number(x.at) || 0, time: /^\d\d:\d\d$/.test(String(x.time ?? "")) ? String(x.time) : "" });
   return {
     onUser: cb => onAuthStateChanged(auth, u => cb(u?.email ?? null)),
     signIn: async () => { await signInWithPopup(auth, new GoogleAuthProvider()); },

@@ -7,9 +7,9 @@ export function demoStore(): Store {
   let names: Names = { a: "Ele", b: "Ela" };
   const today = new Date(); const t = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
   const seed: Entry[] = [
-    { date: t, p: "a", m: "pa", text: "Iogurte natural, 30 g de aveia, 1 banana", at: Date.now() },
+    { date: t, p: "a", m: "pa", text: "Iogurte natural, 30 g de aveia, 1 banana", at: Date.now(), time: "08:15" },
     { date: t, p: "b", m: "pa", text: "Torrada integral com queijo fresco, café", at: Date.now() },
-    { date: t, p: "a", m: "al", text: "Sopa de legumes, frango grelhado, arroz", at: Date.now() },
+    { date: t, p: "a", m: "al", text: "Sopa de legumes, frango grelhado, arroz", at: Date.now(), time: "13:05" },
   ];
   seed.forEach(e => data.set(docId(e.date, e.p, e.m), e));
   const fire = () => subs.forEach(f => f());
