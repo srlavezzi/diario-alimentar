@@ -41,6 +41,11 @@ export function initDay() {
     setHiddenMeals(h); applyHidden(); openMeals();
   });
   $("mclose").addEventListener("click", () => $<HTMLDialogElement>("mdlg").close());
+  $("todoy").addEventListener("click", () => {
+    const m = $("todoy").dataset.m; goTo(addDayFrom(today(), -1));
+    setTimeout(() => document.querySelector(`.mrow[data-m="${m}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
+  });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") yesterday(); });
   $("todo").addEventListener("click", () => { const m = $("todo").dataset.m; if (m) document.querySelector(`.mrow[data-m="${m}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }); });
   document.addEventListener("water", todo);
   setInterval(todo, 60_000);
@@ -162,6 +167,7 @@ export function subscribe() {
     for (const p of P) for (const [m] of M) syncCopy(p, m);
   });
   watchWaterDay();
+  yesterday();
 }
 
 function save(p: Person, m: string, date: string, text: string, time: string, note = "guardado", sk = false) {
@@ -263,7 +269,27 @@ function openMeals() {
 function applyHidden() {
   const h = hiddenMeals();
   document.querySelectorAll<HTMLElement>(".mrow[data-m]").forEach(s => (s.hidden = h.has(s.dataset.m!)));
-  todo(); changed();
+  todo(); yesterday(); changed();
+}
+
+// Aviso do dia anterior: ao passar o dia, lembra as refeições de ontem que ficaram por escrever (minhas).
+let ydone = 0;
+async function yesterday() {
+  const box = $("todoy"), id = ++ydone;
+  if (!unsub) return; // ainda sem sessão
+  if (ctx.day !== today()) { box.hidden = true; return; }
+  const y = addDayFrom(today(), -1), me = ctx.me, h = hiddenMeals();
+  try {
+    const list = await ctx.store.range(y, y);
+    if (id !== ydone || ctx.day !== today()) return;
+    const have = new Set(list.filter(e => e.p === me && (e.skip || e.text.trim() || e.time)).map(e => e.m));
+    const miss = M.filter(([m]) => !h.has(m) && !have.has(m));
+    if (!miss.length) { box.hidden = true; return; }
+    const names = miss.map(([m, l]) => `${m === "ce" ? "a" : "o"} ${l.toLowerCase()}`);
+    const lst = names.length > 1 ? names.slice(0, -1).join(", ") + " e " + names.at(-1) : names[0];
+    box.textContent = `Ontem ficou por escrever ${lst}. Toca aqui para ir a ontem.`;
+    box.dataset.m = miss[0][0]; box.hidden = false;
+  } catch (e) { console.error(e); }
 }
 
 // Aviso "dia por fechar": só hoje, só para mim, para refeições cuja hora já passou e ainda estão vazias.

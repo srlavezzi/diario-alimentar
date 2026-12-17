@@ -315,3 +315,4 @@ dialog.full[open]{display:flex;flex-direction:column}
 /* toques mais fáceis no iPhone */
 .skipb,.phb{min-height:40px}
 .mbtns{gap:8px}
+#todo{background:var(--card);color:var(--ink);border:1px solid var(--line)}
