@@ -20,7 +20,7 @@ export function demoStore(): Store {
     if ((i + (p === "b" ? 1 : 0)) % 5 === 0) continue;
     meals.slice(0, i % 3 === 0 ? 2 : 4).forEach(([m, text, time]) => log.set(docId(ago(i), p, m), { date: ago(i), p, m, text: i % 4 === 0 && m === "la" ? "Sandes de fiambre" : text, time, at: Date.now() }));
     water.set(`${ago(i)}_${p}`, { date: ago(i), p, ml: 250 * ((i * 3 + (p === "a" ? 2 : 0)) % 11), goal: 2000, at: Date.now() });
-    if (i % 4 === 0) body.set(`${ago(i)}_${p}`, { date: ago(i), p, kg: p === "a" ? 82 - i * 0.1 : 61 - i * 0.05, waist: p === "a" ? 92 : 74, at: Date.now() });
+    if (i % 4 === 0) body.set(`${ago(i)}_${p}`, { date: ago(i), p, kg: p === "a" ? 82 - i * 0.1 : 61 - i * 0.05, waist: p === "a" ? 92 - i / 8 : 74, fat: p === "a" ? 25 + i / 10 : 30, muscle: 36 - i / 20, visceral: 8, bmi: 26, chest: 97, belly: 92, at: Date.now() });
   }
   log.set(docId(ago(0), "a", "pa"), { date: ago(0), p: "a", m: "pa", text: "Iogurte natural, 30 g de aveia, 1 banana", time: "08:15", at: Date.now() });
   log.set(docId(ago(0), "b", "pa"), { date: ago(0), p: "b", m: "pa", text: "Torrada integral com queijo fresco, café", time: "08:40", at: Date.now() });

@@ -3,7 +3,9 @@ export type Entry = { date: string; p: Person; m: string; text: string; at: numb
 export type Names = { a: string; b: string };
 export type Goals = { a: number; b: number };
 export type Water = { date: string; p: Person; ml: number; goal: number; at: number };
-export type Body = { date: string; p: Person; kg?: number; waist?: number; at: number };
+export const BODY_FIELDS = ["kg", "waist", "bmi", "fat", "muscle", "visceral", "chest", "belly", "hip"] as const;
+export type BodyField = (typeof BODY_FIELDS)[number];
+export type Body = { date: string; p: Person; at: number } & Partial<Record<BodyField, number>>;
 export type ShopItem = { id: string; text: string; done: boolean; at: number };
 type Unsub = () => void;
 

@@ -5,7 +5,7 @@ import {
   collection, doc, setDoc, deleteDoc, updateDoc, addDoc, onSnapshot, query, where, getDocs,
 } from "firebase/firestore";
 import { firebaseConfig } from "./firebase-config";
-import { docId, type Body, type Entry, type Goals, type Names, type Person, type ShopItem, type Store, type Water } from "./store";
+import { BODY_FIELDS, docId, type Body, type Entry, type Goals, type Names, type Person, type ShopItem, type Store, type Water } from "./store";
 
 const per = (x: any): Person => (x === "b" ? "b" : "a");
 const num = (x: any) => (typeof x === "number" && isFinite(x) ? x : undefined);
@@ -18,7 +18,7 @@ export function firebaseStore(): Store {
   const log = collection(db, "log"), water = collection(db, "water"), body = collection(db, "body"), shop = collection(db, "shop");
   const entry = (x: any): Entry => ({ date: String(x.date), p: per(x.p), m: String(x.m), text: String(x.text ?? ""), at: Number(x.at) || 0, time: /^\d\d:\d\d$/.test(String(x.time ?? "")) ? String(x.time) : "" });
   const wat = (x: any): Water => ({ date: String(x.date), p: per(x.p), ml: num(x.ml) ?? 0, goal: num(x.goal) ?? 2000, at: Number(x.at) || 0 });
-  const bod = (x: any): Body => ({ date: String(x.date), p: per(x.p), kg: num(x.kg), waist: num(x.waist), at: Number(x.at) || 0 });
+  const bod = (x: any): Body => { const b: Body = { date: String(x.date), p: per(x.p), at: Number(x.at) || 0 }; for (const f of BODY_FIELDS) b[f] = num(x[f]); return b; };
   const between = (c: typeof log, from: string, to: string) => query(c, where("date", ">=", from), where("date", "<=", to));
   const clean = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
   return {
