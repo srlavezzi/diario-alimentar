@@ -49,9 +49,10 @@ export function firebaseStore(): Store {
     watchBody: cb => onSnapshot(body, s => cb(s.docs.map(d => bod(d.data()))), () => {}),
     putBody: (b: Body) => setDoc(doc(body, `${b.date}_${b.p}`), clean(b)),
     delBody: (date, p) => deleteDoc(doc(body, `${date}_${p}`)),
-    watchShop: cb => onSnapshot(shop, s => cb(s.docs.map(d => { const x = d.data(); return { id: d.id, text: String(x.text ?? ""), done: !!x.done, at: Number(x.at) || 0 } as ShopItem; })), () => {}),
+    watchShop: cb => onSnapshot(shop, s => cb(s.docs.map(d => { const x = d.data(); return { id: d.id, text: String(x.text ?? ""), done: !!x.done, at: Number(x.at) || 0, note: String(x.note ?? "") } as ShopItem; })), () => {}),
     addShop: async text => { await addDoc(shop, { text, done: false, at: Date.now() }); },
     setShopDone: (id, done) => updateDoc(doc(shop, id), { done }),
+    setShopNote: (id, note) => updateDoc(doc(shop, id), { note }),
     delShop: id => deleteDoc(doc(shop, id)),
   };
 }

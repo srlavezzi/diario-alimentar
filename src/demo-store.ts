@@ -57,6 +57,7 @@ export function demoStore(): Store {
     watchShop: cb => sub(() => cb([...shop.values()])),
     addShop: async text => { const id = "s" + Date.now(); shop.set(id, { id, text, done: false, at: Date.now() }); fire(); },
     setShopDone: async (id, done) => { const s = shop.get(id); if (s) shop.set(id, { ...s, done }); fire(); },
+    setShopNote: async (id, note) => { const s = shop.get(id); if (s) shop.set(id, { ...s, note }); fire(); },
     delShop: async id => { shop.delete(id); fire(); },
   };
 }

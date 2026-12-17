@@ -1,5 +1,5 @@
 // Separador Consulta: resumo de um intervalo de datas para mostrar à nutricionista.
-import { $, M, P, order, addDays, copy, ctx, fmtDay, liters, msg, share, today, parse, onCtx } from "./util";
+import { $, M, P, order, fullDay, addDays, copy, ctx, fmtDay, liters, msg, share, today, parse, onCtx } from "./util";
 import { bodyList } from "./body";
 import type { Next } from "./store";
 import type { Data } from "./pdf";
@@ -99,7 +99,7 @@ export async function drawNext() {
     for (const e of log) if (e.skip || e.text.trim() || e.time) cnt.set(e.date + e.p, (cnt.get(e.date + e.p) ?? 0) + 1);
     const head = `<span class="lbl">Desde a última consulta (${fmtDay(last, { day: "numeric", month: "short" })}), dias com o diário completo</span>`;
     $("nprog").innerHTML = head + order().map(p => {
-      let full = 0; for (let d = from; d <= t; d = addDays(d, 1)) if ((cnt.get(d + p) ?? 0) >= 4) full++;
+      let full = 0; for (let d = from; d <= t; d = addDays(d, 1)) if ((cnt.get(d + p) ?? 0) >= fullDay()) full++;
       return `<div class="nrow"><span class="who" data-p="${p}"></span><span class="bar"><i style="width:${Math.round(full / total * 100)}%"></i></span><b>${full} de ${total}</b></div>`;
     }).join("");
     $("nprog").querySelectorAll<HTMLElement>(".who").forEach(el => (el.textContent = ctx.names[el.dataset.p as "a" | "b"]));

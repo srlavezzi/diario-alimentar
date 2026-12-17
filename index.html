@@ -45,6 +45,7 @@
   </section>
 
   <section class="view" id="v-dia">
+    <button class="todo" id="todo" type="button" hidden></button>
     <div class="wgrid" id="water"></div>
     <div id="grid"></div>
     <p class="tip">Para ter como app: no iPhone, no Safari, toca em Partilhar e depois em <b>Adicionar ao ecrã principal</b>.</p>
@@ -122,6 +123,12 @@
 </form></dialog>
 <input type="file" id="phin" accept="image/*" hidden>
 <dialog id="phdlg" class="phdlg"><img id="phbig" alt="Foto da refeição"><p class="note">Toca para fechar</p></dialog>
+<dialog id="mdlg"><form method="dialog">
+  <h3>Refeições que aparecem</h3>
+  <p class="note">Só neste telemóvel. Uma refeição escondida não conta para os dias completos.</p>
+  <div class="mlist" id="mlist"></div>
+  <div class="actions"><button class="primary" type="button" id="mclose">Feito</button></div>
+</form></dialog>
 <dialog id="pdlg" class="full">
   <div class="pbar"><button class="ghost sm" type="button" id="pclose">Fechar</button><b>Pré-visualização</b><button class="primary sm" type="button" id="pshare">Partilhar</button></div>
   <div class="pages" id="ppages"></div>

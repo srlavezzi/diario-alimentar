@@ -3,9 +3,9 @@ import type { Entry, Person, Photo } from "./store";
 import type { Hora24 } from "./time24";
 import "./time24";
 import { shrink } from "./photo";
-import { $, M, P, other, ctx, hm, msg, enqueue, parse, iso, today, onCtx } from "./util";
+import { $, M, P, other, ctx, changed, hiddenMeals, setHiddenMeals, liters, hm, msg, enqueue, parse, iso, today, onCtx } from "./util";
 import { suggestions, applySuggestion } from "./suggest";
-import { initWater, watchWaterDay } from "./water";
+import { initWater, watchWaterDay, waterLeft } from "./water";
 
 const ta = (p: Person, m: string) => $<HTMLTextAreaElement>(`t-${p}-${m}`);
 const hr = (p: Person, m: string) => $<Hora24>(`h-${p}-${m}`);
@@ -19,7 +19,7 @@ let unsubPh: (() => void) | null = null, phTarget: [Person, string] | null = nul
 
 export function initDay() {
   $("grid").innerHTML = M.map(([m, l, ph]) =>
-    `<section class="mrow"><h3>${l}</h3><div class="pair">` + P.map(p =>
+    `<section class="mrow" data-m="${m}"><h3>${l}</h3><div class="pair">` + P.map(p =>
       `<div class="card meal" data-p="${p}">` +
         `<div class="hd"><b class="pn" id="pn-${p}-${m}"></b><small id="s-${p}-${m}"></small></div>` +
         `<div class="ctl"><hora-24 class="tm" id="h-${p}-${m}" data-p="${p}" data-m="${m}"></hora-24>` +
@@ -32,6 +32,19 @@ export function initDay() {
         `<div class="skipped"><span>Não comeu</span><button class="undo" data-p="${p}" data-m="${m}" type="button">Desfazer</button></div>` +
       `</div>`).join("") + `</div></section>`).join("");
 
+  $("grid").insertAdjacentHTML("afterend", `<button class="link mpick" id="mpick" type="button">Escolher refeições que aparecem</button>`);
+  $("mpick").addEventListener("click", openMeals);
+  $("mlist").addEventListener("click", e => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-m]"); if (!b) return;
+    const h = hiddenMeals(), m = b.dataset.m!;
+    if (h.has(m)) h.delete(m); else if (h.size < M.length - 1) h.add(m); // fica sempre pelo menos uma
+    setHiddenMeals(h); applyHidden(); openMeals();
+  });
+  $("mclose").addEventListener("click", () => $<HTMLDialogElement>("mdlg").close());
+  $("todo").addEventListener("click", () => { const m = $("todo").dataset.m; if (m) document.querySelector(`.mrow[data-m="${m}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }); });
+  document.addEventListener("water", todo);
+  setInterval(todo, 60_000);
+  applyHidden();
   initWater();
   document.querySelectorAll<HTMLButtonElement>(".seg button").forEach(b => b.addEventListener("click", () => setShow(b.dataset.s as typeof ctx.show)));
   let saved: string | null = null; try { saved = localStorage.getItem("show2"); } catch {}
@@ -114,6 +127,7 @@ function syncCopy(p: Person, m: string) {
   const k = p + "_" + m, card = ta(p, m).closest(".meal")!;
   card.classList.toggle("skip", !!skip[k]);
   $(`k-${p}-${m}`).hidden = !ready || filled(p, m) || !!photos[k]; // "Não comi" só com a refeição vazia
+  if (p === ctx.me) todo();
   $(`pb-${p}-${m}`).hidden = !ready || !!skip[k] || !!photos[k];
   const box = $(`f-${p}-${m}`); box.hidden = !photos[k] || !!skip[k];
   const img = box.querySelector("img")!; if (photos[k] && img.getAttribute("src") !== photos[k]) img.src = photos[k];
@@ -239,5 +253,33 @@ async function addPhoto() {
     await ctx.store.putPhoto(ph);
     if (date === ctx.day) { st(p, m).className = "ok"; st(p, m).textContent = "foto guardada " + hm(Date.now()); }
   } catch (err) { console.error(err); if (date === ctx.day) st(p, m).textContent = "não deu para guardar a foto"; }
+}
+// Esconder refeições (só neste telemóvel).
+function openMeals() {
+  const h = hiddenMeals();
+  $("mlist").innerHTML = M.map(([m, l]) => `<button type="button" class="mtog" data-m="${m}" aria-pressed="${!h.has(m)}"><span>${l}</span><i></i></button>`).join("");
+  const d = $<HTMLDialogElement>("mdlg"); if (!d.open) d.showModal();
+}
+function applyHidden() {
+  const h = hiddenMeals();
+  document.querySelectorAll<HTMLElement>(".mrow[data-m]").forEach(s => (s.hidden = h.has(s.dataset.m!)));
+  todo(); changed();
+}
+
+// Aviso "dia por fechar": só hoje, só para mim, para refeições cuja hora já passou e ainda estão vazias.
+const LATE: Record<string, number> = { pa: 11 * 60, al: 15 * 60 + 30, la: 18 * 60 + 30, ja: 22 * 60, ce: 23 * 60 + 30 };
+function todo() {
+  const box = $("todo");
+  if (!ready || ctx.day !== today()) { box.hidden = true; return; }
+  const now = new Date(), mins = now.getHours() * 60 + now.getMinutes(), me = ctx.me, h = hiddenMeals();
+  const miss = M.filter(([m]) => !h.has(m) && mins >= LATE[m] && !filled(me, m));
+  const left = mins >= 21 * 60 ? waterLeft(me) : 0;
+  if (!miss.length && !left) { box.hidden = true; return; }
+  const ART: Record<string, string> = { ce: "a" }; // "o almoço", "a ceia"
+  const names = miss.map(([m, l]) => `${ART[m] ?? "o"} ${l.toLowerCase()}`);
+  const list = names.length > 1 ? names.slice(0, -1).join(", ") + " e " + names.at(-1) : names[0];
+  box.textContent = [miss.length ? `Ainda não escreveste ${list}.` : "", left ? `Faltam ${liters(left)} de água para a meta.` : "", miss.length ? `Se não comeste, toca em "Não comi".` : ""].filter(Boolean).join(" ");
+  box.dataset.m = miss[0]?.[0] ?? "";
+  box.hidden = false;
 }
 export function goTo(d: string) { flush(); for (const k in dirty) delete dirty[k]; ctx.day = d; label(); subscribe(); }

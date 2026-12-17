@@ -1,6 +1,6 @@
 // Separador Mês: calendário com o estado de cada dia para os dois.
 import type { Entry, Water } from "./store";
-import { $, P, order, ctx, iso, pad, today, onCtx } from "./util";
+import { $, P, order, fullDay, ctx, iso, pad, today, onCtx } from "./util";
 
 let ym = today().slice(0, 7), log: Entry[] = [], water: Water[] = [], loading = 0;
 let open: (d: string) => void = () => {};
@@ -39,9 +39,9 @@ function draw() {
     const ds = `${ym}-${pad(d)}`;
     const dots = order().map(p => {
       const n = count.get(ds + p) ?? 0;
-      if (n >= 4) stats[p].full++;
+      if (n >= fullDay()) stats[p].full++;
       if (wet.has(ds + p)) stats[p].water++;
-      return `<i class="dot ${n >= 4 ? "full" : n ? "half" : ""}${wet.has(ds + p) ? " wet" : ""}"></i>`;
+      return `<i class="dot ${n >= fullDay() ? "full" : n ? "half" : ""}${wet.has(ds + p) ? " wet" : ""}"></i>`;
     }).join("");
     cells += `<button data-d="${ds}" class="${ds === t ? "now" : ""}${ds > t ? " fut" : ""}" aria-label="${d}"><span>${d}</span><span class="dots">${dots}</span></button>`;
   }
@@ -53,5 +53,5 @@ function draw() {
     el.querySelector(".lbl")!.textContent = `dias completos · ${ctx.names[p]}`;
     el.querySelector(".sub")!.textContent = `meta de água cumprida em ${stats[p].water} dia${stats[p].water === 1 ? "" : "s"}`;
   });
-  $("mlegend").textContent = `Bolinha da esquerda: ${ctx.names[order()[0]]}. Da direita: ${ctx.names[order()[1]]}. Cheia: 4 ou mais refeições. Meia: 1 a 3. Com aro: meta de água cumprida.`;
+  $("mlegend").textContent = `Bolinha da esquerda: ${ctx.names[order()[0]]}. Da direita: ${ctx.names[order()[1]]}. Cheia: ${fullDay()} ou mais refeições. Meia: menos. Com aro: meta de água cumprida.`;
 }

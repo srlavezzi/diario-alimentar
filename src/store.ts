@@ -8,7 +8,7 @@ export const BODY_FIELDS = ["kg", "waist", "bmi", "fat", "muscle", "visceral", "
 export type BodyField = (typeof BODY_FIELDS)[number];
 export type Body = { date: string; p: Person; at: number } & Partial<Record<BodyField, number>>;
 export type Photo = { date: string; p: Person; m: string; data: string; at: number }; // data = JPEG pequeno em data URL
-export type ShopItem = { id: string; text: string; done: boolean; at: number };
+export type ShopItem = { id: string; text: string; done: boolean; at: number; note?: string };
 type Unsub = () => void;
 
 export interface Store {
@@ -45,6 +45,7 @@ export interface Store {
   watchShop(cb: (list: ShopItem[]) => void): Unsub;
   addShop(text: string): Promise<void>;
   setShopDone(id: string, done: boolean): Promise<void>;
+  setShopNote(id: string, note: string): Promise<void>;
   delShop(id: string): Promise<void>;
 }
 

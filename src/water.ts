@@ -69,7 +69,9 @@ export function watchWaterDay() {
   });
 }
 
+export const waterLeft = (p: Person) => Math.max(0, goalOf(p) - (cur[p]?.ml ?? 0));
 function render() {
+  document.dispatchEvent(new Event("water"));
   for (const p of P) {
     const ml = cur[p]?.ml ?? 0, goal = goalOf(p);
     $(`wn-${p}`).textContent = ctx.names[p];

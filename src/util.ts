@@ -64,3 +64,10 @@ export async function copy(text: string, btn: HTMLButtonElement) {
   catch { btn.textContent = "Seleciona e copia à mão"; }
   setTimeout(() => (btn.textContent = label), 2000);
 }
+
+// Refeições escondidas neste telemóvel (ex.: a ceia, se não faz parte do plano).
+const HKEY = "hideMeals";
+export function hiddenMeals(): Set<string> { try { return new Set(JSON.parse(localStorage.getItem(HKEY) || "[]")); } catch { return new Set(); } }
+export function setHiddenMeals(s: Set<string>) { try { localStorage.setItem(HKEY, JSON.stringify([...s])); } catch {} }
+// Quantas refeições fazem um "dia completo": 4, ou todas as visíveis se forem menos.
+export const fullDay = () => Math.min(4, M.length - hiddenMeals().size);
