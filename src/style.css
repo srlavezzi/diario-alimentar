@@ -281,3 +281,13 @@ hora-24.big select{font-size:20px;min-height:46px;padding:0 10px}
 .phdlg .note{margin:8px 0 0}
 .actions.two{margin-top:2px}
 .actions.two button{flex:1}
+
+/* pré-visualização do PDF */
+dialog.full{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;padding:0;border:0;border-radius:0;background:var(--bg)}
+dialog.full[open]{display:flex;flex-direction:column}
+.pbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;border-bottom:1px solid var(--line);background:var(--card)}
+.pbar b{font-size:16px}
+.pages{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px 12px calc(env(safe-area-inset-bottom) + 20px);display:flex;flex-direction:column;align-items:center;gap:14px;background:#d9d9d9}
+.pdfpage{display:block;background:#fff;border-radius:4px;box-shadow:0 1px 3px rgba(0,0,0,.18),0 6px 20px rgba(0,0,0,.08);max-width:100%;height:auto}
+@media (prefers-color-scheme:dark){.pages{background:#000}}
+.primary.sm{min-height:36px;padding:0 14px;font-size:15px}

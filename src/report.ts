@@ -13,6 +13,8 @@ export function initReport() {
   document.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach(b => b.addEventListener("click", () => preset(Number(b.dataset.preset))));
   $("rgo").addEventListener("click", build);
   $("rpdf").addEventListener("click", pdf);
+  $("pclose").addEventListener("click", () => $<HTMLDialogElement>("pdlg").close());
+  $("pshare").addEventListener("click", async () => { if (!pdfBlob) return; const { sendPdf } = await import("./pdf"); sendPdf(pdfBlob, pdfName); });
   $("rshare").addEventListener("click", () => share("Diário alimentar", text, $<HTMLButtonElement>("rshare")));
   $("rcopy").addEventListener("click", () => copy(text, $<HTMLButtonElement>("rcopy")));
   $("rlast").addEventListener("click", () => { const l = lastVisit(); if (!l) return; $<HTMLInputElement>("rfrom").value = l; $<HTMLInputElement>("rto").value = today(); });
@@ -139,13 +141,20 @@ async function build() {
   finally { $("rgo").textContent = "Ver em texto"; }
 }
 
+// "Ver PDF": cria o PDF e mostra-o primeiro; só se manda ao tocar em "Partilhar".
+let pdfBlob: Blob | null = null, pdfName = "";
 async function pdf() {
-  const b = $<HTMLButtonElement>("rpdf"); b.disabled = true; b.textContent = "A criar PDF…";
+  const b = $<HTMLButtonElement>("rpdf"), dlg = $<HTMLDialogElement>("pdlg"), box = $("ppages");
+  b.disabled = true; b.textContent = "A criar PDF…";
   try {
     const d = await gather(true); if (!d) return;
-    const { makePdf, sendPdf } = await import("./pdf"); // só carrega a parte do PDF quando é preciso
+    if (next.date && next.date >= today()) d.next = fmtDay(next.date, { weekday: "short", day: "numeric", month: "short" }).replace(".", "") + (next.time ? ` · ${next.time}` : "");
+    const { makePdf, previewPdf } = await import("./pdf"); // só carrega a parte do PDF quando é preciso
     const f = (s: string) => s.slice(8, 10) + "-" + s.slice(5, 7);
-    await sendPdf(makePdf(d), `diario-alimentar_${f(d.from)}_a_${f(d.to)}.pdf`);
-  } catch (e) { console.error(e); msg("Não foi possível criar o PDF."); }
-  finally { b.disabled = false; b.textContent = "Criar PDF"; }
+    pdfBlob = makePdf(d); pdfName = `diario-alimentar_${f(d.from)}_a_${f(d.to)}.pdf`;
+    box.innerHTML = `<p class="note pad">A preparar a pré-visualização…</p>`;
+    dlg.showModal(); box.scrollTop = 0;
+    await previewPdf(pdfBlob, box);
+  } catch (e) { console.error(e); msg("Não foi possível criar o PDF."); dlg.close(); }
+  finally { b.disabled = false; b.textContent = "Ver PDF"; }
 }

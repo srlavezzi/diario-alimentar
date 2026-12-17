@@ -84,7 +84,7 @@
     <div class="card form">
       <div class="dates"><label>De<input type="date" id="rfrom"></label><label>Até<input type="date" id="rto"></label></div>
       <div class="chips"><button class="chip" id="rlast" hidden>Desde a última consulta</button><button class="chip" data-preset="7">Última semana</button><button class="chip" data-preset="15">Últimos 15 dias</button><button class="chip" data-preset="30">Últimos 30 dias</button></div>
-      <div class="actions two"><button class="primary" id="rpdf">Criar PDF</button><button class="ghost" id="rgo">Ver em texto</button></div>
+      <div class="actions two"><button class="primary" id="rpdf">Ver PDF</button><button class="ghost" id="rgo">Ver em texto</button></div>
     </div>
     <div class="actions" id="ract" hidden><button class="ghost" id="rshare">Partilhar texto</button><button class="ghost" id="rcopy">Copiar</button></div>
     <pre class="card" id="rout" hidden></pre>
@@ -122,6 +122,10 @@
 </form></dialog>
 <input type="file" id="phin" accept="image/*" hidden>
 <dialog id="phdlg" class="phdlg"><img id="phbig" alt="Foto da refeição"><p class="note">Toca para fechar</p></dialog>
+<dialog id="pdlg" class="full">
+  <div class="pbar"><button class="ghost sm" type="button" id="pclose">Fechar</button><b>Pré-visualização</b><button class="primary sm" type="button" id="pshare">Partilhar</button></div>
+  <div class="pages" id="ppages"></div>
+</dialog>
 <dialog id="gdlg"><form id="gf">
   <h3 id="gtitle">Meta de água</h3>
   <label>Litros por dia<input id="gl" inputmode="decimal" autocomplete="off"></label>
