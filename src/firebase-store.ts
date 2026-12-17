@@ -2,29 +2,48 @@ import { initializeApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, setDoc, deleteDoc, onSnapshot, query, where, getDocs,
+  collection, doc, setDoc, deleteDoc, updateDoc, addDoc, onSnapshot, query, where, getDocs,
 } from "firebase/firestore";
 import { firebaseConfig } from "./firebase-config";
-import { docId, type Entry, type Names, type Store } from "./store";
+import { docId, type Body, type Entry, type Goals, type Names, type Person, type ShopItem, type Store, type Water } from "./store";
+
+const per = (x: any): Person => (x === "b" ? "b" : "a");
+const num = (x: any) => (typeof x === "number" && isFinite(x) ? x : undefined);
 
 export function firebaseStore(): Store {
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
   auth.languageCode = "pt";
   const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
-  const log = collection(db, "log");
-  const clean = (x: any): Entry => ({ date: String(x.date), p: x.p === "b" ? "b" : "a", m: String(x.m), text: String(x.text ?? ""), at: Number(x.at) || 0, time: /^\d\d:\d\d$/.test(String(x.time ?? "")) ? String(x.time) : "" });
+  const log = collection(db, "log"), water = collection(db, "water"), body = collection(db, "body"), shop = collection(db, "shop");
+  const entry = (x: any): Entry => ({ date: String(x.date), p: per(x.p), m: String(x.m), text: String(x.text ?? ""), at: Number(x.at) || 0, time: /^\d\d:\d\d$/.test(String(x.time ?? "")) ? String(x.time) : "" });
+  const wat = (x: any): Water => ({ date: String(x.date), p: per(x.p), ml: num(x.ml) ?? 0, goal: num(x.goal) ?? 2000, at: Number(x.at) || 0 });
+  const bod = (x: any): Body => ({ date: String(x.date), p: per(x.p), kg: num(x.kg), waist: num(x.waist), at: Number(x.at) || 0 });
+  const between = (c: typeof log, from: string, to: string) => query(c, where("date", ">=", from), where("date", "<=", to));
+  const clean = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
   return {
     onUser: cb => onAuthStateChanged(auth, u => cb(u?.email ?? null)),
     signIn: async () => { await signInWithPopup(auth, new GoogleAuthProvider()); },
     signOut: () => signOut(auth),
     watchDay: (date, cb, err) =>
       onSnapshot(query(log, where("date", "==", date)), { includeMetadataChanges: true },
-        s => cb(s.docs.map(d => clean(d.data())), s.metadata.fromCache), err),
+        s => cb(s.docs.map(d => entry(d.data())), s.metadata.fromCache), err),
     put: e => setDoc(doc(log, docId(e.date, e.p, e.m)), e),
     del: (date, p, m) => deleteDoc(doc(log, docId(date, p, m))),
-    week: async (from, to) => (await getDocs(query(log, where("date", ">=", from), where("date", "<=", to)))).docs.map(d => clean(d.data())),
+    range: async (from, to) => (await getDocs(between(log, from, to))).docs.map(d => entry(d.data())),
     watchNames: cb => { onSnapshot(doc(db, "config", "names"), s => { const x = s.data(); if (x) cb({ a: String(x.a || "Pessoa 1"), b: String(x.b || "Pessoa 2") }); }, () => {}); },
     setNames: (n: Names) => setDoc(doc(db, "config", "names"), n),
+    watchGoals: cb => { onSnapshot(doc(db, "config", "goals"), s => { const x = s.data(); if (x) cb({ a: num(x.a) ?? 2000, b: num(x.b) ?? 2000 }); }, () => {}); },
+    setGoals: (g: Goals) => setDoc(doc(db, "config", "goals"), g),
+    watchWater: (date, cb) => onSnapshot(query(water, where("date", "==", date)), s => cb(s.docs.map(d => wat(d.data()))), () => {}),
+    putWater: w => setDoc(doc(water, `${w.date}_${w.p}`), w),
+    waterRange: async (from, to) => (await getDocs(between(water, from, to))).docs.map(d => wat(d.data())),
+    watchBody: cb => onSnapshot(body, s => cb(s.docs.map(d => bod(d.data()))), () => {}),
+    putBody: (b: Body) => setDoc(doc(body, `${b.date}_${b.p}`), clean(b)),
+    delBody: (date, p) => deleteDoc(doc(body, `${date}_${p}`)),
+    watchShop: cb => onSnapshot(shop, s => cb(s.docs.map(d => { const x = d.data(); return { id: d.id, text: String(x.text ?? ""), done: !!x.done, at: Number(x.at) || 0 } as ShopItem; })), () => {}),
+    addShop: async text => { await addDoc(shop, { text, done: false, at: Date.now() }); },
+    setShopDone: (id, done) => updateDoc(doc(shop, id), { done }),
+    delShop: id => deleteDoc(doc(shop, id)),
   };
 }

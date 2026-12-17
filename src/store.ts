@@ -1,17 +1,39 @@
 export type Person = "a" | "b";
 export type Entry = { date: string; p: Person; m: string; text: string; at: number; time?: string };
 export type Names = { a: string; b: string };
+export type Goals = { a: number; b: number };
+export type Water = { date: string; p: Person; ml: number; goal: number; at: number };
+export type Body = { date: string; p: Person; kg?: number; waist?: number; at: number };
+export type ShopItem = { id: string; text: string; done: boolean; at: number };
+type Unsub = () => void;
 
 export interface Store {
   onUser(cb: (email: string | null) => void): void;
   signIn(): Promise<void>;
   signOut(): Promise<void>;
-  watchDay(date: string, cb: (list: Entry[], fromCache: boolean) => void, err: (e: unknown) => void): () => void;
+  // refeições
+  watchDay(date: string, cb: (list: Entry[], fromCache: boolean) => void, err: (e: unknown) => void): Unsub;
   put(e: Entry): Promise<void>;
   del(date: string, p: Person, m: string): Promise<void>;
-  week(from: string, to: string): Promise<Entry[]>;
+  range(from: string, to: string): Promise<Entry[]>;
+  // nomes e metas
   watchNames(cb: (n: Names) => void): void;
   setNames(n: Names): Promise<void>;
+  watchGoals(cb: (g: Goals) => void): void;
+  setGoals(g: Goals): Promise<void>;
+  // água
+  watchWater(date: string, cb: (list: Water[]) => void): Unsub;
+  putWater(w: Water): Promise<void>;
+  waterRange(from: string, to: string): Promise<Water[]>;
+  // peso e medidas
+  watchBody(cb: (list: Body[]) => void): Unsub;
+  putBody(b: Body): Promise<void>;
+  delBody(date: string, p: Person): Promise<void>;
+  // compras
+  watchShop(cb: (list: ShopItem[]) => void): Unsub;
+  addShop(text: string): Promise<void>;
+  setShopDone(id: string, done: boolean): Promise<void>;
+  delShop(id: string): Promise<void>;
 }
 
 export const docId = (date: string, p: Person, m: string) => `${date}_${p}_${m}`;

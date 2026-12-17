@@ -1,26 +1,53 @@
 // Armazenamento em memória só para testar a interface localmente (?demo).
-import { docId, type Entry, type Names, type Store } from "./store";
+import { docId, type Body, type Entry, type Goals, type Names, type ShopItem, type Store, type Water } from "./store";
 
 export function demoStore(): Store {
-  const data = new Map<string, Entry>();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const ago = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const log = new Map<string, Entry>(), water = new Map<string, Water>(), body = new Map<string, Body>(), shop = new Map<string, ShopItem>();
+  let names: Names = { a: "Ele", b: "Ela" }, goals: Goals = { a: 2500, b: 2000 };
   const subs = new Set<() => void>();
-  let names: Names = { a: "Ele", b: "Ela" };
-  const today = new Date(); const t = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-  const seed: Entry[] = [
-    { date: t, p: "a", m: "pa", text: "Iogurte natural, 30 g de aveia, 1 banana", at: Date.now(), time: "08:15" },
-    { date: t, p: "b", m: "pa", text: "Torrada integral com queijo fresco, café", at: Date.now() },
-    { date: t, p: "a", m: "al", text: "Sopa de legumes, frango grelhado, arroz", at: Date.now(), time: "13:05" },
-  ];
-  seed.forEach(e => data.set(docId(e.date, e.p, e.m), e));
   const fire = () => subs.forEach(f => f());
+  const sub = (f: () => void) => { subs.add(f); setTimeout(f, 30); return () => { subs.delete(f); }; };
+
+  const meals: [string, string, string][] = [
+    ["pa", "Iogurte natural, 30 g de aveia, 1 banana", "08:15"],
+    ["al", "Sopa de legumes, frango grelhado, arroz", "13:05"],
+    ["la", "Sandes de fiambre e queijo", "16:30"],
+    ["ja", "Peixe ao forno, batata cozida, brócolos", "20:10"],
+  ];
+  for (let i = 1; i < 20; i++) for (const p of ["a", "b"] as const) {
+    if ((i + (p === "b" ? 1 : 0)) % 5 === 0) continue;
+    meals.slice(0, i % 3 === 0 ? 2 : 4).forEach(([m, text, time]) => log.set(docId(ago(i), p, m), { date: ago(i), p, m, text: i % 4 === 0 && m === "la" ? "Sandes de fiambre" : text, time, at: Date.now() }));
+    water.set(`${ago(i)}_${p}`, { date: ago(i), p, ml: 250 * ((i * 3 + (p === "a" ? 2 : 0)) % 11), goal: 2000, at: Date.now() });
+    if (i % 4 === 0) body.set(`${ago(i)}_${p}`, { date: ago(i), p, kg: p === "a" ? 82 - i * 0.1 : 61 - i * 0.05, waist: p === "a" ? 92 : 74, at: Date.now() });
+  }
+  log.set(docId(ago(0), "a", "pa"), { date: ago(0), p: "a", m: "pa", text: "Iogurte natural, 30 g de aveia, 1 banana", time: "08:15", at: Date.now() });
+  log.set(docId(ago(0), "b", "pa"), { date: ago(0), p: "b", m: "pa", text: "Torrada integral com queijo fresco, café", time: "08:40", at: Date.now() });
+  water.set(`${ago(0)}_a`, { date: ago(0), p: "a", ml: 1250, goal: 2500, at: Date.now() });
+  ["Aveia", "Iogurtes naturais x6", "Bananas", "Peito de frango"].forEach((t, i) => shop.set("s" + i, { id: "s" + i, text: t, done: i === 2, at: Date.now() + i }));
+
+  const inRange = <T extends { date: string }>(m: Map<string, T>, from: string, to: string) => [...m.values()].filter(e => e.date >= from && e.date <= to);
   return {
     onUser: cb => setTimeout(() => cb("demo@local"), 0),
     signIn: async () => {}, signOut: async () => {},
-    watchDay: (date, cb) => { const f = () => cb([...data.values()].filter(e => e.date === date), false); subs.add(f); setTimeout(f, 50); return () => subs.delete(f); },
-    put: async e => { data.set(docId(e.date, e.p, e.m), e); fire(); },
-    del: async (d, p, m) => { data.delete(docId(d, p, m)); fire(); },
-    week: async (from, to) => [...data.values()].filter(e => e.date >= from && e.date <= to),
+    watchDay: (date, cb) => sub(() => cb([...log.values()].filter(e => e.date === date), false)),
+    put: async e => { log.set(docId(e.date, e.p, e.m), e); fire(); },
+    del: async (d, p, m) => { log.delete(docId(d, p, m)); fire(); },
+    range: async (f, t) => inRange(log, f, t),
     watchNames: cb => cb(names),
     setNames: async n => { names = n; },
+    watchGoals: cb => { sub(() => cb(goals)); },
+    setGoals: async g => { goals = g; fire(); },
+    watchWater: (date, cb) => sub(() => cb([...water.values()].filter(w => w.date === date))),
+    putWater: async w => { water.set(`${w.date}_${w.p}`, w); fire(); },
+    waterRange: async (f, t) => inRange(water, f, t),
+    watchBody: cb => sub(() => cb([...body.values()])),
+    putBody: async b => { body.set(`${b.date}_${b.p}`, b); fire(); },
+    delBody: async (d, p) => { body.delete(`${d}_${p}`); fire(); },
+    watchShop: cb => sub(() => cb([...shop.values()])),
+    addShop: async text => { const id = "s" + Date.now(); shop.set(id, { id, text, done: false, at: Date.now() }); fire(); },
+    setShopDone: async (id, done) => { const s = shop.get(id); if (s) shop.set(id, { ...s, done }); fire(); },
+    delShop: async id => { shop.delete(id); fire(); },
   };
 }
