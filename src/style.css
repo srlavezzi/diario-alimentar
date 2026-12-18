@@ -255,12 +255,12 @@ body[data-me=b] .pair>[data-p=b],body[data-me=b] #water>[data-p=b],body[data-me=
 
 /* hora em 24 h */
 hora-24{display:inline-flex;align-items:center;flex:none;background:var(--soft);border:1px solid var(--line);border-radius:10px;min-height:38px;padding:0 2px}
-hora-24 select{-webkit-appearance:none;appearance:none;background:none;border:0;font:16px var(--font);color:var(--ink);padding:0 3px;min-height:36px;text-align:center;text-align-last:center;font-variant-numeric:tabular-nums;cursor:pointer}
-hora-24:not(.has) select{color:var(--mut)}
+hora-24 .h24v{background:none;border:0;font:16px var(--font);color:var(--ink);padding:0 10px;min-height:36px;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:3px}
+hora-24:not(.has) .h24v{color:var(--mut)}
 hora-24 b{color:var(--mut);font-weight:500}
-hora-24:has(select:disabled){opacity:.5}
+hora-24:has(.h24v:disabled){opacity:.5}
 hora-24.big{min-height:48px;justify-content:center;width:100%}
-hora-24.big select{font-size:20px;min-height:46px;padding:0 10px}
+hora-24.big .h24v{font-size:20px;min-height:46px;width:100%;justify-content:center}
 .meal.skip hora-24{display:none}
 
 /* fotos */
@@ -343,3 +343,15 @@ dialog.sheet form{display:grid;gap:8px}
 #v-dia.swr #grid,#v-dia.swr #water{animation:swr .22s ease-out}
 @keyframes swl{from{opacity:.3;transform:translateX(24px)}}
 @keyframes swr{from{opacity:.3;transform:translateX(-24px)}}
+/* roda de horas (como a do iPhone) */
+dialog.h24{padding-top:16px}
+.whs{position:relative;display:flex;justify-content:center;align-items:center;gap:6px;height:200px;margin:0 0 8px}
+.whband{position:absolute;left:0;right:0;top:80px;height:40px;border-radius:10px;background:var(--soft);pointer-events:none}
+.wh{position:relative;width:76px;height:200px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;outline:none;
+  -webkit-mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent);mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent)}
+.wh::-webkit-scrollbar{display:none}
+.whin{padding:80px 0}
+.wi{height:40px;line-height:40px;text-align:center;font-size:23px;font-variant-numeric:tabular-nums;scroll-snap-align:center;color:var(--ink);cursor:pointer;user-select:none;-webkit-user-select:none}
+.whc{position:relative;font-size:23px;font-weight:500}
+.h24b{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.h24b .primary{min-height:52px;border-radius:14px;font-size:17px}
