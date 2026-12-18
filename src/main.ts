@@ -76,8 +76,10 @@ store.onUser(email => {
 let lastDay = today();
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible" || !started) return;
-  if (today() !== lastDay) { if (ctx.day === lastDay) goTo(today()); lastDay = today(); }
-  loadSuggest();
+  if (today() === lastDay) return;
+  if (ctx.day === lastDay) goTo(today());
+  lastDay = today();
+  loadSuggest(); // só uma vez por dia: reler 120 dias cada vez que a app abre gastava leituras
 });
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) navigator.serviceWorker.register(import.meta.env.BASE_URL + "sw.js").catch(() => {});
