@@ -104,7 +104,6 @@ textarea{display:block;width:100%;min-height:52px;resize:none;overflow:hidden;ma
 textarea::placeholder{color:var(--mut);opacity:.6}
 textarea:focus{outline:none}
 textarea:disabled{opacity:.55}
-@media(max-width:480px){body[data-show=both] textarea::placeholder{color:transparent}}
 .sug{display:flex;flex-direction:column;gap:4px;padding:4px 0 4px}
 .sug[hidden]{display:none}
 .sug button{min-height:40px;text-align:start;font-size:14px;line-height:1.3;padding:8px 10px;background:var(--soft);border-radius:10px;white-space:normal}
@@ -324,3 +323,23 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
 .wmore{display:flex;gap:6px;margin-top:10px;animation:wpop .12s ease-out}
 .wmore button{flex:1;min-height:44px;border-radius:12px;background:var(--inv);color:var(--invink);font-weight:600;border:0;padding:0 6px}
 @keyframes wpop{from{opacity:0;transform:translateY(-4px)}}
+/* topo: um só botão de opções */
+.more{width:44px;padding:0;display:grid;place-items:center}
+.more svg{width:20px;height:20px;fill:currentColor;stroke:none}
+dialog.sheet{margin:auto auto 0;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom))}
+dialog.sheet form{display:grid;gap:8px}
+.srow{min-height:52px;border-radius:14px;background:var(--soft);font-size:17px;font-weight:500;border:0;color:var(--ink)}
+.srow.mut{background:none;color:var(--mut)}
+/* cartão vazio: só a caixa de texto; hora e copiar aparecem ao escrever */
+.meal.empty:not(:focus-within) .ctl{display:none}
+.meal.empty:not(:focus-within) textarea{margin-top:2px;border-top-color:transparent}
+/* estado discreto: um visto, a hora ao tocar */
+.meal .hd small.ok,.meal .hd small.done{font-size:0;padding:4px 0 4px 10px;cursor:pointer;color:var(--mut)}
+.meal .hd small.ok::before,.meal .hd small.done::before{content:"✓";font-size:14px;font-weight:600}
+.meal .hd small.ok.open,.meal .hd small.done.open{font-size:12px}
+.meal .hd small.open::before{content:"✓ "}
+/* deslizar entre dias */
+#v-dia.swl #grid,#v-dia.swl #water{animation:swl .22s ease-out}
+#v-dia.swr #grid,#v-dia.swr #water{animation:swr .22s ease-out}
+@keyframes swl{from{opacity:.3;transform:translateX(24px)}}
+@keyframes swr{from{opacity:.3;transform:translateX(-24px)}}

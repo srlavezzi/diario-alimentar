@@ -19,7 +19,7 @@
 <header><div class="in">
   <div class="top">
     <h1 id="title">Hoje</h1>
-    <div class="hact"><button class="ghost sm" id="names" hidden>Nomes</button><button class="ghost sm" id="out" hidden>Sair</button></div>
+    <div class="hact"><button class="ghost sm more" id="more" hidden aria-label="Mais opções"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></div>
   </div>
   <div class="daybar" id="daybar" hidden>
     <div class="day">
@@ -123,6 +123,11 @@
 </form></dialog>
 <input type="file" id="phin" accept="image/*" hidden>
 <dialog id="phdlg" class="phdlg"><img id="phbig" alt="Foto da refeição"><p class="note">Toca para fechar</p></dialog>
+<dialog id="odlg" class="sheet"><form method="dialog">
+  <button type="button" class="srow" id="names">Mudar nomes</button>
+  <button type="button" class="srow" id="out">Sair da conta</button>
+  <button class="srow mut" value="x">Cancelar</button>
+</form></dialog>
 <dialog id="mdlg"><form method="dialog">
   <h3>Refeições que aparecem</h3>
   <p class="note">Só neste telemóvel. Uma refeição escondida não conta para os dias completos.</p>

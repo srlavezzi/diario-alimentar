@@ -34,6 +34,27 @@ export function initDay() {
 
   $("grid").insertAdjacentHTML("afterend", `<button class="link mpick" id="mpick" type="button">Escolher refeições que aparecem</button>`);
   $("mpick").addEventListener("click", openMeals);
+  // Em "Ambos", num ecrã estreito, o exemplo comprido não cabe: fica só "Escrever…".
+  const phs = () => { const short = document.body.dataset.show === "both" && innerWidth <= 480;
+    document.querySelectorAll<HTMLTextAreaElement>("#grid textarea").forEach(t => { t.dataset.ph ??= t.placeholder; t.placeholder = short ? "Escrever…" : t.dataset.ph; }); };
+  new MutationObserver(phs).observe(document.body, { attributes: true, attributeFilter: ["data-show"] });
+  addEventListener("resize", phs); phs();
+  // tocar no ✓ mostra quando foi escrito
+  $("grid").addEventListener("click", e => { const s = (e.target as HTMLElement).closest<HTMLElement>(".hd small.ok, .hd small.done"); s?.classList.toggle("open"); });
+  // Deslizar o dedo para o lado muda de dia.
+  let sx = 0, sy = 0, st0 = 0, skipSwipe = false;
+  const v = $("v-dia");
+  v.addEventListener("touchstart", e => {
+    const t = e.touches[0], el = e.target as HTMLElement;
+    skipSwipe = e.touches.length > 1 || !!el.closest("textarea, select, input, .sug, .wmore, dialog") || !!window.getSelection()?.toString();
+    sx = t.clientX; sy = t.clientY; st0 = Date.now();
+  }, { passive: true });
+  v.addEventListener("touchend", e => {
+    if (skipSwipe) return;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2 || Date.now() - st0 > 700) return;
+    swipeTo(dx < 0 ? 1 : -1);
+  }, { passive: true });
   $("mlist").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-m]"); if (!b) return;
     const h = hiddenMeals(), m = b.dataset.m!;
@@ -128,6 +149,7 @@ function syncCopy(p: Person, m: string) {
   cp(p, m).disabled = !ready || !filled(p, m);
   const k = p + "_" + m, card = ta(p, m).closest(".meal")!;
   card.classList.toggle("skip", !!skip[k]);
+  card.classList.toggle("empty", ready && !filled(p, m) && !photos[k]); // vazio: só a caixa de texto
   $(`k-${p}-${m}`).hidden = !ready || filled(p, m) || !!photos[k]; // "Não comi" só com a refeição vazia
   $(`pb-${p}-${m}`).hidden = !ready || !!skip[k] || !!photos[k];
   const box = $(`f-${p}-${m}`); box.hidden = !photos[k] || !!skip[k];
@@ -138,7 +160,7 @@ function fill(p: Person, m: string, e: Entry | null) {
   const t = ta(p, m), h = hr(p, m), s = st(p, m), k = p + "_" + m;
   const focused = document.activeElement === t || document.activeElement === h;
   if (!focused && !dirty[k]) { t.value = e ? e.text : ""; h.value = e?.time || ""; skip[k] = !!e?.skip; grow(t); tmark(p, m); }
-  if (!dirty[k]) { s.className = ""; s.textContent = e && e.at ? (e.skip ? "marcado às " : "escrito às ") + hm(e.at) : ""; }
+  if (!dirty[k]) { s.className = e?.at ? "done" : ""; s.textContent = e && e.at ? (e.skip ? "marcado às " : "escrito às ") + hm(e.at) : ""; }
   syncCopy(p, m);
 }
 function enable(on: boolean) { document.querySelectorAll<HTMLTextAreaElement | Hora24>("#grid textarea, #grid hora-24").forEach(t => (t.disabled = !on)); }
@@ -293,4 +315,9 @@ async function yesterday() {
   } catch (e) { console.error(e); }
 }
 
+function swipeTo(n: number) {
+  const g = $("v-dia");
+  g.classList.remove("swl", "swr"); void g.offsetWidth; g.classList.add(n > 0 ? "swl" : "swr");
+  goTo(addDayFrom(ctx.day, n));
+}
 export function goTo(d: string) { flush(); for (const k in dirty) delete dirty[k]; ctx.day = d; label(); subscribe(); }

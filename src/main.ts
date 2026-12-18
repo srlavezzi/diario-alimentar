@@ -37,7 +37,8 @@ addEventListener("hashchange", route);
 if (!location.hash) { let v: string | null = null; try { v = localStorage.getItem("view"); } catch {} if (v && v in VIEWS) history.replaceState(null, "", location.pathname + location.search + "#" + v); }
 
 const dlg = $<HTMLDialogElement>("dlg");
-$("names").addEventListener("click", () => { $<HTMLInputElement>("na").value = ctx.names.a; $<HTMLInputElement>("nb").value = ctx.names.b; dlg.showModal(); });
+$("more").addEventListener("click", () => $<HTMLDialogElement>("odlg").showModal());
+$("names").addEventListener("click", () => { $<HTMLDialogElement>("odlg").close(); $<HTMLInputElement>("na").value = ctx.names.a; $<HTMLInputElement>("nb").value = ctx.names.b; dlg.showModal(); });
 $("ncancel").addEventListener("click", () => dlg.close());
 $("nf").addEventListener("submit", e => {
   e.preventDefault();
@@ -47,12 +48,12 @@ $("nf").addEventListener("submit", e => {
 });
 
 $("gin").addEventListener("click", () => store.signIn().catch(e => { console.error(e); msg("Não foi possível entrar. Tenta outra vez."); }));
-$("out").addEventListener("click", () => store.signOut());
+$("out").addEventListener("click", () => { $<HTMLDialogElement>("odlg").close(); store.signOut(); });
 
 let started = false, stops: (() => void)[] = [];
 store.onUser(email => {
   $("login").hidden = !!email;
-  for (const id of ["tabs", "daybar", "out", "names"]) $(id).hidden = !email;
+  for (const id of ["tabs", "daybar", "more"]) $(id).hidden = !email;
   document.body.classList.toggle("in", !!email);
   if (email && !started) {
     started = true;
