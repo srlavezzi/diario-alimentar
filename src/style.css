@@ -470,3 +470,10 @@ dialog #czoom{-webkit-appearance:none;appearance:none;display:block;width:100%;h
 .stat .big{font-size:24px;white-space:nowrap}
 .stat .big small{font-size:13px;margin-left:2px}
 .stat:disabled{opacity:.5}
+/* fechar uma refeição aberta */
+.fold{display:none;place-items:center;flex:none;width:36px;min-height:32px;padding:0;margin:-6px -8px -6px 0;color:var(--mut)}
+.fold svg{width:20px;height:20px}
+.meal.full.open .fold{display:grid}
+.meal.full.open .hd small{margin-left:auto}
+/* o iPhone só avisa de toques em zonas "clicáveis": sem isto, tocar fora do cartão não o fechava */
+@media(hover:none){#v-dia{cursor:pointer}}

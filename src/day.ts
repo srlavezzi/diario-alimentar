@@ -21,7 +21,7 @@ export function initDay() {
   $("grid").innerHTML = M.map(([m, l, ph]) =>
     `<section class="mrow" data-m="${m}"><h3>${l}${m === "ce" ? ` <small class="hint">depois da meia-noite também conta neste dia</small>` : ""}</h3><div class="pair">` + P.map(p =>
       `<div class="card meal" data-p="${p}">` +
-        `<div class="hd"><b class="pn" id="pn-${p}-${m}"></b><small id="s-${p}-${m}"></small></div>` +
+        `<div class="hd"><b class="pn" id="pn-${p}-${m}"></b><small id="s-${p}-${m}"></small><button class="fold" type="button" aria-label="Fechar refeição"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></div>` +
         `<div class="ctl"><hora-24 class="tm" id="h-${p}-${m}" data-p="${p}" data-m="${m}"></hora-24>` +
         `<button class="cp" id="c-${p}-${m}" data-p="${p}" data-m="${m}" disabled></button></div>` +
         `<textarea id="t-${p}-${m}" data-p="${p}" data-m="${m}" placeholder="${ph}" rows="2" disabled></textarea>` +
@@ -81,7 +81,10 @@ export function initDay() {
     const t = e.target as HTMLElement; if (t.closest("dialog") || !t.isConnected) return;
     const card = t.closest<HTMLElement>(".meal");
     if (!card) { if (!document.querySelector(".meal.open")?.contains(document.activeElement)) setOpen(null); }
-    else if (!t.closest("button")) setOpen(card);
+    else if (t.closest(".fold") || (card.matches(".full.open") && !t.closest("button, textarea, small"))) { // seta, ou tocar outra vez no cartão: fecha
+      if (card.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+      setOpen(null);
+    } else if (!t.closest("button")) setOpen(card);
   });
   // "Não comi" e "Foto" não mexem no foco: senão o cartão muda de altura a meio do toque e o toque perde-se
   $("grid").addEventListener("mousedown", e => { if ((e.target as HTMLElement).closest(".mbtns button")) e.preventDefault(); });
@@ -153,8 +156,8 @@ function showNames() {
 }
 
 function tmark(p: Person, m: string) { hr(p, m).classList.toggle("has", !!hr(p, m).value); }
-function grow(t: HTMLTextAreaElement) { t.style.height = ""; if (t.value) t.style.height = Math.max(t.offsetHeight, t.scrollHeight + 2) + "px"; }
-const growAll = () => document.querySelectorAll("textarea").forEach(grow);
+function grow(t: HTMLTextAreaElement) { t.style.height = ""; if (t.value && t.offsetParent) /* escondido mede 0: acerta-se ao mostrar (growAll) */ t.style.height = Math.max(t.offsetHeight, t.scrollHeight + 2) + "px"; }
+export const growAll = () => document.querySelectorAll("textarea").forEach(grow);
 
 export function label() {
   const short = parse(ctx.day).toLocaleDateString("pt-PT", { day: "numeric", month: "short" });

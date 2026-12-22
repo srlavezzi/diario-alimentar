@@ -3,7 +3,7 @@ import type { Store } from "./store";
 import { firebaseStore } from "./firebase-store";
 import { demoStore } from "./demo-store";
 import { $, changed, ctx, msg, onCtx, sendFile, today } from "./util";
-import { initDay, label, subscribe, goTo, flush, yesterday } from "./day";
+import { initDay, label, subscribe, goTo, flush, growAll, yesterday } from "./day";
 import { initMonth, loadMonth } from "./month";
 import { initBody, watchBodyData } from "./body";
 import { initShop, watchShopData } from "./shop";
@@ -33,7 +33,7 @@ function route() {
   document.querySelectorAll<HTMLAnchorElement>("#tabs a").forEach(a => a.toggleAttribute("aria-current", a.dataset.v === v));
   if (v === "mes") loadMonth();
   if (v === "consulta") drawNext();
-  if (v === "dia") label();
+  if (v === "dia") { label(); growAll(); }
   try { localStorage.setItem("view", v); } catch {}
   scrollTo(0, 0);
 }
