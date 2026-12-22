@@ -3,6 +3,7 @@ import { BODY_FIELDS, type Body, type BodyField, type Person } from "./store";
 import { $, P, avatar, order, changed, ctx, esc, fmtDay, liters, localOk, onCtx, today } from "./util";
 import { nextDate } from "./report";
 import { editProfile } from "./profile";
+import { drawRings, ring, todayText } from "./ring";
 import { openGoal } from "./water";
 
 type Meta = { l: string; s: string; u: string; lo: number; hi: number; ph: string };
@@ -47,7 +48,7 @@ export function initBody() {
     const v = $("pbody"); v.classList.remove("swap"); void v.offsetWidth; v.classList.add("swap");
   });
   // os dois botões criam-se uma vez, para o tamanho das fotos mudar com suavidade
-  $("bwho").innerHTML = P.map(p => `<button type="button" data-p="${p}"><span class="pfpic"></span><span class="pfn"></span></button>`).join("");
+  $("bwho").innerHTML = P.map(p => `<button type="button" data-p="${p}"><span class="pfpic">${ring(p)}<span class="pfin"></span></span><span class="pfn"></span></button>`).join("");
   $("pgoal").addEventListener("click", () => openGoal(who));
   $("ball").addEventListener("click", () => { allRows = !allRows; draw(); });
   // passar o dedo no gráfico mostra o valor e a data de cada medição
@@ -89,7 +90,7 @@ export function initBody() {
   $("bf").addEventListener("submit", e => { e.preventDefault(); save(); });
 
   const ro = new ResizeObserver(() => drawChart()); ro.observe($("bchart"));
-  onCtx(draw);
+  onCtx(draw); addEventListener("hashchange", () => { if (location.hash === "#perfil") draw(); });
 }
 
 export function watchBodyData() { return ctx.store.watchBody(l => { list = l.sort((x, y) => x.date.localeCompare(y.date)); changed(); }); } // changed() redesenha o Peso e a próxima consulta
@@ -119,13 +120,14 @@ const mine = () => list.filter(b => b.p === who);
 function draw() {
   if (!chose) who = ctx.me; // abre sempre em mim; troca só se eu escolher
   $("bwho").querySelectorAll<HTMLButtonElement>("button").forEach(b => {
-    const p = b.dataset.p as Person, pic = b.querySelector(".pfpic")!, h = avatar(p), on = p === who;
+    const p = b.dataset.p as Person, pic = b.querySelector(".pfin")!, h = avatar(p), on = p === who;
     b.style.order = String(order().indexOf(p));
     if (pic.getAttribute("data-k") !== h) { pic.innerHTML = h; pic.setAttribute("data-k", h); }
     b.querySelector(".pfn")!.textContent = ctx.names[p];
     b.setAttribute("aria-pressed", String(on));
     b.setAttribute("aria-label", on ? `${ctx.names[p]}. Mudar foto` : `Ver o perfil de ${ctx.names[p]}`);
   });
+  $("ptoday").textContent = todayText(who); drawRings();
   $("pgoalv").textContent = liters(ctx.goals[who]);
 
   const rec = mine();

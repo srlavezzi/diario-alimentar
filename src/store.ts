@@ -2,6 +2,7 @@ export type Person = "a" | "b";
 export type Entry = { date: string; p: Person; m: string; text: string; at: number; time?: string; skip?: boolean };
 export type Names = { a: string; b: string };
 export type Goals = { a: number; b: number };
+export type Look = { a: string; b: string }; // cor de cada pessoa ("" = preto e branco)
 export type Next = { date: string; time: string }; // date vazia = sem consulta marcada
 export type Water = { date: string; p: Person; ml: number; goal: number; at: number };
 export const BODY_FIELDS = ["kg", "waist", "bmi", "fat", "muscle", "visceral", "chest", "belly", "hip"] as const;
@@ -33,6 +34,8 @@ export interface Store {
   setNext(n: Next): Promise<void>;
   watchGoals(cb: (g: Goals) => void): void;
   setGoals(g: Goals): Promise<void>;
+  watchLook(cb: (l: Look) => void): void;
+  setLook(l: Look): Promise<void>;
   // água
   watchWater(date: string, cb: (list: Water[]) => void): Unsub;
   putWater(w: Water): Promise<void>;

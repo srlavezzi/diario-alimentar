@@ -1,6 +1,8 @@
 // Fotos de perfil: ficam na coleção "photo" com a data "avatar" (as regras já o permitem, e nunca entram num intervalo de datas).
 import type { Person } from "./store";
 import { $, P, avatar, changed, ctx, msg } from "./util";
+import { drawRings, ring } from "./ring";
+import { drawSwatches, pickColor } from "./look";
 import { crop, initCrop } from "./crop";
 
 const KEY = "avatar";
@@ -19,12 +21,14 @@ export function initProfile() {
   });
   const dlg = $<HTMLDialogElement>("pfdlg");
   $("pfpick").addEventListener("click", () => { const i = $<HTMLInputElement>("avin"); i.value = ""; i.click(); dlg.close(); });
+  $("pfsw").addEventListener("click", e => { const b = (e.target as HTMLElement).closest<HTMLElement>(".sw"); if (b) pickColor(target, b.dataset.c!); });
   $("pfdel").addEventListener("click", () => { dlg.close(); delete ctx.avatars[target]; changed(); ctx.store.delPhoto(KEY, target, KEY).catch(console.error); });
 }
 export function editProfile(p: Person) {
   target = p;
   $("pftitle").textContent = ctx.names[p];
   $("pfpick").textContent = ctx.avatars[p] ? "Mudar foto" : "Pôr foto";
+  drawSwatches(p);
   $("pfdel").hidden = !ctx.avatars[p];
   $<HTMLDialogElement>("pfdlg").showModal();
 }
@@ -35,5 +39,6 @@ export function watchAvatars() {
     ctx.avatars = next; changed();
   });
 }
-// O ícone do separador é a minha foto, quando existe.
-export function drawTab() { const b = $("tabav"), on = !!ctx.avatars[ctx.me]; b.hidden = !on; $("tabic").toggleAttribute("hidden", on); if (on) b.innerHTML = avatar(ctx.me); }
+// O ícone do separador é a minha foto (ou inicial), com o anel do dia à volta.
+let tabKey = "";
+export function drawTab() { const h = ring(ctx.me) + avatar(ctx.me); if (h !== tabKey) { tabKey = h; $("tabav").innerHTML = h; } drawRings(); }

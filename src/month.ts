@@ -44,7 +44,7 @@ function drawSum() {
   const ws = who.map(p => water.find(w => w.date === sel && w.p === p));
   const wet = ws.some(w => w && w.ml > 0) ? `<h4>Água</h4>` + ws.map(w => cell(w && w.ml > 0 ? `${liters(w.ml)} de ${liters(w.goal)}` : "")).join("") : "";
   box.innerHTML = `<div class="mshd"><b>${esc(t.charAt(0).toUpperCase() + t.slice(1))}</b><button class="ghost sm" id="mopen">Abrir dia</button></div>` +
-    (rows || wet ? `<div class="msg2">${who.map(p => `<span class="who">${esc(ctx.names[p])}</span>`).join("")}${rows}${wet}</div>` : `<p class="note">Sem registos neste dia.</p>`);
+    (rows || wet ? `<div class="msg2">${who.map(p => `<span class="who" data-p="${p}">${esc(ctx.names[p])}</span>`).join("")}${rows}${wet}</div>` : `<p class="note">Sem registos neste dia.</p>`);
 }
 
 function draw() {
@@ -61,7 +61,7 @@ function draw() {
       const n = count.get(ds + p) ?? 0;
       if (n >= fullDay()) stats[p].full++;
       if (wet.has(ds + p)) stats[p].water++;
-      return `<i class="dot ${n >= fullDay() ? "full" : n ? "half" : ""}${wet.has(ds + p) ? " wet" : ""}"></i>`;
+      return `<i data-p="${p}" class="dot ${n >= fullDay() ? "full" : n ? "half" : ""}${wet.has(ds + p) ? " wet" : ""}"></i>`;
     }).join("");
     cells += `<button data-d="${ds}" aria-pressed="${ds === sel}" class="${ds === t ? "now" : ""}${ds === sel ? " sel" : ""}${ds > t ? " fut" : ""}" aria-label="${d}"><span>${d}</span><span class="dots">${dots}</span></button>`;
   }

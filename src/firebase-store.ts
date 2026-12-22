@@ -42,6 +42,8 @@ export function firebaseStore(): Store {
     watchNext: cb => { onSnapshot(doc(db, "config", "next"), s => { const x = s.data() ?? {}, d = String(x.date ?? ""), t = String(x.time ?? ""); cb({ date: /^\d{4}-\d\d-\d\d$/.test(d) ? d : "", time: /^\d\d:\d\d$/.test(t) ? t : "" }); }, () => {}); },
     setNext: n => setDoc(doc(db, "config", "next"), n),
     watchGoals: cb => { onSnapshot(doc(db, "config", "goals"), s => { const x = s.data(); if (x) cb({ a: num(x.a) ?? 2000, b: num(x.b) ?? 2000 }); }, () => {}); },
+    watchLook: cb => { onSnapshot(doc(db, "config", "look"), s => { const x = s.data(); if (x) cb({ a: String(x.a ?? ""), b: String(x.b ?? "") }); }, () => {}); },
+    setLook: l => setDoc(doc(db, "config", "look"), l),
     setGoals: (g: Goals) => setDoc(doc(db, "config", "goals"), g),
     watchWater: (date, cb) => onSnapshot(query(water, where("date", "==", date)), s => cb(s.docs.map(d => wat(d.data()))), () => {}),
     putWater: w => setDoc(doc(water, `${w.date}_${w.p}`), w),
@@ -58,7 +60,7 @@ export function firebaseStore(): Store {
     exportAll: async () => {
       const out: Record<string, Record<string, unknown>> = { config: {} };
       for (const [k, c] of Object.entries({ log, water, body, shop, photo })) out[k] = Object.fromEntries((await getDocsFromServer(c)).docs.map(d => [d.id, d.data()]));
-      for (const k of ["names", "goals", "next"]) { const s = await getDocFromServer(doc(db, "config", k)); if (s.exists()) out.config[k] = s.data(); }
+      for (const k of ["names", "goals", "next", "look"]) { const s = await getDocFromServer(doc(db, "config", k)); if (s.exists()) out.config[k] = s.data(); }
       return out;
     },
   };

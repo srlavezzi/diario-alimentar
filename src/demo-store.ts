@@ -8,6 +8,7 @@ export function demoStore(): Store {
   const log = new Map<string, Entry>(), water = new Map<string, Water>(), body = new Map<string, Body>(), shop = new Map<string, ShopItem>(), photo = new Map<string, Photo>();
   let next = { date: (() => { const d = new Date(); d.setDate(d.getDate() + 14); return d.toISOString().slice(0, 10); })(), time: "10:30" };
   let names: Names = { a: "Ele", b: "Ela" }, goals: Goals = { a: 2500, b: 2000 };
+  let look = { a: "", b: "" };
   const subs = new Set<() => void>();
   const fire = () => subs.forEach(f => f());
   const sub = (f: () => void) => { subs.add(f); setTimeout(f, 30); return () => { subs.delete(f); }; };
@@ -48,6 +49,8 @@ export function demoStore(): Store {
     watchNext: cb => { sub(() => cb(next)); },
     setNext: async d => { next = d; fire(); },
     watchGoals: cb => { sub(() => cb(goals)); },
+    watchLook: cb => { sub(() => cb(look)); },
+    setLook: async l => { look = l; fire(); },
     setGoals: async g => { goals = g; fire(); },
     watchWater: (date, cb) => sub(() => cb([...water.values()].filter(w => w.date === date))),
     putWater: async w => { water.set(`${w.date}_${w.p}`, w); fire(); },
@@ -61,6 +64,6 @@ export function demoStore(): Store {
     setShopNote: async (id, note) => { const s = shop.get(id); if (s) shop.set(id, { ...s, note }); fire(); },
     delShop: async id => { shop.delete(id); fire(); },
     putShop: async it => { shop.set(it.id, it); fire(); },
-    exportAll: async () => ({ log: Object.fromEntries(log), water: Object.fromEntries(water), body: Object.fromEntries(body), shop: Object.fromEntries(shop), photo: Object.fromEntries(photo), config: { names, goals, next } }),
+    exportAll: async () => ({ log: Object.fromEntries(log), water: Object.fromEntries(water), body: Object.fromEntries(body), shop: Object.fromEntries(shop), photo: Object.fromEntries(photo), config: { names, goals, next, look } }),
   };
 }

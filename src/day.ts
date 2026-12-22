@@ -5,6 +5,7 @@ import "./time24";
 import { shrink } from "./photo";
 import { $, M, P, avatar, other, ctx, changed, hiddenMeals, setHiddenMeals, hm, localOk, msg, parse, iso, today, onCtx } from "./util";
 import { suggestions, applySuggestion, noteDay, noteSaved, lastBefore } from "./suggest";
+import { after, drawRings, progress } from "./ring";
 import { initWater, watchWaterDay } from "./water";
 
 const ta = (p: Person, m: string) => $<HTMLTextAreaElement>(`t-${p}-${m}`);
@@ -69,9 +70,9 @@ export function initDay() {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") yesterday(); });
   applyHidden();
   initWater();
-  document.querySelectorAll<HTMLButtonElement>(".seg button").forEach(b => b.addEventListener("click", () => setShow(b.dataset.s as typeof ctx.show)));
+  document.querySelectorAll<HTMLButtonElement>("#daybar .seg button").forEach(b => b.addEventListener("click", () => setShow(b.dataset.s as typeof ctx.show)));
   let saved: string | null = null; try { saved = localStorage.getItem("show2"); } catch {}
-  setShow((saved as typeof ctx.show) || "both");
+  setShow(saved === "a" || saved === "b" ? saved : "both");
 
   $("v-dia").addEventListener("input", edited);
   $("v-dia").addEventListener("change", edited);
@@ -201,7 +202,7 @@ export function subscribe() {
   setTimeout(() => { if (myDay === ctx.day && !ready && !navigator.onLine) { ready = true; enable(true); for (const p of P) for (const [m] of M) syncCopy(p, m); msg(OFF); } }, 1500);
   unsub = ctx.store.watchDay(myDay, (list, fromCache) => {
     if (myDay !== ctx.day) return;
-    if (!fromCache) { clearTimeout(tm); msg(); noteDay(myDay, list); }
+    if (!fromCache) { clearTimeout(tm); msg(); noteDay(myDay, list); drawRings(); }
     const by = new Map(list.map(e => [e.p + "_" + e.m, e]));
     if (!ready) { ready = true; enable(true); }
     for (const p of P) for (const [m] of M) fill(p, m, by.get(p + "_" + m) ?? null);
@@ -223,7 +224,8 @@ function save(p: Person, m: string, date: string, text: string, time: string, no
   const k = p + "_" + m, has = sk || !!(text.trim() || time || (date === ctx.day && photos[k0(p, m)]));
   const e: Entry = { date, p, m, text: sk ? "" : text, time: sk ? "" : time, skip: sk || undefined, at: Date.now() };
   const my = (seq[k] = (seq[k] ?? 0) + 1), mine = () => date === ctx.day && seq[k] === my && !timers[k];
-  noteSaved(has ? e : { date, p, m });
+  const was = progress(p);
+  noteSaved(has ? e : { date, p, m }); after(p, was);
   const w = has ? ctx.store.put(e) : ctx.store.del(date, p, m);
   const show = (t: string) => { if (!mine()) return; delete dirty[k]; const s = st(p, m); s.className = has ? "ok" : ""; s.textContent = has ? `${t} ${hm(Date.now())}` : ""; };
   localOk(w).then(ok => { if (!ok) show("guardado no telemóvel"); }, () => {});

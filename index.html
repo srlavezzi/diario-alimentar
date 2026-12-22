@@ -14,8 +14,24 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#f6f6f6;transition:opacity .3s;animation:spx .3s 8s forwards}
+@media(prefers-color-scheme:dark){html:not([data-theme=light]) #splash{background:#111}}
+html[data-theme=dark] #splash{background:#111}
+#splash.bye{opacity:0;pointer-events:none}
+#splash svg{width:112px;height:112px;border-radius:26px;box-shadow:0 0 0 1px rgba(128,128,128,.25)}
+#splash g{animation:spl .6s cubic-bezier(.2,1.2,.4,1) backwards}
+#splash g+g{animation-name:spr;animation-delay:.08s}
+@keyframes spl{from{transform:translate(-160px,420px);opacity:0}}
+@keyframes spr{from{transform:translate(160px,420px);opacity:0}}
+@keyframes spx{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#splash g{animation:none}}
+</style>
 </head>
 <body data-view="dia">
+<div id="splash" aria-hidden="true"><svg viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="#111"/><g fill="#fff" stroke="none"><ellipse cx="400" cy="370" rx="100" ry="140"/><rect x="378" y="480" width="44" height="330" rx="22"/></g><g fill="#fff" stroke="none"><rect x="545" y="230" width="26" height="190" rx="13"/><rect x="595" y="230" width="26" height="190" rx="13"/><rect x="645" y="230" width="26" height="190" rx="13"/><rect x="695" y="230" width="26" height="190" rx="13"/><path d="M545 400H721V430A88 88 0 0 1 545 430Z"/><rect x="611" y="480" width="44" height="330" rx="22"/></g></svg></div>
+<div id="party" role="status" hidden></div>
 <header><div class="in">
   <div class="top">
     <h1 id="title">Hoje</h1>
@@ -61,6 +77,7 @@
 
   <section class="view" id="v-perfil">
     <div class="pfs" id="bwho" role="group" aria-label="Perfil"></div>
+    <p class="ptoday" id="ptoday"></p>
     <div id="pbody">
       <div class="stats" id="bstats"></div>
       <p class="note" id="bnote" hidden>Por baixo de cada valor: a diferença desde a primeira medição.</p>
@@ -102,7 +119,7 @@
   <a href="#mes" data-v="mes"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Mês</a>
   <a href="#compras" data-v="compras"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11H6.2z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Compras</a>
   <a href="#consulta" data-v="consulta"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M10 12h5M10 16h5"/></svg>Consulta</a>
-  <a href="#perfil" data-v="perfil"><svg id="tabic" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1-4 4-6 7.500-6s6.500 2 7.500 6"/></svg><span id="tabav" hidden></span>Perfil</a>
+  <a href="#perfil" data-v="perfil"><span id="tabav"></span>Perfil</a>
 </nav>
 
 <dialog id="dlg"><form id="nf">
@@ -130,6 +147,7 @@
 <input type="file" id="phin" accept="image/*" hidden>
 <dialog id="phdlg" class="phdlg"><img id="phbig" alt="Foto da refeição"><p class="note">Toca para fechar</p></dialog>
 <dialog id="odlg" class="sheet"><form method="dialog">
+  <button type="button" class="srow" id="look">Aspeto e som</button>
   <button type="button" class="srow" id="backup">Guardar cópia</button>
   <button type="button" class="srow" id="out">Sair da conta</button>
   <button class="srow mut" value="x">Cancelar</button>
@@ -137,10 +155,18 @@
 <input type="file" id="avin" accept="image/*" hidden>
 <dialog id="pfdlg" class="sheet"><form method="dialog">
   <h3 id="pftitle"></h3>
+  <div class="sws" id="pfsw" role="group" aria-label="Cor"></div>
   <button type="button" class="srow" id="pfpick">Pôr foto</button>
   <button type="button" class="srow" id="pfdel" hidden>Remover foto</button>
   <button type="button" class="srow" id="names">Mudar nomes</button>
   <button class="srow mut" value="x">Cancelar</button>
+</form></dialog>
+<dialog id="lkdlg" class="sheet"><form method="dialog">
+  <h3>Aspeto e som</h3>
+  <div class="seg" id="thseg" role="group" aria-label="Tema"><button type="button" data-t="auto">Automático</button><button type="button" data-t="light">Claro</button><button type="button" data-t="dark">Escuro</button></div>
+  <button type="button" class="mtog" id="sndtog"><span>Sons</span><i></i></button>
+  <p class="note">Só neste telemóvel. A cor de cada um muda-se no Perfil, a tocar na foto.</p>
+  <button class="srow mut" value="x">Fechar</button>
 </form></dialog>
 <dialog id="crdlg">
   <h3>Acertar a foto</h3>

@@ -9,6 +9,8 @@ import { initBody, watchBodyData } from "./body";
 import { initShop, watchShopData } from "./shop";
 import { initReport, watchNextData, drawNext } from "./report";
 import { loadSuggest } from "./suggest";
+import { applyLook, initLook } from "./look";
+import { drawRings } from "./ring";
 import { initSearch } from "./search";
 import { drawTab, initProfile, watchAvatars } from "./profile";
 
@@ -17,6 +19,7 @@ ctx.store = store;
 
 const VIEWS: Record<string, string> = { dia: "Hoje", mes: "Mês", compras: "Compras", consulta: "Consulta", perfil: "Perfil" };
 
+initLook();
 initDay();
 initMonth(d => { location.hash = "#dia"; goTo(d); });
 initBody();
@@ -28,7 +31,9 @@ initSearch(d => { location.hash = "#dia"; goTo(d); });
 function route() {
   const v = location.hash.slice(1) in VIEWS ? location.hash.slice(1) : "dia";
   if (document.body.dataset.view === "dia" && v !== "dia") flush();
+  const ks = Object.keys(VIEWS), from = ks.indexOf(document.body.dataset.view ?? ""), to = ks.indexOf(v);
   document.body.dataset.view = v;
+  if (started && from !== to) { const el = $("v-" + v); el.classList.remove("vl", "vr"); void el.offsetWidth; el.classList.add(to > from ? "vl" : "vr"); setTimeout(() => el.classList.remove("vl", "vr"), 260); }
   $("title").textContent = v === "dia" ? "Diário" : VIEWS[v];
   document.querySelectorAll<HTMLAnchorElement>("#tabs a").forEach(a => a.toggleAttribute("aria-current", a.dataset.v === v));
   if (v === "mes") loadMonth();
@@ -70,8 +75,12 @@ $("backup").addEventListener("click", async () => {
 $("csave").addEventListener("click", () => { if (copyFile) sendFile(copyFile, `diario-alimentar_copia_${today()}.json`); });
 $("cclose").addEventListener("click", () => $<HTMLDialogElement>("cdlg").close());
 
+// Ecrã de abertura: sai quando se sabe quem entrou, mas deixa a animação acabar.
+function endSplash() { const s = document.getElementById("splash"); if (s) setTimeout(() => { s.classList.add("bye"); setTimeout(() => s.remove(), 320); }, Math.max(0, 750 - performance.now())); }
+
 let started = false, stops: (() => void)[] = [];
 store.onUser(email => {
+  endSplash();
   $("login").hidden = !!email;
   for (const id of ["tabs", "daybar", "more", "find"]) $(id).hidden = !email;
   document.body.classList.toggle("in", !!email);
@@ -87,10 +96,11 @@ store.onUser(email => {
     }).catch(console.error);
     store.watchNames(n => { ctx.names = n; changed(); });
     watchNextData();
+    store.watchLook(l => { applyLook(l); changed(); });
     store.watchGoals(g => { ctx.goals = g; changed(); });
     subscribe();
     stops = [watchBodyData(), watchShopData(), watchAvatars()];
-    loadSuggest().then(yesterday);
+    loadSuggest().then(() => { yesterday(); drawRings(); });
   }
   if (!email && started) { stops.forEach(f => f()); started = false; }
 });

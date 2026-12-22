@@ -1,4 +1,4 @@
-import type { Goals, Names, Person, Store } from "./store";
+import type { Goals, Look, Names, Person, Store } from "./store";
 
 export const M: [string, string, string][] = [
   ["pa", "Pequeno-almoço", "Ex.: 1 iogurte natural, 30 g de aveia, 1 banana"],
@@ -61,6 +61,7 @@ export const ctx = {
   day: today(),
   show: "both" as "a" | "b" | "both",
   avatars: {} as Partial<Record<Person, string>>, // fotos de perfil
+  look: { a: "", b: "" } as Look,
   me: "a" as Person, // pessoa ligada ao email de quem entrou
 };
 // Foto de perfil, ou a inicial do nome enquanto não há foto.
