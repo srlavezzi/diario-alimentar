@@ -3,6 +3,7 @@ import type { Entry, Person, Photo } from "./store";
 import type { Hora24 } from "./time24";
 import "./time24";
 import { shrink } from "./photo";
+import { openPhoto } from "./viewer";
 import { $, M, P, avatar, other, ctx, changed, hiddenMeals, setHiddenMeals, hm, localOk, msg, parse, iso, today, undoToast, onCtx } from "./util";
 import { suggestions, applySuggestion, noteDay, noteSaved, lastBefore } from "./suggest";
 import { openReact, watchReactDay } from "./react";
@@ -114,7 +115,6 @@ export function initDay() {
     if (b.k === p + "_" + m && b.day === ctx.day && b.s.text.trim().length > 2 && !t.value.trim() && !skip[b.k]) undoToast("Refeição apagada", () => restore(b.day, p, m, b.s));
   });
   $("phin").addEventListener("change", addPhoto);
-  $("phdlg").addEventListener("click", () => $<HTMLDialogElement>("phdlg").close());
   $("v-dia").addEventListener("focusin", e => { const t = e.target; if (t instanceof HTMLTextAreaElement) showSug(t.dataset.p as Person, t.dataset.m!); });
   $("v-dia").addEventListener("focusout", e => { const t = e.target; if (t instanceof HTMLTextAreaElement) { const p = t.dataset.p as Person, m = t.dataset.m!; setTimeout(() => { if (document.activeElement !== t) sg(p, m).hidden = true; }, 200); } });
   // tocar numa sugestão não tira o foco da caixa
@@ -373,7 +373,7 @@ function onPhoto(e: Event) {
   const t = e.target as HTMLElement;
   const add = t.closest<HTMLButtonElement>(".phb"), view = t.closest<HTMLButtonElement>(".phimg"), rm = t.closest<HTMLButtonElement>(".phx");
   if (add && ready) { phTarget = [add.dataset.p as Person, add.dataset.m!]; const i = $<HTMLInputElement>("phin"); i.value = ""; i.click(); }
-  if (view) { const k = view.dataset.p + "_" + view.dataset.m; $<HTMLImageElement>("phbig").src = photos[k]; $<HTMLDialogElement>("phdlg").showModal(); }
+  if (view) { const p = view.dataset.p as Person, m = view.dataset.m!; openPhoto(view, `${M.find(x => x[0] === m)![1]}, ${ctx.names[p]}`, hr(p, m).value); }
   if (rm) {
     const p = rm.dataset.p as Person, m = rm.dataset.m!, old = snap(p, m), day = ctx.day;
     delete photos[p + "_" + m]; syncCopy(p, m);
