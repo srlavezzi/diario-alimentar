@@ -17,12 +17,13 @@ const cp = (p: Person, m: string) => $<HTMLButtonElement>(`c-${p}-${m}`);
 const sg = (p: Person, m: string) => $(`g-${p}-${m}`);
 
 let ready = false, unsub: (() => void) | null = null;
+const OUT: Record<string, string> = { al: "Almoçar fora", ja: "Jantar fora" }; // nas outras: "Comer fora"
 const timers: Record<string, number> = {}, dirty: Record<string, boolean> = {}, skip: Record<string, boolean> = {}, out: Record<string, boolean> = {}, photos: Record<string, string> = {};
 let unsubPh: (() => void) | null = null, phTarget: [Person, string] | null = null;
 
 export function initDay() {
   $("grid").innerHTML = M.map(([m, l, ph]) =>
-    `<section class="mrow" data-m="${m}"><h3>${l}${m === "ce" ? ` <small class="hint">depois da meia-noite conta aqui</small>` : ""}<button class="jbtn" id="j-${m}" data-m="${m}" type="button" hidden>Comemos juntos</button><button class="fbtn" id="fo-${m}" data-m="${m}" type="button" hidden>Fora de casa</button></h3><div class="pair">` + P.map(p =>
+    `<section class="mrow" data-m="${m}"><h3>${l}${m === "ce" ? ` <small class="hint">depois da meia-noite conta aqui</small>` : ""}<button class="jbtn" id="j-${m}" data-m="${m}" type="button" hidden>Comemos juntos</button><button class="fbtn" id="fo-${m}" data-m="${m}" type="button" hidden>${OUT[m] ?? "Comer fora"}</button></h3><div class="pair">` + P.map(p =>
       `<div class="card meal" data-p="${p}">` +
         `<div class="hd"><b class="pn" id="pn-${p}-${m}"></b><small id="s-${p}-${m}"></small><button class="fold" type="button" aria-label="Fechar refeição"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></div>` +
         `<div class="ctl"><hora-24 class="tm" id="h-${p}-${m}" data-p="${p}" data-m="${m}"></hora-24>` +
@@ -101,8 +102,8 @@ export function initDay() {
     if (b.classList.contains("jbtn")) startJoint(m);
     else if (b.classList.contains("rxb")) openReact(p, m, b.closest<HTMLElement>(".meal")!);
     else if (b.classList.contains("fbtn")) {
-      // ao lado do nome: marca a minha; se o outro comeu o mesmo, foram os dois
-      const me = ctx.me, o = other(me), v = !out[me + "_" + m], both = !joint && !!ta(me, m).value.trim() && ta(me, m).value.trim() === ta(o, m).value.trim();
+      // ao lado do nome: marca a minha (ou a de quem está à vista), mesmo antes de escrever; se o outro comeu o mesmo, foram os dois
+      const me = head(), o = other(me), v = !out[me + "_" + m], both = !joint && !!ta(me, m).value.trim() && ta(me, m).value.trim() === ta(o, m).value.trim();
       setOut(me, m, v); if (both) setOut(o, m, v);
     } else setOut(p, m, !out[p + "_" + m]);
   });
@@ -162,10 +163,12 @@ let joint: { m: string; last: string } | null = null;
 const sig = (p: Person, m: string) => JSON.stringify([ta(p, m).value, hr(p, m).value, !!skip[p + "_" + m]]);
 function startJoint(m: string) {
   setOpen(null); const me = ctx.me;
-  if (filled(me, m) || filled(other(me), m)) return;
+  if (written(me, m) || written(other(me), m)) return;
   setOpen(ta(me, m).closest<HTMLElement>(".meal")); // abrir antes de juntar: um cartão escondido não tem posição e a página saltava
   joint = { m, last: sig(other(me), m) };
-  ta(me, m).closest(".mrow")!.classList.add("joint"); showNames(); ta(me, m).focus();
+  ta(me, m).closest(".mrow")!.classList.add("joint"); showNames();
+  if (out[me + "_" + m] || out[other(me) + "_" + m]) setOut(me, m, true); // já estava marcada como fora: fica para os dois
+  ta(me, m).focus();
 }
 function endJoint() {
   const j = joint, me = ctx.me; if (!j) return;
@@ -232,18 +235,20 @@ export function label() {
 }
 const addDayFrom = (s: string, n: number) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
 
-const filled = (p: Person, m: string) => !!(skip[p + "_" + m] || photos[p + "_" + m] || ta(p, m).value.trim() || hr(p, m).value);
+const written = (p: Person, m: string) => !!(skip[p + "_" + m] || photos[p + "_" + m] || ta(p, m).value.trim() || hr(p, m).value);
+const filled = (p: Person, m: string) => written(p, m) || !!out[p + "_" + m]; // "fora" sem texto também é um registo
+const head = (): Person => (ctx.show === "both" || joint ? ctx.me : ctx.show); // de quem é o botão ao lado do nome da refeição
 function syncCopy(p: Person, m: string) {
   cp(p, m).disabled = !ready || !filled(p, m);
   const k = p + "_" + m, card = ta(p, m).closest(".meal")!;
   card.classList.toggle("skip", !!skip[k]);
-  card.classList.toggle("full", ready && !skip[k] && filled(p, m)); // escrita: fechada mostra só hora e texto
-  card.classList.toggle("empty", ready && !filled(p, m) && !photos[k]); // vazio: só a caixa de texto
+  card.classList.toggle("full", ready && !skip[k] && written(p, m)); // escrita: fechada mostra só hora e texto
+  card.classList.toggle("empty", ready && !written(p, m)); // vazio: só a caixa de texto
   const on = ready && !skip[k] && filled(p, m);
-  $(`o-${p}-${m}`).hidden = !on; $(`o-${p}-${m}`).setAttribute("aria-pressed", String(!!out[k])); $(`ot-${p}-${m}`).hidden = !on || !out[k];
+  $(`o-${p}-${m}`).hidden = !on || p === head(); $(`o-${p}-${m}`).setAttribute("aria-pressed", String(!!out[k])); $(`ot-${p}-${m}`).hidden = !on || !out[k];
   $(`r-${p}-${m}`).hidden = !on || p === ctx.me;
-  if (p === ctx.me) { const f = $(`fo-${m}`); f.hidden = !on; f.setAttribute("aria-pressed", String(!!out[k])); }
-  $(`j-${m}`).hidden = !ready || !!joint || filled("a", m) || filled("b", m);
+  if (p === head()) { const f = $(`fo-${m}`); f.hidden = !ready || !!skip[k]; f.setAttribute("aria-pressed", String(!!out[k])); }
+  $(`j-${m}`).hidden = !ready || !!joint || written("a", m) || written("b", m);
   $(`k-${p}-${m}`).hidden = !ready || filled(p, m) || !!photos[k]; // "Não comi" só com a refeição vazia
   $(`pb-${p}-${m}`).hidden = !ready || !!skip[k] || !!photos[k];
   const box = $(`f-${p}-${m}`); box.hidden = !photos[k] || !!skip[k];
@@ -299,7 +304,7 @@ const k0 = (p: Person, m: string) => p + "_" + m;
 const seq: Record<string, number> = {}; // só a última gravação mexe no estado do cartão
 function save(p: Person, m: string, date: string, text: string, time: string, note = "guardado", sk = false) {
   // uma refeição só com foto também fica registada (texto vazio), para contar no dia
-  const k = p + "_" + m, has = sk || !!(text.trim() || time || (date === ctx.day && photos[k0(p, m)]));
+  const k = p + "_" + m, has = sk || !!(text.trim() || time || (date === ctx.day && (photos[k0(p, m)] || out[k])));
   if (date === ctx.day && (!has || sk)) out[k] = false;
   const e: Entry = { date, p, m, text: sk ? "" : text, time: sk ? "" : time, skip: sk || undefined, out: (date === ctx.day && out[k]) || undefined, at: Date.now() };
   const my = (seq[k] = (seq[k] ?? 0) + 1), mine = () => date === ctx.day && seq[k] === my && !timers[k];

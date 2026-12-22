@@ -39,7 +39,7 @@ function drawSum() {
   const rows = M.map(([m, l]) => {
     const es = who.map(p => log.find(e => e.date === sel && e.p === p && e.m === m));
     if (es.every(e => !e)) return "";
-    return `<h4>${l}</h4>` + es.map(e => cell(!e ? "" : e.skip ? "Não comeu" : (e.time ? `<b>${esc(e.time)}</b> ` : "") + esc(e.text.trim() || (e.time ? "" : "Só foto")) + (e.out ? ` <small>fora de casa</small>` : ""))).join("");
+    return `<h4>${l}</h4>` + es.map(e => cell(!e ? "" : e.skip ? "Não comeu" : (e.time ? `<b>${esc(e.time)}</b> ` : "") + esc(e.text.trim() || (e.time || e.out ? "" : "Só foto")) + (e.out ? ` <small>fora de casa</small>` : ""))).join("");
   }).join("");
   const ws = who.map(p => water.find(w => w.date === sel && w.p === p));
   const wet = ws.some(w => w && w.ml > 0) ? `<h4>Água</h4>` + ws.map(w => cell(w && w.ml > 0 ? `${liters(w.ml)} de ${liters(w.goal)}` : "")).join("") : "";

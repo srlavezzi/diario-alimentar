@@ -17,6 +17,7 @@ import { drawRings } from "./ring";
 import { initSearch } from "./search";
 import { drawTab, initProfile, watchAvatars } from "./profile";
 import { initPull } from "./pull";
+import { initFeel } from "./feel";
 
 const store: Store = new URLSearchParams(location.search).has("demo") ? demoStore() : firebaseStore();
 ctx.store = store;
@@ -34,6 +35,7 @@ initReport();
 initProfile(); onCtx(drawTab);
 initSearch(d => { location.hash = "#dia"; goTo(d); });
 initPull();
+initFeel();
 
 function route() {
   const v = location.hash.slice(1) in VIEWS ? location.hash.slice(1) : "dia";

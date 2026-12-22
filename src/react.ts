@@ -1,6 +1,7 @@
 // Reagir à refeição do outro: carregar sem largar no cartão (ou "Reagir" com ele aberto).
 import type { Person } from "./store";
 import { $, ctx, msg } from "./util";
+import { buzz } from "./feel";
 
 const FACES: [string, string][] = [["❤️", "Adoro"], ["👏", "Boa"], ["😋", "Que bom aspeto"], ["💪", "Força"]];
 let reacts: Record<string, string> = {}, unsub: (() => void) | null = null, open: { p: Person; m: string; day: string } | null = null;
@@ -34,7 +35,7 @@ export function initReact() {
     const el = e.target as HTMLElement, card = el.closest<HTMLElement>(".meal.full");
     clearTimeout(t); if (!card || card.dataset.p === ctx.me || el.closest("button, textarea, input")) return;
     x = e.clientX; y = e.clientY;
-    t = window.setTimeout(() => { held = true; navigator.vibrate?.(10); openReact(card.dataset.p as Person, card.closest<HTMLElement>(".mrow")!.dataset.m!, card); }, 450);
+    t = window.setTimeout(() => { held = true; buzz(10); openReact(card.dataset.p as Person, card.closest<HTMLElement>(".mrow")!.dataset.m!, card); }, 450);
   });
   grid.addEventListener("pointermove", e => { if (Math.hypot(e.clientX - x, e.clientY - y) > 10) clearTimeout(t); });
   for (const ev of ["pointerup", "pointercancel", "pointerleave"]) grid.addEventListener(ev, () => clearTimeout(t));

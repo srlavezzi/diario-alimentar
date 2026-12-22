@@ -138,7 +138,7 @@ async function build() {
     for (const p of order()) {
       out += `\n=== ${ctx.names[p]} ===\n`;
       for (const day of d.days) {
-        const rows = M.map(([m, l]) => { const e = d.L.get(`${day}_${p}_${m}`); if (!e || e.skip) return ""; return `  ${l}${e.time ? ` (${e.time})` : ""}: ${e.text.trim().replace(/\n+/g, "; ") || (e.time ? "—" : "(só foto)")}`; }).filter(Boolean);
+        const rows = M.map(([m, l]) => { const e = d.L.get(`${day}_${p}_${m}`); if (!e || e.skip) return ""; return `  ${l}${e.time ? ` (${e.time})` : ""}: ${e.text.trim().replace(/\n+/g, "; ") || (e.out ? "(fora de casa)" : e.time ? "—" : "(só foto)")}`; }).filter(Boolean);
         const w = d.W.get(`${day}_${p}`);
         out += `\n${fmtDay(day, { weekday: "long", day: "numeric", month: "short" })}\n` + (rows.length ? rows.join("\n") : "  (sem registos)") + "\n" + (w ? `  Água: ${liters(w.ml)} de ${liters(w.goal)}\n` : "");
       }

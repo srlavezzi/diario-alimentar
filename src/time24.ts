@@ -1,6 +1,7 @@
 // Campo de hora sempre em 24 h, sem AM/PM. Ao tocar abre uma roda como a do iPhone,
 // com horas e minutos lado a lado. Usa-se como <hora-24 id="..."></hora-24>;
 // tem .value ("HH:MM" ou "") e .disabled como um input, e dispara "change".
+import { SFX } from "./sound";
 const pad = (n: number) => String(n).padStart(2, "0");
 const ROW = 40; // altura de cada linha da roda
 // A roda dá a volta (23 -> 00, 00 -> 59): os números repetem-se muitas vezes e abre-se a meio.
@@ -28,8 +29,10 @@ function getSheet() {
   sheet = document.getElementById("h24") as HTMLDialogElement;
   const [wh, wm] = [...sheet.querySelectorAll<HTMLElement>(".wh")];
   for (const w of [wh, wm]) {
-    let idle = 0;
+    let idle = 0, at = 0;
     w.addEventListener("scroll", () => {
+      const now = row(w), d = Math.abs(now - at); at = now;
+      if (d && d < 8 && sheet!.open) SFX.notch(); // saltos grandes são a roda a acertar-se, não o dedo
       clearTimeout(idle);
       idle = window.setTimeout(() => {
         w.setAttribute("aria-valuenow", String(pick(w)));

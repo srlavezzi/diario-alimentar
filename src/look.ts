@@ -2,6 +2,7 @@
 import type { Look, Person } from "./store";
 import { $, ctx, msg } from "./util";
 import { setSound, soundOn, tick } from "./sound";
+import { buzzOn, canBuzz, setBuzz } from "./feel";
 
 // As cores em si estão no style.css ([data-ca], [data-cb] e .sw), com uma versão para claro e outra para escuro.
 export const COLORS: [string, string][] = [["", "Preto e branco"], ["azul", "Azul"], ["turquesa", "Turquesa"], ["verde", "Verde"], ["amarelo", "Amarelo"], ["laranja", "Laranja"], ["vermelho", "Vermelho"], ["rosa", "Rosa"], ["roxo", "Roxo"]];
@@ -31,6 +32,7 @@ function applyTheme() {
 function drawSheet() {
   $("thseg").querySelectorAll<HTMLElement>("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === theme())));
   $("sndtog").setAttribute("aria-pressed", String(soundOn()));
+  $("hpttog").setAttribute("aria-pressed", String(buzzOn())); $("hpttog").hidden = !canBuzz;
 }
 export function initLook() {
   applyTheme();
@@ -41,4 +43,5 @@ export function initLook() {
     applyTheme(); drawSheet();
   });
   $("sndtog").addEventListener("click", () => { setSound(!soundOn()); drawSheet(); tick(0.5); });
+  $("hpttog").addEventListener("click", () => { setBuzz(!buzzOn()); drawSheet(); });
 }

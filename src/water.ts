@@ -2,6 +2,7 @@
 import type { Person, Water } from "./store";
 import { after, drawRings, progress } from "./ring";
 import { tick } from "./sound";
+import { buzz } from "./feel";
 import { $, P, ctx, liters, msg, onCtx, today } from "./util";
 
 const STEP = 250;
@@ -24,7 +25,7 @@ export function initWater() {
   $("water").addEventListener("pointerdown", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".wb.on"); held = false; if (!b) return;
     hold = window.setTimeout(() => {
-      held = true; closeMore(); navigator.vibrate?.(10);
+      held = true; closeMore(); buzz(10);
       const p = b.dataset.p!;
       b.closest(".wcard")!.insertAdjacentHTML("beforeend", `<div class="wmore">${[500, 750, 1000].map(ml => `<button type="button" data-p="${p}" data-ml="${ml}">+${ml < 1000 ? ml + " ml" : "1 L"}</button>`).join("")}</div>`);
     }, 450);

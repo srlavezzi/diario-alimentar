@@ -4,6 +4,7 @@ import "./css/pull.css";
 import { $, ctx, today } from "./util";
 import { refreshDay, flush } from "./day";
 import { tick } from "./sound";
+import { buzz } from "./feel";
 
 const HOLD = 82, TURN = 900, GIVE_UP = 6000; // px que o conteúdo desce; ms de cada volta; ms até desistir
 const wait = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
@@ -92,6 +93,17 @@ export function initPull() {
   for (const ev of ["pointerdown", "input", "keydown"]) document.addEventListener(ev, () => { touched = true; }, true);
   addEventListener("hashchange", () => { if (busy || phase === 2) { phase = 0; clearTimeout(backT); back(); busy = false; } });
 
+  // Ao voltar à app: se já há versão nova e não se está a mexer em nada, entra logo nela, sem ser preciso puxar.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible" || busy || !navigator.onLine) return;
+    touched = false;
+    newVersion().then(v => {
+      if (!v || busy || document.visibilityState !== "visible" || !canReload() || !$("undo").hidden || document.activeElement instanceof HTMLTextAreaElement) return;
+      flush(); try { if (ctx.day !== today()) sessionStorage.setItem("pullday", ctx.day); } catch {}
+      location.reload();
+    }, () => {});
+  });
+
   // 0: este toque não conta; 1: ainda não se sabe; 2: a puxar
   let phase = 0, x = 0, y = 0, y0 = 0, more = 0, ticked = false, from: EventTarget | null = null;
   const menus = () => document.querySelectorAll(".wmore, #rxpop:not([hidden])").length;
@@ -123,7 +135,7 @@ export function initPull() {
     move(d); box.style.setProperty("--p", p.toFixed(3));
     if (on !== box.classList.contains("on")) {
       box.classList.toggle("on", on);
-      if (on && !ticked) { ticked = true; if (navigator.userActivation?.hasBeenActive !== false) tick(1); }
+      if (on && !ticked) { ticked = true; buzz(); if (navigator.userActivation?.hasBeenActive !== false) tick(1); }
     }
   }, { passive: false, capture: true });
   document.addEventListener("touchend", e => {

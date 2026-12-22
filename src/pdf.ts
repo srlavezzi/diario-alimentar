@@ -67,7 +67,7 @@ export function makePdf(d: Data): Blob {
     font("normal", 10);
     // a hora fica à esquerda na primeira linha; o texto começa a seguir e continua por baixo
     let lines: string[] = [];
-    const txt = e?.text.trim() ? safe(e.text) : "";
+    const txt = e?.text.trim() ? safe(e.text) : e?.out ? "(fora de casa)" : "";
     if (txt) {
       const first = (doc.splitTextToSize(txt, colW - (tw ? tw + 2 : 0)) as string[])[0];
       const rest = txt.slice(txt.indexOf(first) + first.length).replace(/^[ \n]+/, "");
