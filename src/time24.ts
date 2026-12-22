@@ -23,7 +23,7 @@ function getSheet() {
   document.body.insertAdjacentHTML("beforeend",
     `<dialog id="h24" class="sheet h24"><form method="dialog">` +
     `<div class="whs"><div class="whband"></div>${wheel(24, "Horas")}<b class="whc">:</b>${wheel(60, "Minutos")}</div>` +
-    `<div class="h24b"><button type="button" class="srow mut" id="h24x">Apagar</button><button type="button" class="primary" id="h24ok">Feito</button></div>` +
+    `<div class="h24b"><button type="button" class="srow mut" id="h24x">Apagar</button><button type="button" class="srow" id="h24now">Agora</button><button type="button" class="primary" id="h24ok">Feito</button></div>` +
     `</form></dialog>`);
   sheet = document.getElementById("h24") as HTMLDialogElement;
   const [wh, wm] = [...sheet.querySelectorAll<HTMLElement>(".wh")];
@@ -44,6 +44,7 @@ function getSheet() {
   });
   const done = (v: string) => { const o = owner; sheet!.close(); if (o) { o.value = v; o.dispatchEvent(new Event("change", { bubbles: true })); } };
   sheet.querySelector("#h24ok")!.addEventListener("click", () => done(`${pad(pick(wh))}:${pad(pick(wm))}`));
+  sheet.querySelector("#h24now")!.addEventListener("click", () => { const d = new Date(); done(`${pad(d.getHours())}:${pad(d.getMinutes())}`); });
   sheet.querySelector("#h24x")!.addEventListener("click", () => done(""));
   sheet.addEventListener("click", e => { if (e.target !== sheet) return;
     const r = sheet!.getBoundingClientRect(); // a margem de dentro também é "sheet": só fecha se for mesmo fora
@@ -75,6 +76,7 @@ export class Hora24 extends HTMLElement {
     if (this.dis) return;
     const d = getSheet(), [wh, wm] = [...d.querySelectorAll<HTMLElement>(".wh")];
     owner = this; d.showModal();
+    d.querySelector<HTMLElement>("#h24now")!.hidden = this.hasAttribute("no-now"); // na hora da consulta não faz sentido
     const now = new Date(), v = this.v || `${pad(now.getHours())}:${pad(now.getMinutes())}`;
     put(wh, mid(wh, +v.slice(0, 2))); put(wm, mid(wm, +v.slice(3, 5)));
     wh.focus({ preventScroll: true });

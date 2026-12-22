@@ -25,10 +25,20 @@ const clean = (seg: string) => splitQty(seg).item.replace(TAILQTY, "").replace(/
 // Último dia com registos antes de hoje, para o aviso de ontem (sem leituras a mais).
 export const lastBefore: Record<Person, string> = { a: "", b: "" };
 
+// Refeições dos últimos 120 dias, em memória, para a procura.
+export const RANGE = 120;
+export const recent = new Map<string, Entry>();
+// O que se vê de um dia aberto também atualiza as sugestões e a procura (ex.: o que o outro acabou de escrever).
+export function noteDay(date: string, list: Entry[]) {
+  const now = new Set(list.map(ekey));
+  for (const e of [...recent.values()]) if (e.date === date && !now.has(ekey(e))) noteSaved({ date, p: e.p, m: e.m });
+  for (const e of list) { const old = recent.get(ekey(e)); if (!old || old.text !== e.text || !!old.skip !== !!e.skip) noteSaved(e); }
+}
+
 export async function loadSuggest() {
   try {
-    const list = await ctx.store.range(addDays(today(), -120), today());
-    idx.clear(); byEntry.clear();
+    const list = await ctx.store.range(addDays(today(), -RANGE), today());
+    idx.clear(); byEntry.clear(); recent.clear();
     for (const p of ["a", "b"] as const) lastBefore[p] = list.filter(e => e.p === p && e.date < today()).map(e => e.date).sort().at(-1) ?? "";
     for (const e of list) add(e);
   } catch (e) { console.error(e); }
@@ -38,6 +48,7 @@ export async function loadSuggest() {
 const byEntry = new Map<string, { k: string; items: string[] }>();
 const ekey = (e: { date: string; p: string; m: string }) => `${e.date}_${e.p}_${e.m}`;
 function add(e: Entry) {
+  recent.set(ekey(e), e);
   if (e.skip || !e.text.trim()) return;
   const k = e.p + "_" + (GROUP[e.m] ?? e.m), m = idx.get(k) ?? new Map(), items: string[] = [];
   for (const seg of e.text.split(SPLIT)) {
@@ -49,6 +60,7 @@ function add(e: Entry) {
   idx.set(k, m); byEntry.set(ekey(e), { k, items });
 }
 function remove(key: string) {
+  recent.delete(key);
   const old = byEntry.get(key); if (!old) return;
   const m = idx.get(old.k);
   for (const nt of old.items) { const c = m?.get(nt); if (!c) continue; if (c.n <= 1) m!.delete(nt); else c.n--; }

@@ -19,7 +19,7 @@
 <header><div class="in">
   <div class="top">
     <h1 id="title">Hoje</h1>
-    <div class="hact"><button class="ghost sm more" id="more" hidden aria-label="Mais opções"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></div>
+    <div class="hact"><button class="ghost sm" id="find" hidden aria-label="Procurar um alimento"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.500 4.500"/></svg></button><button class="ghost sm more" id="more" hidden aria-label="Mais opções"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></div>
   </div>
   <div class="daybar" id="daybar" hidden>
     <div class="day">
@@ -54,18 +54,23 @@
   <section class="view" id="v-mes">
     <div class="mnav"><button class="icon" id="mprev" aria-label="Mês anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="mlabel"></b><button class="icon" id="mnext" aria-label="Mês seguinte"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
     <div class="card cal" id="mcal"></div>
+    <div class="card msum" id="msum" hidden></div>
     <p class="note" id="mlegend"></p>
     <div class="tiles" id="mstats"></div>
   </section>
 
-  <section class="view" id="v-peso">
-    <div class="seg" id="bwho" role="group" aria-label="Pessoa"></div>
-    <div class="stats" id="bstats"></div>
-    <div class="chips more-pick" id="bmore" hidden></div>
-    <div class="card chart" id="bchart"></div>
-    <button class="primary wide" id="bnew">Nova medição</button>
-    <h3 class="sec">Medições</h3>
-    <ul class="card list cons" id="blist"></ul>
+  <section class="view" id="v-perfil">
+    <div class="pfs" id="bwho" role="group" aria-label="Perfil"></div>
+    <div id="pbody">
+      <div class="stats" id="bstats"></div>
+      <div class="chips more-pick" id="bmore" hidden></div>
+      <div class="card chart" id="bchart"></div>
+      <button class="primary wide" id="bnew">Nova medição</button>
+      <h3 class="sec">Medições</h3>
+      <ul class="card list cons" id="blist"></ul>
+      <button class="link ball" id="ball" type="button" hidden></button>
+      <button class="card pgoal" id="pgoal" type="button"><span>Meta de água por dia</span><b id="pgoalv"></b><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
   </section>
 
   <section class="view" id="v-compras">
@@ -95,9 +100,9 @@
 <nav class="tabs" id="tabs" hidden>
   <a href="#dia" data-v="dia"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.5"/></svg>Dia</a>
   <a href="#mes" data-v="mes"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Mês</a>
-  <a href="#peso" data-v="peso"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 10a3.5 3.5 0 0 1 6 0M12 10l1.5-2"/></svg>Peso</a>
   <a href="#compras" data-v="compras"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11H6.2z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>Compras</a>
   <a href="#consulta" data-v="consulta"><svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M10 12h5M10 16h5"/></svg>Consulta</a>
+  <a href="#perfil" data-v="perfil"><svg id="tabic" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c1-4 4-6 7.500-6s6.500 2 7.500 6"/></svg><span id="tabav" hidden></span>Perfil</a>
 </nav>
 
 <dialog id="dlg"><form id="nf">
@@ -118,18 +123,29 @@
   <h3>Próxima consulta</h3>
   <div class="mnav"><button class="icon" type="button" id="nprev" aria-label="Mês anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="nmlabel"></b><button class="icon" type="button" id="nnext" aria-label="Mês seguinte"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div class="cal pick" id="ncal"></div>
-  <label class="ntime" id="ntimew" hidden><span id="nchosen"></span>A que horas?<hora-24 id="ntime" class="tm big"></hora-24></label>
+  <label class="ntime" id="ntimew" hidden><span id="nchosen"></span>A que horas?<hora-24 no-now id="ntime" class="tm big"></hora-24></label>
   <p class="note" id="nmsg"></p>
   <div class="actions"><button class="primary" type="submit" id="nsave" disabled>Guardar</button><button class="ghost" type="button" id="nxcancel">Cancelar</button><button class="link" type="button" id="nclear">Tirar data</button></div>
 </form></dialog>
 <input type="file" id="phin" accept="image/*" hidden>
 <dialog id="phdlg" class="phdlg"><img id="phbig" alt="Foto da refeição"><p class="note">Toca para fechar</p></dialog>
 <dialog id="odlg" class="sheet"><form method="dialog">
-  <button type="button" class="srow" id="names">Mudar nomes</button>
   <button type="button" class="srow" id="backup">Guardar cópia</button>
   <button type="button" class="srow" id="out">Sair da conta</button>
   <button class="srow mut" value="x">Cancelar</button>
 </form></dialog>
+<input type="file" id="avin" accept="image/*" hidden>
+<dialog id="pfdlg" class="sheet"><form method="dialog">
+  <h3 id="pftitle"></h3>
+  <button type="button" class="srow" id="pfpick">Pôr foto</button>
+  <button type="button" class="srow" id="pfdel" hidden>Remover foto</button>
+  <button type="button" class="srow" id="names">Mudar nomes</button>
+  <button class="srow mut" value="x">Cancelar</button>
+</form></dialog>
+<dialog id="qdlg" class="full">
+  <div class="pbar qbar"><input id="qin" type="search" placeholder="Procurar um alimento" aria-label="Procurar um alimento" autocomplete="off" enterkeyhint="search"><button class="ghost sm" type="button" id="qclose">Fechar</button></div>
+  <div class="qres" id="qres"></div>
+</dialog>
 <dialog id="cdlg"><h3>Guardar cópia</h3>
   <p class="note" id="ctext" role="status"></p>
   <div class="actions"><button class="primary" type="button" id="csave" disabled>Guardar ficheiro</button><button class="ghost" type="button" id="cclose">Fechar</button></div>

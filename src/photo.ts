@@ -12,6 +12,14 @@ async function load(file: File): Promise<HTMLImageElement> {
   } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
 }
 
+// Foto de perfil: quadrado do centro, pequeno.
+export async function square(file: File): Promise<string> {
+  const img = await load(file), s = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement("canvas");
+  c.width = c.height = 320;
+  c.getContext("2d")!.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, 320, 320);
+  return c.toDataURL("image/jpeg", 0.82);
+}
+
 export async function shrink(file: File): Promise<string> {
   const img = await load(file);
   for (const [side, q] of [[1000, 0.62], [800, 0.55], [640, 0.5], [480, 0.45]] as const) {

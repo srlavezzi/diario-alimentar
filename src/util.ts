@@ -60,8 +60,11 @@ export const ctx = {
   goals: { a: 2000, b: 2000 } as Goals,
   day: today(),
   show: "both" as "a" | "b" | "both",
+  avatars: {} as Partial<Record<Person, string>>, // fotos de perfil
   me: "a" as Person, // pessoa ligada ao email de quem entrou
 };
+// Foto de perfil, ou a inicial do nome enquanto não há foto.
+export const avatar = (p: Person) => `<span class="av">${ctx.avatars[p] ? `<img src="${esc(ctx.avatars[p]!)}" alt="">` : esc((ctx.names[p].trim()[0] ?? "?").toUpperCase())}</span>`;
 // Eu primeiro (à esquerda), depois o outro.
 export const order = (): Person[] => [ctx.me, other(ctx.me)];
 export const onCtx = (f: Listener) => listeners.add(f);

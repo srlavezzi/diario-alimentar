@@ -1,7 +1,9 @@
-// Separador Peso: uma pessoa de cada vez. Números grandes que escolhem o gráfico, lista de consultas.
+// Separador Perfil: uma pessoa de cada vez, escolhida pela foto. Números grandes que escolhem o gráfico, lista de consultas.
 import { BODY_FIELDS, type Body, type BodyField, type Person } from "./store";
-import { $, P, order, changed, ctx, esc, fmtDay, localOk, onCtx, today } from "./util";
+import { $, P, avatar, order, changed, ctx, esc, fmtDay, liters, localOk, onCtx, today } from "./util";
 import { nextDate } from "./report";
+import { editProfile } from "./profile";
+import { openGoal } from "./water";
 
 type Meta = { l: string; s: string; u: string; lo: number; hi: number; ph: string };
 export const FIELD: Record<BodyField, Meta> = {
@@ -18,7 +20,7 @@ export const FIELD: Record<BodyField, Meta> = {
 const MAIN: BodyField[] = ["kg", "fat", "waist"];
 const MORE: BodyField[] = ["muscle", "bmi", "visceral", "chest", "belly", "hip"];
 
-let list: Body[] = [], metric: BodyField = "kg", who: Person = "a", chose = false, openRow = "", moreOpen = false;
+let list: Body[] = [], metric: BodyField = "kg", who: Person = "a", chose = false, openRow = "", moreOpen = false, allRows = false;
 export const bodyList = () => list;
 
 export const fmt = (f: BodyField, v: number) =>
@@ -39,9 +41,21 @@ export function initBody() {
 
   $("bwho").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-p]"); if (!b) return;
-    who = b.dataset.p as Person; chose = true; openRow = "";
+    const p = b.dataset.p as Person;
+    if (p === who) { editProfile(p); return; } // tocar na foto de quem já está escolhido: mudar a foto
+    who = p; chose = true; openRow = ""; allRows = false;
     draw();
+    const v = $("pbody"); v.classList.remove("swap"); void v.offsetWidth; v.classList.add("swap");
   });
+  // os dois botões criam-se uma vez, para o tamanho das fotos mudar com suavidade
+  $("bwho").innerHTML = P.map(p => `<button type="button" data-p="${p}"><span class="pfpic"></span><span class="pfn"></span></button>`).join("");
+  $("pgoal").addEventListener("click", () => openGoal(who));
+  $("ball").addEventListener("click", () => { allRows = !allRows; draw(); });
+  // passar o dedo no gráfico mostra o valor e a data de cada medição
+  const ch = $("bchart");
+  const scrub = (e: PointerEvent) => { if (e.pointerType !== "mouse" || e.type === "pointermove") probe(e.clientX - ch.getBoundingClientRect().left); };
+  ch.addEventListener("pointerdown", scrub); ch.addEventListener("pointermove", scrub);
+  for (const ev of ["pointerleave", "pointercancel"]) ch.addEventListener(ev, () => probe(null));
   $("bstats").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-f]"); if (!b) return;
     if (b.dataset.f === "more") { moreOpen = !moreOpen; draw(); return; }
@@ -110,8 +124,15 @@ const mine = () => list.filter(b => b.p === who);
 
 function draw() {
   if (!chose) who = ctx.me; // abre sempre em mim; troca só se eu escolher
-  $("bwho").innerHTML = order().map(p => `<button data-p="${p}" aria-pressed="${p === who}"></button>`).join("");
-  $("bwho").querySelectorAll("button").forEach((b, i) => (b.textContent = ctx.names[order()[i]]));
+  $("bwho").querySelectorAll<HTMLButtonElement>("button").forEach(b => {
+    const p = b.dataset.p as Person, pic = b.querySelector(".pfpic")!, h = avatar(p), on = p === who;
+    b.style.order = String(order().indexOf(p));
+    if (pic.getAttribute("data-k") !== h) { pic.innerHTML = h; pic.setAttribute("data-k", h); }
+    b.querySelector(".pfn")!.textContent = ctx.names[p];
+    b.setAttribute("aria-pressed", String(on));
+    b.setAttribute("aria-label", on ? `${ctx.names[p]}. Mudar foto` : `Ver o perfil de ${ctx.names[p]}`);
+  });
+  $("pgoalv").textContent = liters(ctx.goals[who]);
 
   const rec = mine();
   const tile = (f: BodyField, extraCls = "") => {
@@ -129,7 +150,8 @@ function draw() {
 
   drawChart();
 
-  const rows = [...rec].reverse();
+  const all = [...rec].reverse(), rows = allRows ? all : all.slice(0, 5);
+  $("ball").hidden = all.length <= 5; $("ball").textContent = allRows ? "Mostrar menos" : `Ver todas (${all.length})`;
   const kgRows = rec.filter(b => b.kg !== undefined);
   $("blist").innerHTML = rows.length ? rows.map(b => {
     const open = b.date === openRow;
@@ -145,23 +167,36 @@ function draw() {
   }).join("") : `<li class="empty">Ainda sem medições. Toca em "Nova medição".</li>`;
 }
 
+let spots: { x: number; y: number; v: string; d: string }[] = [], rest = "";
+function probe(x: number | null) {
+  const c = $("bchart").querySelector<SVGGElement>(".cur"), t = $("bchart").querySelector(".cht"); if (!c || !t || !spots.length) return;
+  $("bchart").classList.toggle("probing", x !== null);
+  if (x === null) { t.textContent = rest; return; }
+  const s = spots.reduce((a, b) => (Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a));
+  c.querySelector("line")!.setAttribute("x1", String(s.x)); c.querySelector("line")!.setAttribute("x2", String(s.x));
+  c.querySelector("circle")!.setAttribute("cx", String(s.x)); c.querySelector("circle")!.setAttribute("cy", String(s.y));
+  t.innerHTML = `<b>${esc(s.v)}</b> ${esc(s.d)}`;
+}
+
 function drawChart() {
   const box = $("bchart"), f = metric, pts = mine().filter(b => b[f] !== undefined);
   const w = Math.max(260, box.clientWidth - 2), h = 210;
+  spots = []; box.classList.remove("probing");
   if (pts.length < 2) { box.innerHTML = `<p class="note pad">${pts.length ? "Com mais uma medição aparece aqui o gráfico." : "Ainda não há dados para esta medida."}</p>`; return; }
   const ys = pts.map(b => b[f]!), mn = Math.min(...ys), mx = Math.max(...ys), span = Math.max(0.5, mx - mn);
   const lo = mn - span * 0.2, hi = mx + span * 0.2, L = 44, R = 16, T = 30, B = 28;
   const t0 = +new Date(pts[0].date), t1 = +new Date(pts.at(-1)!.date);
   const X = (b: Body) => L + ((+new Date(b.date) - t0) / Math.max(1, t1 - t0)) * (w - L - R);
   const Y = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (h - T - B);
+  spots = pts.map(b => ({ x: X(b), y: Y(b[f]!), v: fmt(f, b[f]!), d: fmtDay(b.date, { day: "numeric", month: "long", year: "numeric" }) })); rest = FIELD[f].l;
   const path = pts.map((b, i) => `${i ? "L" : "M"}${X(b).toFixed(1)} ${Y(b[f]!).toFixed(1)}`).join(" ");
   const last = pts.at(-1)!, lx = X(last), ly = Y(last[f]!);
   const grid = [mx, mn].map(v => `<line x1="${L}" x2="${w - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="gl"/><text x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${esc(num(f, v))}</text>`).join("");
-  box.innerHTML = `<div class="chd"><span class="lbl">${esc(FIELD[f].l)} · ${esc(ctx.names[who])}</span><span class="lbl">${pts.length} medições</span></div>` +
+  box.innerHTML = `<div class="chd"><span class="lbl cht">${esc(rest)}</span><span class="lbl">${pts.length} medições</span></div>` +
     `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Evolução de ${esc(FIELD[f].l.toLowerCase())} de ${esc(ctx.names[who])}">${grid}` +
     `<path d="${path}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>` +
     pts.slice(0, -1).map(b => `<circle cx="${X(b).toFixed(1)}" cy="${Y(b[f]!).toFixed(1)}" r="3" fill="currentColor" stroke="none"/>`).join("") +
     `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="6" fill="var(--card)" stroke="currentColor" stroke-width="3"/>` +
     `<text x="${Math.min(lx, w - R).toFixed(1)}" y="${(pts.at(-2)![f]! > last[f]! ? ly + 22 : ly - 14).toFixed(1)}" text-anchor="end" class="lv">${esc(fmt(f, last[f]!))}</text>` +
-    `<text x="${L}" y="${h - 6}">${esc(short(pts[0].date))}</text><text x="${w - R}" y="${h - 6}" text-anchor="end">${esc(short(last.date))}</text></svg>`;
+    `<text x="${L}" y="${h - 6}">${esc(short(pts[0].date))}</text><text x="${w - R}" y="${h - 6}" text-anchor="end">${esc(short(last.date))}</text><g class="cur"><line y1="${T}" y2="${h - B}"/><circle r="6"/></g></svg>`;
 }

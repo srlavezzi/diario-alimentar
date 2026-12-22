@@ -3,8 +3,8 @@ import type { Entry, Person, Photo } from "./store";
 import type { Hora24 } from "./time24";
 import "./time24";
 import { shrink } from "./photo";
-import { $, M, P, other, ctx, changed, hiddenMeals, setHiddenMeals, hm, localOk, msg, parse, iso, today, onCtx } from "./util";
-import { suggestions, applySuggestion, noteSaved, lastBefore } from "./suggest";
+import { $, M, P, avatar, other, ctx, changed, hiddenMeals, setHiddenMeals, hm, localOk, msg, parse, iso, today, onCtx } from "./util";
+import { suggestions, applySuggestion, noteDay, noteSaved, lastBefore } from "./suggest";
 import { initWater, watchWaterDay } from "./water";
 
 const ta = (p: Person, m: string) => $<HTMLTextAreaElement>(`t-${p}-${m}`);
@@ -76,6 +76,13 @@ export function initDay() {
   $("v-dia").addEventListener("input", edited);
   $("v-dia").addEventListener("change", edited);
   $("v-dia").addEventListener("click", onCopy);
+  $("grid").addEventListener("focusin", e => { if (e.target instanceof HTMLTextAreaElement) setOpen(e.target.closest<HTMLElement>(".meal")); });
+  document.addEventListener("click", e => {
+    const t = e.target as HTMLElement; if (t.closest("dialog") || !t.isConnected) return;
+    const card = t.closest<HTMLElement>(".meal");
+    if (!card) { if (!document.querySelector(".meal.open")?.contains(document.activeElement)) setOpen(null); }
+    else if (!t.closest("button")) setOpen(card);
+  });
   // "Não comi" e "Foto" não mexem no foco: senão o cartão muda de altura a meio do toque e o toque perde-se
   $("grid").addEventListener("mousedown", e => { if ((e.target as HTMLElement).closest(".mbtns button")) e.preventDefault(); });
   $("grid").addEventListener("click", onSkip);
@@ -107,6 +114,16 @@ export function initDay() {
 
 const addDay = (n: number) => { const d = parse(ctx.day); d.setDate(d.getDate() + n); return iso(d); };
 
+// Um cartão aberto de cada vez: aberto mostra copiar e foto; fechado, só a hora e o texto.
+// Ao abrir um, o anterior fecha; a página acerta-se para o cartão tocado não fugir do dedo.
+function setOpen(card: HTMLElement | null) {
+  const was = document.querySelector<HTMLElement>(".meal.open"); if (was === card) return;
+  const y = card?.getBoundingClientRect().top;
+  was?.classList.remove("open"); card?.classList.add("open");
+  for (const c of [was, card]) { const t = c?.querySelector("textarea"); if (t) grow(t); }
+  if (card && y !== undefined) scrollBy(0, card.getBoundingClientRect().top - y);
+}
+
 export function setShow(s: typeof ctx.show) {
   ctx.show = s;
   document.body.dataset.show = s;
@@ -125,7 +142,7 @@ function copyLabel(p: Person, m: string) {
 }
 function showNames() {
   for (const p of P) {
-    $(`s-${p}`).textContent = ctx.names[p];
+    $(`s-${p}`).innerHTML = (ctx.avatars[p] ? avatar(p) : "") + "<span></span>"; $(`s-${p}`).lastElementChild!.textContent = ctx.names[p];
     for (const [m, l] of M) {
       $(`pn-${p}-${m}`).textContent = ctx.names[p];
       hr(p, m).setAttribute("aria-label", `Hora do ${l.toLowerCase()} de ${ctx.names[p]}`);
@@ -151,11 +168,13 @@ function syncCopy(p: Person, m: string) {
   cp(p, m).disabled = !ready || !filled(p, m);
   const k = p + "_" + m, card = ta(p, m).closest(".meal")!;
   card.classList.toggle("skip", !!skip[k]);
+  card.classList.toggle("full", ready && !skip[k] && filled(p, m)); // escrita: fechada mostra só hora e texto
   card.classList.toggle("empty", ready && !filled(p, m) && !photos[k]); // vazio: só a caixa de texto
   $(`k-${p}-${m}`).hidden = !ready || filled(p, m) || !!photos[k]; // "Não comi" só com a refeição vazia
   $(`pb-${p}-${m}`).hidden = !ready || !!skip[k] || !!photos[k];
   const box = $(`f-${p}-${m}`); box.hidden = !photos[k] || !!skip[k];
   const img = box.querySelector("img")!; if (photos[k] && img.getAttribute("src") !== photos[k]) img.src = photos[k];
+  grow(ta(p, m)); // a largura do texto muda com o cartão aberto ou fechado
 }
 
 function fill(p: Person, m: string, e: Entry | null) {
@@ -179,7 +198,7 @@ export function subscribe() {
   setTimeout(() => { if (myDay === ctx.day && !ready && !navigator.onLine) { ready = true; enable(true); for (const p of P) for (const [m] of M) syncCopy(p, m); msg(OFF); } }, 1500);
   unsub = ctx.store.watchDay(myDay, (list, fromCache) => {
     if (myDay !== ctx.day) return;
-    if (!fromCache) { clearTimeout(tm); msg(); }
+    if (!fromCache) { clearTimeout(tm); msg(); noteDay(myDay, list); }
     const by = new Map(list.map(e => [e.p + "_" + e.m, e]));
     if (!ready) { ready = true; enable(true); }
     for (const p of P) for (const [m] of M) fill(p, m, by.get(p + "_" + m) ?? null);
@@ -339,4 +358,4 @@ function swipeTo(n: number) {
   g.classList.remove("swl", "swr"); void g.offsetWidth; g.classList.add(n > 0 ? "swl" : "swr");
   goTo(addDayFrom(ctx.day, n));
 }
-export function goTo(d: string) { flush(); for (const k in dirty) delete dirty[k]; ctx.day = d; label(); subscribe(); }
+export function goTo(d: string) { flush(); setOpen(null); for (const k in dirty) delete dirty[k]; ctx.day = d; label(); subscribe(); }

@@ -57,7 +57,7 @@ export function initWater() {
 
 const goalOf = (p: Person) => cur[p]?.goal ?? ctx.goals[p];
 
-function openGoal(p: Person) {
+export function openGoal(p: Person) {
   goalFor = p;
   $("gtitle").textContent = "Meta de água de " + ctx.names[p];
   $<HTMLInputElement>("gl").value = String(ctx.goals[p] / 1000).replace(".", ",");

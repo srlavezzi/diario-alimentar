@@ -2,24 +2,28 @@ import "./style.css";
 import type { Store } from "./store";
 import { firebaseStore } from "./firebase-store";
 import { demoStore } from "./demo-store";
-import { $, changed, ctx, msg, sendFile, today } from "./util";
+import { $, changed, ctx, msg, onCtx, sendFile, today } from "./util";
 import { initDay, label, subscribe, goTo, flush, yesterday } from "./day";
 import { initMonth, loadMonth } from "./month";
 import { initBody, watchBodyData } from "./body";
 import { initShop, watchShopData } from "./shop";
 import { initReport, watchNextData, drawNext } from "./report";
 import { loadSuggest } from "./suggest";
+import { initSearch } from "./search";
+import { drawTab, initProfile, watchAvatars } from "./profile";
 
 const store: Store = new URLSearchParams(location.search).has("demo") ? demoStore() : firebaseStore();
 ctx.store = store;
 
-const VIEWS: Record<string, string> = { dia: "Hoje", mes: "Mês", peso: "Peso", compras: "Compras", consulta: "Consulta" };
+const VIEWS: Record<string, string> = { dia: "Hoje", mes: "Mês", compras: "Compras", consulta: "Consulta", perfil: "Perfil" };
 
 initDay();
 initMonth(d => { location.hash = "#dia"; goTo(d); });
 initBody();
 initShop();
 initReport();
+initProfile(); onCtx(drawTab);
+initSearch(d => { location.hash = "#dia"; goTo(d); });
 
 function route() {
   const v = location.hash.slice(1) in VIEWS ? location.hash.slice(1) : "dia";
@@ -38,7 +42,7 @@ if (!location.hash) { let v: string | null = null; try { v = localStorage.getIte
 
 const dlg = $<HTMLDialogElement>("dlg");
 $("more").addEventListener("click", () => $<HTMLDialogElement>("odlg").showModal());
-$("names").addEventListener("click", () => { $<HTMLDialogElement>("odlg").close(); $<HTMLInputElement>("na").value = ctx.names.a; $<HTMLInputElement>("nb").value = ctx.names.b; dlg.showModal(); });
+$("names").addEventListener("click", () => { $<HTMLDialogElement>("pfdlg").close(); $<HTMLInputElement>("na").value = ctx.names.a; $<HTMLInputElement>("nb").value = ctx.names.b; dlg.showModal(); });
 $("ncancel").addEventListener("click", () => dlg.close());
 $("nf").addEventListener("submit", e => {
   e.preventDefault();
@@ -59,7 +63,7 @@ $("backup").addEventListener("click", async () => {
   try {
     const d = await store.exportAll(), n = (k: string) => Object.keys(d[k] ?? {}).length;
     copyFile = new Blob([JSON.stringify({ app: "diario-alimentar", savedAt: new Date().toISOString(), ...d })], { type: "application/json" });
-    t.textContent = `Pronta: ${n("log")} refeições, ${n("water")} registos de água, ${n("body")} medições e ${n("photo")} fotos (${(copyFile.size / 1e6).toLocaleString("pt-PT", { maximumFractionDigits: 1 })} MB).`;
+    t.textContent = `Pronta: ${n("log")} refeições, ${n("water")} registos de água, ${n("body")} medições e ${Object.keys(d.photo ?? {}).filter(k => !k.startsWith("avatar")).length} fotos (${(copyFile.size / 1e6).toLocaleString("pt-PT", { maximumFractionDigits: 1 })} MB).`;
     b.disabled = false;
   } catch (e) { console.error(e); t.textContent = "Não foi possível fazer a cópia. Confirma que tens internet."; }
 });
@@ -69,7 +73,7 @@ $("cclose").addEventListener("click", () => $<HTMLDialogElement>("cdlg").close()
 let started = false, stops: (() => void)[] = [];
 store.onUser(email => {
   $("login").hidden = !!email;
-  for (const id of ["tabs", "daybar", "more"]) $(id).hidden = !email;
+  for (const id of ["tabs", "daybar", "more", "find"]) $(id).hidden = !email;
   document.body.classList.toggle("in", !!email);
   if (email && !started) {
     started = true;
@@ -85,7 +89,7 @@ store.onUser(email => {
     watchNextData();
     store.watchGoals(g => { ctx.goals = g; changed(); });
     subscribe();
-    stops = [watchBodyData(), watchShopData()];
+    stops = [watchBodyData(), watchShopData(), watchAvatars()];
     loadSuggest().then(yesterday);
   }
   if (!email && started) { stops.forEach(f => f()); started = false; }

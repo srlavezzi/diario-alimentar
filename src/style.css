@@ -48,7 +48,7 @@ button:disabled{opacity:.35;cursor:default}
 #msg.on{display:block}
 main{padding:14px calc(14px + env(safe-area-inset-right)) calc(var(--tab) + 28px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
 .view{display:none}
-body.in[data-view=dia] #v-dia,body.in[data-view=mes] #v-mes,body.in[data-view=peso] #v-peso,body.in[data-view=compras] #v-compras,body.in[data-view=consulta] #v-consulta{display:block}
+body.in[data-view=dia] #v-dia,body.in[data-view=mes] #v-mes,body.in[data-view=perfil] #v-perfil,body.in[data-view=compras] #v-compras,body.in[data-view=consulta] #v-consulta{display:block}
 
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
 .note{color:var(--mut);font-size:14px;margin:8px 2px}
@@ -131,7 +131,6 @@ textarea:disabled{opacity:.55}
 .tile .sub{color:var(--mut);font-size:13px}
 
 /* peso */
-#bwho{margin-bottom:12px}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 @media(min-width:700px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .stat{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;padding:12px 14px;min-height:96px;background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
@@ -325,15 +324,15 @@ html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .wmore button{flex:1;min-height:44px;border-radius:12px;background:var(--inv);color:var(--invink);font-weight:600;border:0;padding:0 6px}
 @keyframes wpop{from{opacity:0;transform:translateY(-4px)}}
 /* topo: um só botão de opções */
-#more{width:44px;padding:0;display:grid;place-items:center}
+#more,#find{width:44px;padding:0;display:grid;place-items:center}
 #more svg{width:20px;height:20px;fill:currentColor;stroke:none}
 dialog.sheet{margin:auto auto 0;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom))}
 dialog.sheet form{display:grid;gap:8px}
 .srow{min-height:52px;border-radius:14px;background:var(--soft);font-size:17px;font-weight:500;border:0;color:var(--ink)}
 .srow.mut{background:none;color:var(--mut)}
 /* cartão vazio: só a caixa de texto; hora e copiar aparecem ao escrever */
-.meal.empty:not(:focus-within) .ctl{display:none}
-.meal.empty:not(:focus-within) textarea{margin-top:2px;border-top-color:transparent}
+.meal.empty:not(.open) .ctl{display:none}
+.meal.empty:not(.open) textarea{margin-top:2px;border-top-color:transparent}
 /* estado discreto: um visto, a hora ao tocar */
 .meal .hd small.ok,.meal .hd small.done{font-size:0;padding:4px 0 4px 10px;cursor:pointer;color:var(--mut)}
 .meal .hd small.ok::before,.meal .hd small.done::before{content:"✓";font-size:14px;font-weight:600}
@@ -354,10 +353,10 @@ dialog.h24{padding-top:16px}
 .whin{padding:80px 0}
 .wi{height:40px;line-height:40px;text-align:center;font-size:23px;font-variant-numeric:tabular-nums;scroll-snap-align:center;color:var(--ink);cursor:pointer;user-select:none;-webkit-user-select:none}
 .whc{position:relative;font-size:23px;font-weight:500}
-.h24b{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.h24b{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:8px}
 .h24b .primary{min-height:52px;border-radius:14px;font-size:17px}
 /* cartão vazio mais baixo; em "Ambos" num ecrã estreito a foto fica só com o ícone, ao lado de "Não comi" */
-.meal.empty:not(:focus-within) textarea{height:42px;min-height:42px}
+.meal.empty:not(.open) textarea{height:42px;min-height:42px}
 @media(max-width:480px){body[data-show=both] .meal.empty .mbtns{flex-wrap:nowrap;gap:6px}body[data-show=both] .meal.empty .skipb{flex:1;white-space:nowrap}body[data-show=both] .meal.empty .phb{flex:none;width:44px;padding:0;justify-content:center}body[data-show=both] .meal.empty .phb span{display:none}}
 /* medição em casa ou na consulta */
 #bplace{margin-bottom:12px}
@@ -374,3 +373,90 @@ dialog.h24{padding-top:16px}
 /* janela aberta: a página de trás fica parada */
 html:has(dialog[open]){overflow:hidden}
 dialog{overscroll-behavior:contain}
+.h24b [hidden]{display:none}
+.h24b:has(#h24now[hidden]){grid-template-columns:1fr 2fr}
+#find svg{width:20px;height:20px}
+
+/* foto de perfil */
+.av{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;overflow:hidden;background:var(--soft);color:var(--mut);font-weight:600}
+.av img{display:block;width:100%;height:100%;object-fit:cover}
+.seg button:has(.av){display:flex;align-items:center;justify-content:center;gap:6px}
+.seg .av{width:22px;height:22px;flex:none}
+.seg button>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tabic[hidden],#tabav[hidden]{display:none}
+#tabav{width:26px;height:26px;border-radius:50%;margin:-1px 0;opacity:.75}
+.tabs a[aria-current] #tabav{opacity:1;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+
+/* perfil: as duas fotos lado a lado; a escolhida cresce e a outra recua */
+.pfs{display:flex;justify-content:center;gap:4px;margin:6px 0 20px}
+.pfs button{width:132px;min-height:0;padding:4px 0 0;display:flex;flex-direction:column;align-items:center;gap:10px;border-radius:20px}
+.pfpic{width:104px;height:104px;border-radius:50%;transform:scale(.62);transform-origin:50% 100%;opacity:.5;transition:transform .32s cubic-bezier(.2,.9,.3,1),opacity .2s,box-shadow .2s}
+.pfpic .av{font:600 40px/1 var(--disp);border:1px solid var(--line);background:var(--card)}
+.pfs [aria-pressed=true] .pfpic{transform:none;opacity:1;box-shadow:0 0 0 3px var(--bg),0 0 0 5.5px var(--ink)}
+.pfs [aria-pressed=true] .av{color:var(--ink)}
+.pfn{font:500 16px/1.2 var(--font);color:var(--mut);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfs [aria-pressed=true] .pfn{font:700 20px/1.2 var(--disp);color:var(--ink);letter-spacing:-.01em}
+.pfs [aria-pressed=false] .pfn{line-height:24px}
+#pbody.swap{animation:pswap .22s ease-out}
+@keyframes pswap{from{opacity:.2}}
+.pgoal{display:flex;align-items:center;gap:8px;width:100%;min-height:54px;padding:0 14px;margin-top:16px;text-align:start}
+.pgoal span{flex:1}
+.pgoal b{font-weight:600;font-variant-numeric:tabular-nums}
+.ball{display:block;margin:8px auto 0;min-height:44px}
+.ball[hidden]{display:none}
+
+/* gráfico: passar o dedo */
+.chart{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.chart *{touch-action:pan-y}
+.cht b{color:var(--ink);font-weight:700}
+.cur{visibility:hidden}
+.probing .cur{visibility:visible}
+.probing .lv{visibility:hidden}
+.cur line{stroke:var(--mut);stroke-width:1}
+.cur circle{fill:var(--ink);stroke:var(--card);stroke-width:2.5}
+
+/* refeição escrita e fechada: só a hora e o texto; tocar abre copiar, foto e estado */
+.meal.full:not(.open){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;padding:8px 12px;cursor:pointer}
+.meal.full:not(.open)>*{grid-column:1/-1}
+.meal.full:not(.open)>.hd{grid-column:1}
+.meal.full:not(.open)>.ctl{grid-column:2;margin:0}
+.meal.full:not(.open) :is(.cp,.mbtns,.phx,.sug),.meal.full:not(.open) .hd small:is(.ok,.done),.meal.full:not(.open) .ctl:has(hora-24:not(.has)){display:none}
+.meal.full:not(.open) hora-24{background:none;border:0;min-height:0;padding:0}
+.meal.full:not(.open) .h24v{min-height:32px;padding:0 0 0 8px;font-size:14px;color:var(--mut);gap:1px}
+.meal.full:not(.open) textarea{pointer-events:none;margin:0;padding:3px 0;border:0;min-height:0;height:30px}
+body:not([data-show=both]) .meal.full:not(.open){grid-template-columns:auto minmax(0,1fr);align-items:start;column-gap:12px}
+body:not([data-show=both]) .meal.full:not(.open)>.hd:has(small:is(.ok,.done,:empty)){display:none}
+body:not([data-show=both]) .meal.full:not(.open)>.ctl{grid-column:1}
+body:not([data-show=both]) .meal.full:not(.open) .h24v{padding:0;font-size:15px}
+body:not([data-show=both]) .meal.full:not(.open)>.ctl:has(.has)+textarea{grid-column:2}
+
+/* mês: resumo do dia escolhido */
+.cal button.sel{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.cal button.now.sel{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--ink)}
+.msum{margin-top:10px;padding:12px 14px 14px;scroll-margin-bottom:calc(var(--tab) + 24px + env(safe-area-inset-bottom))}
+.msum[hidden]{display:none}
+.mshd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mshd b{font:600 17px/1.25 var(--font)}
+.msg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 16px;margin-top:10px;font-size:15px}
+.msg2 .who{font-weight:600}
+.msg2 h4{grid-column:1/-1;margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line2);font:500 13px/1.3 var(--font);color:var(--mut)}
+.msg2 p{margin:0;line-height:1.4;overflow-wrap:anywhere;white-space:pre-line}
+.msg2 p b{font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}
+.msg2 .none{color:var(--mut)}
+
+/* procurar */
+.qbar input{flex:1;font:16px var(--font);color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;-webkit-appearance:none;appearance:none}
+.qres{flex:1;overflow-y:auto;overscroll-behavior:contain;width:100%;max-width:700px;margin:0 auto;padding:14px 14px calc(24px + env(safe-area-inset-bottom))}
+.qsum{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 2px 10px;color:var(--mut);font-size:15px}
+.qsum b{color:var(--ink);font-weight:600}
+.qlist button{display:grid;grid-template-columns:8.200em minmax(0,1fr);gap:12px;width:100%;padding:12px 0;text-align:start;border-radius:0;line-height:1.4;font-size:15px}
+.qd small{display:block;color:var(--mut);font-size:13px}
+.qt{overflow-wrap:anywhere}
+.qt mark{background:var(--inv);color:var(--invink);border-radius:4px;padding:0 3px}
+.qend{text-align:center;margin-top:16px}
+@media(prefers-reduced-motion:reduce){#pbody.swap,#v-dia #grid,#v-dia #water,.wmore{animation:none!important}}
+/* "Não comeu" fechado também é baixo, e um cartão mais alto ao lado não espalha o conteúdo */
+.meal.full:not(.open){align-content:start}
+.meal.skip:not(.open) .ctl,.meal.skip:not(.open) .hd small:is(.ok,.done){display:none}
+.meal.skip:not(.open){padding:8px 12px}
+.meal.skip .skipped{margin-top:6px}
