@@ -4,6 +4,7 @@ import { $, M, ctx, fullDay, liters, today } from "./util";
 import { recent } from "./suggest";
 import { waterToday } from "./water";
 import { chord } from "./sound";
+import { check, due } from "./duo";
 
 export const ring = (p: Person) => `<svg class="ring" data-p="${p}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle class="rf" cx="50" cy="50" r="46" pathLength="100"/></svg>`;
 const meals = (p: Person) => M.filter(([m]) => recent.has(`${today()}_${p}_${m}`)).length;
@@ -19,12 +20,17 @@ export function drawRings() {
     const f = r.querySelector<SVGElement>(".rf")!; f.style.strokeDasharray = `${v} 100`; f.style.opacity = v > 0 ? "1" : "0";
     r.classList.toggle("whole", v >= 99.9);
   });
+  check();
 }
 
 // Festa: só quando sou eu a fechar o meu dia, neste telemóvel, e uma vez por dia.
 export function after(p: Person, before: number) {
   drawRings();
   if (p !== ctx.me || before >= 0.999 || progress(p) < 0.999) return;
+  // no fim deste toque: "Comemos juntos" fecha os dois de uma vez, e então só toca o coração dos dois
+  queueMicrotask(() => { if (!due()) party(p); });
+}
+function party(p: Person) {
   try { if (localStorage.getItem("party") === today()) return; localStorage.setItem("party", today()); } catch {}
   const box = $("party");
   box.dataset.p = p;

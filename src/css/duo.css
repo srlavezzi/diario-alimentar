@@ -1,0 +1,86 @@
+/* coração dos dois: --h1 é a cor de quem está à esquerda, --h2 a de quem está à direita */
+.duoc{--h1:var(--ca);--h2:var(--cb)}
+body[data-me=b] .duoc{--h1:var(--cb);--h2:var(--ca)}
+.duoc .hl{--c:var(--h1)}.duoc .hr{--c:var(--h2)}
+/* com a mesma cor nos dois, a metade direita fica um pouco mais clara, como papel dobrado */
+.same .dfi .hr,#duoh.same .hr{--c:color-mix(in srgb,var(--h2) 80%,var(--bg))}
+
+/* o pequeno, no Perfil, no espaço entre as duas fotos (encosta-se à mais pequena) */
+.pfs{position:relative}
+#duoh{position:absolute;left:50%;top:62px;width:27px;height:27px;margin-left:-13.5px;pointer-events:none;translate:11px;transition:translate .32s cubic-bezier(.2,.9,.3,1);animation:duop .5s .3s cubic-bezier(.3,1.6,.5,1) backwards}
+#duoh[hidden]{display:none}
+#duoh.wait{animation:none;opacity:0}
+#duoh.land{animation:duot .4s ease-out}
+#duoh svg{display:block;width:100%;height:100%;overflow:visible;stroke:none}
+#duoh path{fill:var(--c)}
+body:not([data-me=b]) .pfs:has([data-p=b][aria-pressed=true]) #duoh,body[data-me=b] .pfs:has([data-p=a][aria-pressed=true]) #duoh{translate:-11px}
+@keyframes duop{from{transform:scale(0) rotate(-18deg)}}
+#tabav.duot{animation:duot .4s ease-out}
+@keyframes duot{40%{transform:scale(1.3)}}
+
+/* o grande. Tempos: 0 entram, .7 juntam-se, 1.1 abrem-se em coração, 1.6 enche, 1.72 bate */
+#duo{--u:min(1.35px,.34vw,.2vh);position:fixed;inset:0;z-index:45;overflow:hidden;pointer-events:none;background:var(--bg);animation:duin .3s ease-out backwards}
+#duo.on{pointer-events:auto;cursor:pointer;touch-action:none}
+.dst{position:absolute;left:0;right:0;top:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*16)}
+.dfly,.dbox{position:relative;width:calc(var(--u)*200);height:calc(var(--u)*200)}
+.dbox{transform-origin:50% 48%;animation:durise .5s 1.08s cubic-bezier(.5,0,.2,1) backwards,dubeat .78s 1.62s backwards}
+#duo svg{overflow:visible;stroke:none}
+.dsv,.drp{position:absolute;inset:0;width:100%;height:100%}
+
+/* luz de cada cor, que vem do seu lado e se junta atrás do coração */
+.dgl{position:absolute;left:50%;top:50%;width:40vmax;height:40vmax;margin:-20vmax;transform:translateX(calc(var(--s)*13vw)) scale(3.75);background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 15%,transparent),transparent 62%);animation:dugl 1.7s cubic-bezier(.3,0,.2,1) both}
+.same .dgl{background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 8%,transparent),transparent 62%)}
+.dgl.hl{--s:-1}.dgl.hr{--s:1}
+
+.dm,.dav{animation:.95s linear backwards}
+.dml{--s:-1;animation-name:dumv}.dmr{--s:1;animation-name:dumv}
+.dr{fill:none;stroke:var(--c);stroke-width:10;stroke-linecap:round;stroke-dasharray:257.1 999;animation:durg .95s cubic-bezier(.3,0,.2,1) backwards,duun .52s 1.08s cubic-bezier(.6,0,.2,1) backwards}
+.dh{animation-name:dumv,duha;animation-duration:.95s,1.2s;animation-fill-mode:backwards;opacity:0}
+.dh path{--m:2px;fill:none;stroke:var(--bg);stroke-width:19;stroke-linecap:butt}
+.dfi{transform-origin:0 66px;animation:dufi .34s 1.5s cubic-bezier(.3,1.2,.5,1) backwards}
+.dfi path{fill:var(--c)}
+.dav{position:absolute;top:calc(var(--u)*27.4);left:calc(var(--u)*24.6);width:calc(var(--u)*80);height:calc(var(--u)*80);--m:var(--u)}
+.dav.dmr{left:calc(var(--u)*95.4)}
+.dav .av{font:600 calc(var(--u)*32)/1 var(--disp);color:var(--ink);animation:duav .22s .5s cubic-bezier(.5,0,.8,.4) forwards}
+
+.drp{transform-origin:50% 48%;opacity:0;animation:durp 1s 1.8s cubic-bezier(.1,.7,.3,1)}
+.drp.two{animation-delay:1.95s}
+.drp path{fill:none;stroke:var(--c);stroke-width:4}
+
+#duo i{position:absolute;left:50%;top:48%;width:var(--w);height:var(--w);margin:calc(var(--w)/-2);opacity:0;animation:dubit 1.25s calc(1.78s + var(--e)) linear}
+#duo i svg{display:block;width:100%;height:100%;fill:var(--c)}
+#duo i:empty{border-radius:50%;background:var(--c)}
+
+#duo b{font:700 27px/1.2 var(--disp);letter-spacing:-.02em;text-align:center}
+#duo b span{display:inline-block;animation:dutx .5s 1.85s cubic-bezier(.2,.9,.3,1) backwards}
+#duo b span+span{animation-delay:1.97s}
+
+/* saída: o coração voa para o Perfil; com um toque, só se apaga */
+#duo.bye{pointer-events:none;background:transparent;animation:duba .5s}
+#duo.bye .dgl{opacity:0;transition:opacity .3s}
+#duo.bye .dfly{animation:dufx .52s cubic-bezier(.5,0,.75,.4) forwards}
+#duo.bye .dsv{animation:dufy .52s cubic-bezier(.5,-.35,.7,.6) forwards}
+#duo.bye b{animation:duout .2s forwards}
+#duo.fast{background:var(--bg);animation:duout .25s forwards}
+#duo.fast :is(.dfly,.dsv,b){animation:none}
+
+@keyframes duin{from{opacity:0}}
+@keyframes duout{to{opacity:0}}
+@keyframes duba{0%,30%{background:var(--bg)}to{background:transparent}}
+@keyframes dufx{to{translate:var(--fx)}}
+@keyframes dufy{70%{opacity:1}to{translate:0 var(--fy);scale:.1;opacity:.9}}
+@keyframes dugl{from{transform:translateX(calc(var(--s)*75vw)) scale(3.75);opacity:0}45%{opacity:.8}}
+@keyframes dumv{0%{transform:translateX(calc(var(--s)*var(--m,1px)*230));animation-timing-function:cubic-bezier(.15,.75,.35,1)}
+  52%{transform:translateX(calc(var(--s)*var(--m,1px)*24));animation-timing-function:ease-in-out}68%{transform:translateX(calc(var(--s)*var(--m,1px)*30));animation-timing-function:cubic-bezier(.5,0,.6,1)}
+  88%{transform:translateX(calc(var(--s)*var(--m,1px)*-7));animation-timing-function:ease-out}100%{transform:none}}
+@keyframes durg{0%{stroke-dasharray:190 999;stroke-dashoffset:-100}60%,100%{stroke-dasharray:314.2 999;stroke-dashoffset:-100}}
+@keyframes duun{from{stroke-dasharray:314.2 999;stroke-dashoffset:-100}}
+@keyframes duha{0%,88%{opacity:1}100%{opacity:0}}
+@keyframes duav{to{transform:scale(.4);opacity:0}}
+@keyframes durise{from{translate:0 calc(var(--u)*28)}}
+@keyframes dufi{from{transform:scale(.15);opacity:0}40%{opacity:1}}
+@keyframes dubeat{0%{scale:1;animation-timing-function:ease-in-out}18%{scale:.93;animation-timing-function:cubic-bezier(.2,.8,.4,1)}42%{scale:1.17;animation-timing-function:ease-in-out}66%{scale:.97;animation-timing-function:ease-in-out}84%{scale:1.03}100%{scale:1}}
+@keyframes durp{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.9);opacity:0}}
+@keyframes dubit{0%{transform:scale(.2);opacity:1;animation-timing-function:cubic-bezier(.1,.8,.3,1)}45%{transform:translate(var(--x),var(--y)) rotate(var(--t));opacity:1;animation-timing-function:ease-in}100%{transform:translate(calc(var(--x)*1.06),calc(var(--y) + 34px)) rotate(var(--t)) scale(.4);opacity:0}}
+@keyframes dutx{from{transform:translateY(16px);opacity:0}}
+@media(prefers-reduced-motion:reduce){#duo :is(.dgl,.dbox,.dm,.dr,.dfi,.dav .av,.drp,i,b span),#duoh,#tabav.duot{animation:none}#duo :is(.dh,.dav){display:none}}
