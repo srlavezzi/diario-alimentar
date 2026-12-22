@@ -45,7 +45,7 @@ export function firebaseStore(): Store {
     watchReacts: (date, cb) => onSnapshot(query(react, where("date", "==", date)), s => cb(s.docs.map(d => { const x = d.data(); return { date: String(x.date), p: per(x.p), m: String(x.m), e: String(x.e ?? ""), at: Number(x.at) || 0 }; })), () => {}),
     putReact: r => setDoc(doc(react, docId(r.date, r.p, r.m)), r),
     delReact: (date, p, m) => deleteDoc(doc(react, docId(date, p, m))),
-    watchDates: cb => { onSnapshot(doc(db, "config", "dates"), s => { const l = s.data()?.list; cb(Array.isArray(l) ? l.map(x => ({ d: String(x?.d ?? ""), t: String(x?.t ?? "") })).filter(x => /^\d\d-\d\d$/.test(x.d)) : []); }, () => {}); },
+    watchDates: cb => { onSnapshot(doc(db, "config", "dates"), s => { const l = s.data()?.list; cb(Array.isArray(l) ? l.map(x => ({ d: String(x?.d ?? ""), t: String(x?.t ?? ""), ...(["a", "b", "n"].includes(x?.k) && num(x?.y) ? { k: x.k, y: x.y } : {}) })).filter(x => /^\d\d-\d\d$/.test(x.d)) : []); }, () => {}); },
     setDates: list => setDoc(doc(db, "config", "dates"), { list }),
     watchLook: cb => { onSnapshot(doc(db, "config", "look"), s => { const x = s.data(); if (x) cb({ a: String(x.a ?? ""), b: String(x.b ?? "") }); }, () => {}); },
     setLook: l => setDoc(doc(db, "config", "look"), l),

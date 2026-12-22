@@ -171,9 +171,13 @@ html[data-theme=dark] #splash{background:#111}
   <button class="srow mut" value="x">Fechar</button>
 </form></dialog>
 <dialog id="ddlg"><h3>Datas especiais</h3>
-  <p class="note">No dia, o topo da app muda para os dois.</p>
+  <p class="note">Põe-se uma vez e repete todos os anos. No dia, o topo da app muda para os dois.</p>
+    <label class="dfx"><span><b id="dn-a"></b><small id="dw-a"></small></span><input type="date" id="df-a" min="1900-01-01"></label>
+    <label class="dfx"><span><b id="dn-b"></b><small id="dw-b"></small></span><input type="date" id="df-b" min="1900-01-01"></label>
+    <label class="dfx"><span><b id="dn-n"></b><small id="dw-n"></small></span><input type="date" id="df-n" min="1900-01-01"></label>
+  <h4 class="sec">Outras datas</h4>
   <ul class="list dlist" id="dlist"></ul>
-  <form id="df"><label>Nome<input id="dt" maxlength="40" autocomplete="off" placeholder="Ex.: Anos da avó" required></label><label>Dia<input type="date" id="dd" required></label>
+  <form id="df"><label>Nome<input id="dt" maxlength="40" autocomplete="off" placeholder="Ex.: Natal" required></label><label>Dia<input type="date" id="dd" required></label>
   <div class="actions"><button class="primary" type="submit">Juntar data</button><button class="ghost" type="button" id="dclose">Fechar</button></div></form>
 </dialog>
 <dialog id="crdlg">

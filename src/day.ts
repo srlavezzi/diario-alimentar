@@ -21,7 +21,7 @@ let unsubPh: (() => void) | null = null, phTarget: [Person, string] | null = nul
 
 export function initDay() {
   $("grid").innerHTML = M.map(([m, l, ph]) =>
-    `<section class="mrow" data-m="${m}"><h3>${l}${m === "ce" ? ` <small class="hint">depois da meia-noite conta aqui</small>` : ""}<button class="jbtn" id="j-${m}" data-m="${m}" type="button" hidden>Comemos juntos</button></h3><div class="pair">` + P.map(p =>
+    `<section class="mrow" data-m="${m}"><h3>${l}${m === "ce" ? ` <small class="hint">depois da meia-noite conta aqui</small>` : ""}<button class="jbtn" id="j-${m}" data-m="${m}" type="button" hidden>Comemos juntos</button><button class="fbtn" id="fo-${m}" data-m="${m}" type="button" hidden>Fora de casa</button></h3><div class="pair">` + P.map(p =>
       `<div class="card meal" data-p="${p}">` +
         `<div class="hd"><b class="pn" id="pn-${p}-${m}"></b><small id="s-${p}-${m}"></small><button class="fold" type="button" aria-label="Fechar refeição"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></div>` +
         `<div class="ctl"><hora-24 class="tm" id="h-${p}-${m}" data-p="${p}" data-m="${m}"></hora-24>` +
@@ -95,11 +95,15 @@ export function initDay() {
   $("grid").addEventListener("click", onSkip);
   $("grid").addEventListener("click", onPhoto);
   $("grid").addEventListener("click", e => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".jbtn, .outb, .rxb"); if (!b || !ready) return;
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".jbtn, .fbtn, .outb, .rxb"); if (!b || !ready) return;
     const p = b.dataset.p as Person, m = b.dataset.m!;
     if (b.classList.contains("jbtn")) startJoint(m);
     else if (b.classList.contains("rxb")) openReact(p, m, b.closest<HTMLElement>(".meal")!);
-    else { const k = p + "_" + m; clearTimeout(timers[k]); delete timers[k]; out[k] = !out[k]; dirty[k] = true; save(p, m, ctx.day, ta(p, m).value, hr(p, m).value); syncCopy(p, m); }
+    else if (b.classList.contains("fbtn")) {
+      // ao lado do nome: marca a minha; se o outro comeu o mesmo, foram os dois
+      const me = ctx.me, o = other(me), v = !out[me + "_" + m], both = !joint && !!ta(me, m).value.trim() && ta(me, m).value.trim() === ta(o, m).value.trim();
+      setOut(me, m, v); if (both) setOut(o, m, v);
+    } else setOut(p, m, !out[p + "_" + m]);
   });
   // apagar o texto todo de uma refeição: dá para desfazer
   let before: { k: string; s: Snap; day: string } | null = null;
@@ -145,6 +149,11 @@ function setOpen(card: HTMLElement | null) {
   was?.classList.remove("open"); card?.classList.add("open");
   for (const c of [was, card]) { const t = c?.querySelector("textarea"); if (t) grow(t); }
   if (card && y !== undefined) scrollBy(0, card.getBoundingClientRect().top - y);
+}
+
+function setOut(p: Person, m: string, v: boolean) {
+  const k = p + "_" + m; clearTimeout(timers[k]); delete timers[k];
+  out[k] = v; dirty[k] = true; save(p, m, ctx.day, ta(p, m).value, hr(p, m).value); syncCopy(p, m);
 }
 
 // "Comemos juntos": um só cartão para os dois; o que se escreve nele grava-se nas duas refeições.
@@ -233,6 +242,7 @@ function syncCopy(p: Person, m: string) {
   const on = ready && !skip[k] && filled(p, m);
   $(`o-${p}-${m}`).hidden = !on; $(`o-${p}-${m}`).setAttribute("aria-pressed", String(!!out[k])); $(`ot-${p}-${m}`).hidden = !on || !out[k];
   $(`r-${p}-${m}`).hidden = !on || p === ctx.me;
+  if (p === ctx.me) { const f = $(`fo-${m}`); f.hidden = !on; f.setAttribute("aria-pressed", String(!!out[k])); }
   $(`j-${m}`).hidden = !ready || !!joint || filled("a", m) || filled("b", m);
   $(`k-${p}-${m}`).hidden = !ready || filled(p, m) || !!photos[k]; // "Não comi" só com a refeição vazia
   $(`pb-${p}-${m}`).hidden = !ready || !!skip[k] || !!photos[k];

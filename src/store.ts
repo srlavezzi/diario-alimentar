@@ -3,7 +3,8 @@ export type Entry = { date: string; p: Person; m: string; text: string; at: numb
 export type Names = { a: string; b: string };
 export type Goals = { a: number; b: number };
 export type React = { date: string; p: Person; m: string; e: string; at: number }; // p = dono da refeição; quem reage é o outro
-export type Special = { d: string; t: string }; // d = "MM-DD"
+// d = "MM-DD", repete todos os anos. k = data fixa: anos da pessoa a, da b, ou namoro (n), com o ano y para fazer as contas.
+export type Special = { d: string; t: string; k?: "a" | "b" | "n"; y?: number };
 export type Look = { a: string; b: string }; // cor de cada pessoa ("" = preto e branco)
 export type Next = { date: string; time: string }; // date vazia = sem consulta marcada
 export type Water = { date: string; p: Person; ml: number; goal: number; at: number };
