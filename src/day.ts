@@ -18,6 +18,10 @@ const sg = (p: Person, m: string) => $(`g-${p}-${m}`);
 
 let ready = false, unsub: (() => void) | null = null;
 const OUT: Record<string, string> = { al: "Almoçar fora", ja: "Jantar fora" }; // nas outras: "Comer fora"
+const ATE: Record<string, [string, string]> = { al: ["almoçou", "almoçaram"], ja: ["jantou", "jantaram"] };
+const ate = (m: string, n: 0 | 1) => (ATE[m] ?? ["comeu", "comeram"])[n] + " fora";
+const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+const CUTLERY = `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fk" d="M5 3v5a3 3 0 0 0 6 0V3M8 3v18"/><path class="kn" d="M17 21V3c-2.5 1.5-3.5 5-3.5 10H17"/></svg>`;
 const timers: Record<string, number> = {}, dirty: Record<string, boolean> = {}, skip: Record<string, boolean> = {}, out: Record<string, boolean> = {}, photos: Record<string, string> = {};
 let unsubPh: (() => void) | null = null, phTarget: [Person, string] | null = null;
 
@@ -34,7 +38,7 @@ export function initDay() {
         `<div class="mbtns"><button class="skipb" id="k-${p}-${m}" data-p="${p}" data-m="${m}" type="button">Não comi</button>` +
         `<button class="phb" id="pb-${p}-${m}" data-p="${p}" data-m="${m}" type="button" aria-label="Foto"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg><span>Foto</span></button>` +
         `<button class="outb" id="o-${p}-${m}" data-p="${p}" data-m="${m}" type="button" hidden>Fora de casa</button><button class="rxb" id="r-${p}-${m}" data-p="${p}" data-m="${m}" type="button" hidden>Reagir</button></div>` +
-        `<small class="outtag" id="ot-${p}-${m}" hidden>Fora de casa</small><span class="rx" data-k="${p}_${m}" role="img" hidden></span>` +
+        `<small class="outtag" id="ot-${p}-${m}" hidden>${CUTLERY}<span>${cap(ate(m, 0))}</span></small><span class="rx" data-k="${p}_${m}" role="img" hidden></span>` +
         `<div class="skipped"><span>Não comeu</span><button class="undo" data-p="${p}" data-m="${m}" type="button">Desfazer</button></div>` +
       `</div>`).join("") + `</div></section>`).join("");
 
@@ -87,7 +91,7 @@ export function initDay() {
     const t = e.target as HTMLElement; if (t.closest("dialog") || !t.isConnected) return;
     const card = t.closest<HTMLElement>(".meal");
     if (!card) { if (!document.querySelector(".meal.open")?.contains(document.activeElement)) setOpen(null); }
-    else if (t.closest(".fold") || (card.matches(".full.open") && !t.closest("button, textarea, small"))) { // seta, ou tocar outra vez no cartão: fecha
+    else if (t.closest(".fold") || (card.matches(".full.open, .away.open") && !t.closest("button, textarea, small"))) { // seta, ou tocar outra vez no cartão: fecha
       if (card.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
       setOpen(null);
     } else if (!t.closest("button")) setOpen(card);
@@ -102,10 +106,8 @@ export function initDay() {
     if (b.classList.contains("jbtn")) startJoint(m);
     else if (b.classList.contains("rxb")) openReact(p, m, b.closest<HTMLElement>(".meal")!);
     else if (b.classList.contains("fbtn")) {
-      // ao lado do nome: marca a minha (ou a de quem está à vista), mesmo antes de escrever; se o outro comeu o mesmo, foram os dois
-      const me = head(), o = other(me), v = !out[me + "_" + m], both = !joint && !!ta(me, m).value.trim() && ta(me, m).value.trim() === ta(o, m).value.trim();
-      setOut(me, m, v); if (both) setOut(o, m, v);
-    } else setOut(p, m, !out[p + "_" + m]);
+      const ps = heads(m); if (ps.length) markOut(ps, m, !ps.every(x => out[x + "_" + m]));
+    } else markOut([p], m, !out[p + "_" + m]);
   });
   // apagar o texto todo de uma refeição: dá para desfazer
   let before: { k: string; s: Snap; day: string } | null = null;
@@ -157,6 +159,21 @@ function setOut(p: Person, m: string, v: boolean) {
   out[k] = v; dirty[k] = true; save(p, m, ctx.day, ta(p, m).value, hr(p, m).value); syncCopy(p, m);
 }
 
+// Marcar "fora": fecha logo o cartão, que passa a dizer "Almoçou fora"; tocar nele abre-o para escrever o que se comeu.
+function markOut(ps: Person[], m: string, v: boolean) {
+  const day = ctx.day;
+  if (v) { (document.activeElement as HTMLElement | null)?.blur(); setOpen(null); }
+  const old = ps.filter(p => !!out[p + "_" + m] !== v).map(p => [p, snap(p, m)] as const);
+  for (const [p] of old) {
+    setOut(p, m, v);
+    const c = ta(p, m).closest(".meal")!; c.classList.remove("outpop"); if (v) { void (c as HTMLElement).offsetWidth; c.classList.add("outpop"); }
+  }
+  if (!v || !old.length) return;
+  undoToast(ps.length > 1 ? `${cap(ate(m, 1))} os dois` : `${ctx.names[ps[0]]} ${ate(m, 0)}`, () => {
+    for (const [p, s] of old) if (day === ctx.day) setOut(p, m, false); else restore(day, p, m, s); // no mesmo dia não mexe no que se escreveu entretanto
+  });
+}
+
 // "Comemos juntos": um só cartão para os dois; o que se escreve nele grava-se nas duas refeições.
 // Só arranca com as duas vazias, e nunca escreve por cima do que o outro entretanto escreveu.
 let joint: { m: string; last: string } | null = null;
@@ -189,6 +206,7 @@ const snap = (p: Person, m: string): Snap => { const k = p + "_" + m; return { t
 function restore(date: string, p: Person, m: string, s: Snap) {
   const k = p + "_" + m;
   if (s.photo) ctx.store.putPhoto({ date, p, m, data: s.photo, at: Date.now() }).catch(console.error);
+  if (date !== ctx.day && !(s.text.trim() || s.time || s.skip || s.out || s.photo)) { noteSaved({ date, p, m }); ctx.store.del(date, p, m).catch(console.error); return; } // estava vazia
   if (date !== ctx.day) { const e: Entry = { date, p, m, text: s.text, time: s.time, skip: s.skip || undefined, out: s.out || undefined, at: Date.now() }; noteSaved(e); ctx.store.put(e).catch(console.error); return; }
   clearTimeout(timers[k]); delete timers[k];
   ta(p, m).value = s.text; hr(p, m).value = s.time; skip[k] = s.skip; out[k] = s.out; if (s.photo) photos[k] = s.photo; tmark(p, m); dirty[k] = true;
@@ -237,17 +255,20 @@ const addDayFrom = (s: string, n: number) => { const d = parse(s); d.setDate(d.g
 
 const written = (p: Person, m: string) => !!(skip[p + "_" + m] || photos[p + "_" + m] || ta(p, m).value.trim() || hr(p, m).value);
 const filled = (p: Person, m: string) => written(p, m) || !!out[p + "_" + m]; // "fora" sem texto também é um registo
-const head = (): Person => (ctx.show === "both" || joint ? ctx.me : ctx.show); // de quem é o botão ao lado do nome da refeição
+// de quem é o botão ao lado do nome da refeição: em "Ambos" é dos dois, menos de quem não comeu
+const heads = (m: string): Person[] => (ctx.show === "both" || joint ? P : [ctx.show]).filter(p => !skip[p + "_" + m]);
 function syncCopy(p: Person, m: string) {
   cp(p, m).disabled = !ready || !filled(p, m);
   const k = p + "_" + m, card = ta(p, m).closest(".meal")!;
   card.classList.toggle("skip", !!skip[k]);
   card.classList.toggle("full", ready && !skip[k] && written(p, m)); // escrita: fechada mostra só hora e texto
-  card.classList.toggle("empty", ready && !written(p, m)); // vazio: só a caixa de texto
+  card.classList.toggle("empty", ready && !filled(p, m)); // vazio: só a caixa de texto
   const on = ready && !skip[k] && filled(p, m);
-  $(`o-${p}-${m}`).hidden = !on || p === head(); $(`o-${p}-${m}`).setAttribute("aria-pressed", String(!!out[k])); $(`ot-${p}-${m}`).hidden = !on || !out[k];
+  card.classList.toggle("away", on && !!out[k] && !written(p, m)); // só "fora": fechada diz "Almoçou fora"
+  $(`o-${p}-${m}`).hidden = !on || ctx.show !== "both" || !!joint; // em "Ambos", para mudar só um
+  $(`o-${p}-${m}`).setAttribute("aria-pressed", String(!!out[k])); $(`ot-${p}-${m}`).hidden = !on || !out[k];
   $(`r-${p}-${m}`).hidden = !on || p === ctx.me;
-  if (p === head()) { const f = $(`fo-${m}`); f.hidden = !ready || !!skip[k]; f.setAttribute("aria-pressed", String(!!out[k])); }
+  const f = $(`fo-${m}`), ps = heads(m); f.hidden = !ready || !ps.length; f.setAttribute("aria-pressed", String(ps.length > 0 && ps.every(x => out[x + "_" + m])));
   $(`j-${m}`).hidden = !ready || !!joint || written("a", m) || written("b", m);
   $(`k-${p}-${m}`).hidden = !ready || filled(p, m) || !!photos[k]; // "Não comi" só com a refeição vazia
   $(`pb-${p}-${m}`).hidden = !ready || !!skip[k] || !!photos[k];

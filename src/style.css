@@ -598,6 +598,25 @@ header:has(#flags:not([hidden]))+*~main{padding-top:26px}
 .jbtn[hidden]+.fbtn{margin-left:auto}
 .fbtn[hidden]{display:none}
 .fbtn[aria-pressed=true]{background:var(--inv);color:var(--invink);border-color:var(--inv)}
+/* comeu fora: o cartão fecha e diz isso; tocar abre para escrever */
+.outtag:not([hidden]){display:flex;align-items:center;gap:6px}
+.outtag svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.meal.away.open .fold{display:grid}
+.meal.away.open .hd small{margin-left:auto}
+.meal.away:not(.open){justify-content:center;gap:6px;padding:12px;background:var(--inv);color:var(--invink);border-color:var(--inv);cursor:pointer;-webkit-user-select:none;user-select:none}
+.meal.away:not(.open)>:is(.ctl,textarea,.mbtns,.sug,.phbox),.meal.away:not(.open) .hd small{display:none}
+.meal.away:not(.open) .pn{color:inherit}
+.meal.away:not(.open) .outtag{font-size:15px;color:inherit}
+.meal.away:not(.open) .outtag svg{width:22px;height:22px}
+.pair:has(.meal.open)>.meal.away:not(.open){align-self:start}
+body:not([data-show=both]) .meal.away:not(.open)>.hd{display:none}
+@media(max-width:360px){body[data-show=both] .meal.away:not(.open) .outtag{font-size:14px;gap:4px}body[data-show=both] .meal.away:not(.open) .outtag svg{width:16px;height:16px}}
+.meal.outpop{animation:outpop .38s cubic-bezier(.2,1.5,.4,1)}
+.outpop .outtag :is(.fk,.kn){transform-origin:50% 100%;animation:outfk .5s .08s cubic-bezier(.2,1.6,.4,1) backwards}
+.outpop .outtag .kn{--t:35deg}
+@keyframes outpop{from{transform:scale(.94)}}
+@keyframes outfk{from{transform:rotate(var(--t,-35deg));opacity:0}}
+@media(prefers-reduced-motion:reduce){.meal.outpop,.outpop .outtag :is(.fk,.kn){animation:none}}
 /* o toque: o botão encolhe um pouco; .hx é a etiqueta transparente que faz o iPhone vibrar (feel.ts) */
 button{transition:scale .16s cubic-bezier(.3,1.6,.5,1)}
 button:active:not(:disabled){scale:.96;transition-duration:.05s}
