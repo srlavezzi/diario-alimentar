@@ -130,7 +130,7 @@ html[data-theme=dark] #splash{background:#111}
   <div class="actions"><button class="primary" type="submit">Guardar</button><button class="ghost" type="button" id="ncancel">Cancelar</button></div>
 </form></dialog>
 <dialog id="bdlg"><form id="bf">
-  <h3 id="btitle">Nova medição</h3>
+  <h3 id="btitle" tabindex="-1" autofocus>Nova medição</h3>
   <label>Data<input type="date" id="bdate"></label>
   <div class="seg" id="bplace" role="group" aria-label="Onde foi"><button type="button" data-h="1" aria-pressed="true">Em casa</button><button type="button" data-h="0" aria-pressed="false">Na consulta</button></div>
   <div id="bform"></div>
@@ -170,7 +170,7 @@ html[data-theme=dark] #splash{background:#111}
   <p class="note">Só neste telemóvel. A cor de cada um muda-se no Perfil, a tocar na foto.</p>
   <button class="srow mut" value="x">Fechar</button>
 </form></dialog>
-<dialog id="ddlg"><h3>Datas especiais</h3>
+<dialog id="ddlg"><h3 tabindex="-1" autofocus>Datas especiais</h3>
   <p class="note">Põe-se uma vez e repete todos os anos. No dia, o topo da app muda para os dois.</p>
     <label class="dfx"><span><b id="dn-a"></b><small id="dw-a"></small></span><input type="date" id="df-a" min="1900-01-01"></label>
     <label class="dfx"><span><b id="dn-b"></b><small id="dw-b"></small></span><input type="date" id="df-b" min="1900-01-01"></label>

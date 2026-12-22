@@ -601,3 +601,4 @@ dialog .dfx{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:c
 .dfx b{display:block;color:var(--ink);font:500 16px/1.25 var(--font)}
 .dfx small{font-size:13px}
 dialog h4.sec{margin:16px 0 8px}
+dialog h3:focus{outline:none}
