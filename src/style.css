@@ -315,7 +315,8 @@ dialog.full[open]{display:flex;flex-direction:column}
 .skipb,.phb{min-height:40px}
 .mbtns{gap:8px}
 /* sem zoom: nem duplo toque nem beliscar */
-html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*,::backdrop{touch-action:manipulation}
+html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .mrow h3 .hint{font-size:13px;font-weight:400;color:var(--mut);margin-left:6px}
 /* água: carregar sem largar */
 .wcard{position:relative}
@@ -347,7 +348,7 @@ dialog.sheet form{display:grid;gap:8px}
 dialog.h24{padding-top:16px}
 .whs{position:relative;display:flex;justify-content:center;align-items:center;gap:6px;height:200px;margin:0 0 8px}
 .whband{position:absolute;left:0;right:0;top:80px;height:40px;border-radius:10px;background:var(--soft);pointer-events:none}
-.wh{position:relative;width:76px;height:200px;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;outline:none;
+.wh{position:relative;flex:1;height:200px;touch-action:pan-y;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;outline:none;
   -webkit-mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent);mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent)}
 .wh::-webkit-scrollbar{display:none}
 .whin{padding:80px 0}
@@ -366,3 +367,10 @@ dialog.h24{padding-top:16px}
 #undo[hidden]{display:none}
 #undot{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #undob{flex:none;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+/* a roda ocupa a largura toda: tocar ou deslizar ao lado dos números também muda a hora */
+.wh .whin,.wh .wi{touch-action:pan-y}
+.wh .wi{text-align:end;padding-right:24px}
+.whc~.wh .wi{text-align:start;padding:0 0 0 24px}
+/* janela aberta: a página de trás fica parada */
+html:has(dialog[open]){overflow:hidden}
+dialog{overscroll-behavior:contain}

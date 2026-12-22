@@ -105,3 +105,11 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) navigator.serviceWorke
 
 // Sem zoom no iPhone: o Safari ignora "user-scalable=no", por isso bloqueia-se o gesto de beliscar.
 for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+
+// Com uma janela aberta, a página de trás não desliza: só se deixa deslizar o que tem scroll dentro da janela.
+document.addEventListener("touchmove", e => {
+  const d = document.querySelector("dialog[open]"); if (!d || !e.cancelable) return;
+  for (let el = e.target as Element | null; el && d.contains(el); el = el.parentElement)
+    if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return;
+  e.preventDefault();
+}, { passive: false });

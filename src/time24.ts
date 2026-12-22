@@ -45,7 +45,10 @@ function getSheet() {
   const done = (v: string) => { const o = owner; sheet!.close(); if (o) { o.value = v; o.dispatchEvent(new Event("change", { bubbles: true })); } };
   sheet.querySelector("#h24ok")!.addEventListener("click", () => done(`${pad(pick(wh))}:${pad(pick(wm))}`));
   sheet.querySelector("#h24x")!.addEventListener("click", () => done(""));
-  sheet.addEventListener("click", e => { if (e.target === sheet) sheet!.close(); }); // tocar fora fecha sem mudar
+  sheet.addEventListener("click", e => { if (e.target !== sheet) return;
+    const r = sheet!.getBoundingClientRect(); // a margem de dentro também é "sheet": só fecha se for mesmo fora
+    if (e.clientY < r.top || e.clientX < r.left || e.clientX > r.right) sheet!.close();
+  }); // tocar fora fecha sem mudar
   sheet.addEventListener("close", () => { owner = null; });
   return sheet;
 }
