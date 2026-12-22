@@ -14,23 +14,19 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
-<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
-<style>
-#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#f6f6f6;transition:opacity .3s;animation:spx .3s 8s forwards}
-@media(prefers-color-scheme:dark){html:not([data-theme=light]) #splash{background:#111}}
-html[data-theme=dark] #splash{background:#111}
-#splash.bye{opacity:0;pointer-events:none}
-#splash svg{width:112px;height:112px;border-radius:26px;box-shadow:0 0 0 1px rgba(128,128,128,.25)}
-#splash g{animation:spl .6s cubic-bezier(.2,1.2,.4,1) backwards}
-#splash g+g{animation-name:spr;animation-delay:.08s}
-@keyframes spl{from{transform:translate(-160px,420px);opacity:0}}
-@keyframes spr{from{transform:translate(160px,420px);opacity:0}}
-@keyframes spx{to{opacity:0;visibility:hidden}}
-@media(prefers-reduced-motion:reduce){#splash g{animation:none}}
-</style>
+<script>try{var L=localStorage,R=document.documentElement.dataset,t=L.getItem("theme");if(t==="light"||t==="dark")R.theme=t;var k=JSON.parse(L.getItem("look")||"{}");R.ca=k.a||"";R.cb=k.b||""}catch(e){}</script>
 </head>
 <body data-view="dia">
-<div id="splash" aria-hidden="true"><svg viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="#111"/><g fill="#fff" stroke="none"><ellipse cx="400" cy="370" rx="100" ry="140"/><rect x="378" y="480" width="44" height="330" rx="22"/></g><g fill="#fff" stroke="none"><rect x="545" y="230" width="26" height="190" rx="13"/><rect x="595" y="230" width="26" height="190" rx="13"/><rect x="645" y="230" width="26" height="190" rx="13"/><rect x="695" y="230" width="26" height="190" rx="13"/><path d="M545 400H721V430A88 88 0 0 1 545 430Z"/><rect x="611" y="480" width="44" height="330" rx="22"/></g></svg></div>
+<div id="splash" aria-hidden="true">
+  <div class="spl"><div class="spbox"></div><svg viewBox="0 0 1024 1024">
+    <g class="spring"><path class="spa" pathLength="100" d="M512 1032A520 520 0 0 1 512 -8"/><path class="spb" pathLength="100" d="M512 1032A520 520 0 0 0 512 -8"/></g>
+    <g class="spspark"><path d="M512 150V60M452 170L400 96M572 170L624 96"/></g>
+    <g class="spoon"><ellipse cx="400" cy="370" rx="100" ry="140"/><rect x="378" y="480" width="44" height="330" rx="22"/></g>
+    <g class="spork"><rect x="545" y="230" width="26" height="190" rx="13"/><rect x="595" y="230" width="26" height="190" rx="13"/><rect x="645" y="230" width="26" height="190" rx="13"/><rect x="695" y="230" width="26" height="190" rx="13"/><path d="M545 400H721V430A88 88 0 0 1 545 430Z"/><rect x="611" y="480" width="44" height="330" rx="22"/></g>
+  </svg></div>
+  <p id="hello"></p>
+</div>
+<script>window.sp0=performance.now();try{var n=localStorage.getItem("hello"),h=new Date().getHours();if(n)document.getElementById("hello").textContent=(h<5||h>=20?"Boa noite":h<12?"Bom dia":"Boa tarde")+", "+n}catch(e){}</script>
 <div id="party" role="status" hidden></div>
 <header><div class="in">
   <div class="top">

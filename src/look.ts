@@ -1,6 +1,6 @@
 // Aspeto: tema e som (só neste telemóvel) e a cor de cada pessoa (partilhada).
 import type { Look, Person } from "./store";
-import { $, P, ctx, msg } from "./util";
+import { $, ctx, msg } from "./util";
 import { setSound, soundOn, tick } from "./sound";
 
 // As cores em si estão no style.css ([data-ca], [data-cb] e .sw), com uma versão para claro e outra para escuro.
@@ -10,6 +10,7 @@ const known = (c: string) => (COLORS.some(([k]) => k === c) ? c : "");
 export function applyLook(l: Look) {
   ctx.look = { a: known(l.a), b: known(l.b) };
   const d = document.documentElement.dataset; d.ca = ctx.look.a; d.cb = ctx.look.b;
+  try { localStorage.setItem("look", JSON.stringify(ctx.look)); } catch {} // para a abertura já vir nas vossas cores
 }
 export function drawSwatches(p: Person) {
   $("pfsw").innerHTML = COLORS.map(([k, l]) => `<button type="button" class="sw" data-c="${k}" aria-label="${l}" aria-pressed="${ctx.look[p] === k}"></button>`).join("");
@@ -40,5 +41,4 @@ export function initLook() {
     applyTheme(); drawSheet();
   });
   $("sndtog").addEventListener("click", () => { setSound(!soundOn()); drawSheet(); tick(0.5); });
-  for (const p of P) document.documentElement.dataset["c" + p] = "";
 }

@@ -61,7 +61,7 @@ $("nf").addEventListener("submit", e => {
 });
 
 $("gin").addEventListener("click", () => store.signIn().catch(e => { console.error(e); msg("Não foi possível entrar. Tenta outra vez."); }));
-$("out").addEventListener("click", () => { $<HTMLDialogElement>("odlg").close(); store.signOut(); });
+$("out").addEventListener("click", () => { $<HTMLDialogElement>("odlg").close(); try { localStorage.removeItem("hello"); } catch {} helloOk = false; store.signOut(); });
 
 // Cópia de segurança: junta tudo num ficheiro e só depois se escolhe onde o guardar.
 let copyFile: Blob | null = null;
@@ -79,9 +79,15 @@ $("backup").addEventListener("click", async () => {
 $("csave").addEventListener("click", () => { if (copyFile) sendFile(copyFile, `diario-alimentar_copia_${today()}.json`); });
 $("cclose").addEventListener("click", () => $<HTMLDialogElement>("cdlg").close());
 
-// Ecrã de abertura: sai quando se sabe quem entrou, mas deixa a animação acabar.
-function endSplash() { const s = document.getElementById("splash"); if (s) setTimeout(() => { s.classList.add("bye"); setTimeout(() => s.remove(), 320); }, Math.max(0, 750 - performance.now())); }
+// Abertura: a animação está no style.css; sai quando acaba e já se sabe quem entrou. Um toque salta-a.
+const splash = document.getElementById("splash"), CALM = matchMedia("(prefers-reduced-motion:reduce)").matches;
+function openSplash() { if (!splash || splash.classList.contains("bye")) return; splash.classList.add("bye"); setTimeout(() => splash.remove(), 700); }
+let known = false;
+function endSplash() { if (known) return; known = true; setTimeout(openSplash, Math.max(0, (CALM ? 500 : 1650) - (performance.now() - ((window as any).sp0 ?? 0)))); }
+splash?.addEventListener("click", () => { if (known) openSplash(); });
+onCtx(() => { if (started && helloOk) try { localStorage.setItem("hello", ctx.names[ctx.me]); } catch {} });
 
+let helloOk = false; // só depois de saber quem sou e os nomes verdadeiros
 let started = false, stops: (() => void)[] = [];
 store.onUser(email => {
   endSplash();
@@ -91,14 +97,15 @@ store.onUser(email => {
   if (email && !started) {
     started = true;
     route();
+    let named = false, who = false;
     // sem rede não dá para perguntar quem é: usa o que ficou da última vez
     const e = email.toLowerCase(), setMe = (p: "a" | "b") => { ctx.me = p; document.body.dataset.me = p; changed(); yesterday(); };
     try { if (localStorage.getItem("me:" + e) === "b") setMe("b"); } catch {}
     store.getPeople().then(pp => {
       const p = pp.b?.toLowerCase() === e ? "b" : "a";
-      setMe(p); try { localStorage.setItem("me:" + e, p); } catch {}
+      who = true; helloOk = named; setMe(p); try { localStorage.setItem("me:" + e, p); } catch {}
     }).catch(console.error);
-    store.watchNames(n => { ctx.names = n; changed(); });
+    store.watchNames(n => { ctx.names = n; named = true; helloOk = who; changed(); });
     watchNextData();
     watchDates();
     store.watchLook(l => { applyLook(l); changed(); });
