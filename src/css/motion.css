@@ -1,0 +1,22 @@
+/* compras: riscar, deslizar e abrir espaço. O deslizar em si é feito no shop.ts */
+#slist{position:relative;--lift:light-dark(#ffffff,#2d2d2d);--shade:light-dark(rgba(0,0,0,.2),rgba(0,0,0,.6))}
+#slist li{position:relative}
+#slist li.off{position:absolute;left:14px;right:14px;pointer-events:none;border-bottom-color:transparent}
+#slist li .t{color:var(--ink);text-decoration:none;transition:color .28s .16s}
+#slist li.done .t{color:var(--mut)}
+/* o risco é um fundo do texto corrido: passa de uma linha para a seguinte, da esquerda para a direita */
+#slist .tx{background:linear-gradient(currentColor,currentColor) 0 56%/0 1.6px no-repeat;transition:background-size .34s cubic-bezier(.5,.05,.2,1)}
+#slist li.done .tx{background-size:100% 1.6px;transition-delay:.07s}
+#slist .sn{transition:opacity .28s .16s}
+#slist li.done .sn{opacity:.75}
+#slist .nin{animation:nin .26s .06s ease-out backwards}
+@keyframes nin{from{opacity:0;transform:translateY(-6px)}}
+#slist .chk::before,#slist .chk::after{grid-area:1/1}
+#slist .chk::before{background:none;box-shadow:none;transition:border-color .2s}
+#slist .chk::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--inv);transform:scale(0);transition:transform .16s ease-in}
+#slist li.done .chk::after{transform:none;transition:transform .36s cubic-bezier(.3,2.1,.5,1)}
+#slist li.tk .chk::before{animation:tkr .44s ease-out}
+#slist li.tk:not(.done) .chk::before{animation:tku .26s ease-out}
+@keyframes tkr{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ink) 38%,transparent)}22%{transform:scale(.84)}55%{transform:scale(1.14)}100%{transform:none;box-shadow:0 0 0 12px transparent}}
+@keyframes tku{40%{transform:scale(.86)}}
+@media(prefers-reduced-motion:reduce){#slist .chk::before,#slist .chk::after,#slist .nin{animation:none!important;transition:none!important}}
