@@ -50,7 +50,8 @@ html[data-theme=dark] #splash{background:#111}
       <button id="s-both" data-s="both" aria-pressed="false">Ambos</button>
     </div>
   </div>
-</div></header>
+</div><div id="flags" aria-hidden="true" hidden></div></header>
+<div id="rxpop" role="group" aria-label="Reagir" hidden></div>
 <div id="msg"></div>
 <main><div class="in">
   <section id="login" hidden>
@@ -148,6 +149,7 @@ html[data-theme=dark] #splash{background:#111}
 <dialog id="phdlg" class="phdlg"><img id="phbig" alt="Foto da refeição"><p class="note">Toca para fechar</p></dialog>
 <dialog id="odlg" class="sheet"><form method="dialog">
   <button type="button" class="srow" id="look">Aspeto e som</button>
+  <button type="button" class="srow" id="dates">Datas especiais</button>
   <button type="button" class="srow" id="backup">Guardar cópia</button>
   <button type="button" class="srow" id="out">Sair da conta</button>
   <button class="srow mut" value="x">Cancelar</button>
@@ -168,6 +170,12 @@ html[data-theme=dark] #splash{background:#111}
   <p class="note">Só neste telemóvel. A cor de cada um muda-se no Perfil, a tocar na foto.</p>
   <button class="srow mut" value="x">Fechar</button>
 </form></dialog>
+<dialog id="ddlg"><h3>Datas especiais</h3>
+  <p class="note">No dia, o topo da app muda para os dois.</p>
+  <ul class="list dlist" id="dlist"></ul>
+  <form id="df"><label>Nome<input id="dt" maxlength="40" autocomplete="off" placeholder="Ex.: Anos da avó" required></label><label>Dia<input type="date" id="dd" required></label>
+  <div class="actions"><button class="primary" type="submit">Juntar data</button><button class="ghost" type="button" id="dclose">Fechar</button></div></form>
+</dialog>
 <dialog id="crdlg">
   <h3>Acertar a foto</h3>
   <div class="crop" id="crop" tabindex="0" role="group" aria-label="Arrasta para mover, afasta dois dedos para aumentar"></div>

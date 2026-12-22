@@ -39,7 +39,7 @@ function drawSum() {
   const rows = M.map(([m, l]) => {
     const es = who.map(p => log.find(e => e.date === sel && e.p === p && e.m === m));
     if (es.every(e => !e)) return "";
-    return `<h4>${l}</h4>` + es.map(e => cell(!e ? "" : e.skip ? "Não comeu" : (e.time ? `<b>${esc(e.time)}</b> ` : "") + esc(e.text.trim() || (e.time ? "" : "Só foto")))).join("");
+    return `<h4>${l}</h4>` + es.map(e => cell(!e ? "" : e.skip ? "Não comeu" : (e.time ? `<b>${esc(e.time)}</b> ` : "") + esc(e.text.trim() || (e.time ? "" : "Só foto")) + (e.out ? ` <small>fora de casa</small>` : ""))).join("");
   }).join("");
   const ws = who.map(p => water.find(w => w.date === sel && w.p === p));
   const wet = ws.some(w => w && w.ml > 0) ? `<h4>Água</h4>` + ws.map(w => cell(w && w.ml > 0 ? `${liters(w.ml)} de ${liters(w.goal)}` : "")).join("") : "";
@@ -54,6 +54,7 @@ function draw() {
   for (const w of water) if (w.date.startsWith(ym) && w.ml >= w.goal) wet.add(w.date + w.p);
   const t = today();
   let cells = ["S", "T", "Q", "Q", "S", "S", "D"].map(d => `<span class="wd">${d}</span>`).join("") + "<span></span>".repeat(lead);
+  const out = (p: string) => log.filter(e => e.p === p && e.out && e.date.startsWith(ym)).length;
   const stats = { a: { full: 0, water: 0 }, b: { full: 0, water: 0 } };
   for (let d = 1; d <= days; d++) {
     const ds = `${ym}-${pad(d)}`;
@@ -72,7 +73,7 @@ function draw() {
   $("mstats").querySelectorAll(".tile").forEach((el, i) => {
     const p = order()[i];
     el.querySelector(".lbl")!.textContent = `dias completos · ${ctx.names[p]}`;
-    el.querySelector(".sub")!.textContent = `meta de água cumprida em ${stats[p].water} dia${stats[p].water === 1 ? "" : "s"}`;
+    el.querySelector(".sub")!.textContent = `meta de água cumprida em ${stats[p].water} dia${stats[p].water === 1 ? "" : "s"}${out(p) ? `, ${out(p)} ${out(p) === 1 ? "refeição" : "refeições"} fora de casa` : ""}`;
   });
   $("mlegend").textContent = `Bolinha da esquerda: ${ctx.names[order()[0]]}. Da direita: ${ctx.names[order()[1]]}. Cheia: ${fullDay()} ou mais refeições. Meia: menos. Com aro: meta de água cumprida.`;
 }

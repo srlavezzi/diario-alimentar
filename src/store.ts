@@ -1,7 +1,9 @@
 export type Person = "a" | "b";
-export type Entry = { date: string; p: Person; m: string; text: string; at: number; time?: string; skip?: boolean };
+export type Entry = { date: string; p: Person; m: string; text: string; at: number; time?: string; skip?: boolean; out?: boolean }; // out = fora de casa
 export type Names = { a: string; b: string };
 export type Goals = { a: number; b: number };
+export type React = { date: string; p: Person; m: string; e: string; at: number }; // p = dono da refeição; quem reage é o outro
+export type Special = { d: string; t: string }; // d = "MM-DD"
 export type Look = { a: string; b: string }; // cor de cada pessoa ("" = preto e branco)
 export type Next = { date: string; time: string }; // date vazia = sem consulta marcada
 export type Water = { date: string; p: Person; ml: number; goal: number; at: number };
@@ -26,6 +28,11 @@ export interface Store {
   putPhoto(ph: Photo): Promise<void>;
   delPhoto(date: string, p: Person, m: string): Promise<void>;
   photoRange(from: string, to: string): Promise<Photo[]>;
+  watchReacts(date: string, cb: (list: React[]) => void): Unsub;
+  putReact(r: React): Promise<void>;
+  delReact(date: string, p: Person, m: string): Promise<void>;
+  watchDates(cb: (l: Special[]) => void): void;
+  setDates(l: Special[]): Promise<void>;
   // nomes e metas
   getPeople(): Promise<{ a?: string; b?: string }>;
   watchNames(cb: (n: Names) => void): void;

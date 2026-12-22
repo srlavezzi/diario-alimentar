@@ -1,5 +1,5 @@
 // Armazenamento em memória só para testar a interface localmente (?demo).
-import { docId, type Body, type Entry, type Goals, type Photo, type Names, type ShopItem, type Store, type Water } from "./store";
+import { docId, type Body, type Entry, type Goals, type Photo, type React, type Special, type Names, type ShopItem, type Store, type Water } from "./store";
 import { DAY_START_H } from "./util";
 
 export function demoStore(): Store {
@@ -8,6 +8,7 @@ export function demoStore(): Store {
   const log = new Map<string, Entry>(), water = new Map<string, Water>(), body = new Map<string, Body>(), shop = new Map<string, ShopItem>(), photo = new Map<string, Photo>();
   let next = { date: (() => { const d = new Date(); d.setDate(d.getDate() + 14); return d.toISOString().slice(0, 10); })(), time: "10:30" };
   let names: Names = { a: "Ele", b: "Ela" }, goals: Goals = { a: 2500, b: 2000 };
+  const react = new Map<string, React>(); let dates: Special[] = [];
   let look = { a: "", b: "" };
   const subs = new Set<() => void>();
   const fire = () => subs.forEach(f => f());
@@ -49,6 +50,11 @@ export function demoStore(): Store {
     watchNext: cb => { sub(() => cb(next)); },
     setNext: async d => { next = d; fire(); },
     watchGoals: cb => { sub(() => cb(goals)); },
+    watchReacts: (date, cb) => sub(() => cb([...react.values()].filter(x => x.date === date))),
+    putReact: async r => { react.set(docId(r.date, r.p, r.m), r); fire(); },
+    delReact: async (d, p, m) => { react.delete(docId(d, p, m)); fire(); },
+    watchDates: cb => { sub(() => cb(dates)); },
+    setDates: async l => { dates = l; fire(); },
     watchLook: cb => { sub(() => cb(look)); },
     setLook: async l => { look = l; fire(); },
     setGoals: async g => { goals = g; fire(); },
@@ -64,6 +70,6 @@ export function demoStore(): Store {
     setShopNote: async (id, note) => { const s = shop.get(id); if (s) shop.set(id, { ...s, note }); fire(); },
     delShop: async id => { shop.delete(id); fire(); },
     putShop: async it => { shop.set(it.id, it); fire(); },
-    exportAll: async () => ({ log: Object.fromEntries(log), water: Object.fromEntries(water), body: Object.fromEntries(body), shop: Object.fromEntries(shop), photo: Object.fromEntries(photo), config: { names, goals, next, look } }),
+    exportAll: async () => ({ log: Object.fromEntries(log), water: Object.fromEntries(water), body: Object.fromEntries(body), shop: Object.fromEntries(shop), photo: Object.fromEntries(photo), react: Object.fromEntries(react), config: { names, goals, next, look, dates: { list: dates } } }),
   };
 }

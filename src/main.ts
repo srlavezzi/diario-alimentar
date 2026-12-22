@@ -10,6 +10,8 @@ import { initShop, watchShopData } from "./shop";
 import { initReport, watchNextData, drawNext } from "./report";
 import { loadSuggest } from "./suggest";
 import { applyLook, initLook } from "./look";
+import { drawSpecial, initDates, watchDates } from "./dates";
+import { initReact } from "./react";
 import { drawRings } from "./ring";
 import { initSearch } from "./search";
 import { drawTab, initProfile, watchAvatars } from "./profile";
@@ -21,6 +23,8 @@ const VIEWS: Record<string, string> = { dia: "Hoje", mes: "Mês", compras: "Comp
 
 initLook();
 initDay();
+initReact();
+initDates();
 initMonth(d => { location.hash = "#dia"; goTo(d); });
 initBody();
 initShop();
@@ -34,7 +38,7 @@ function route() {
   const ks = Object.keys(VIEWS), from = ks.indexOf(document.body.dataset.view ?? ""), to = ks.indexOf(v);
   document.body.dataset.view = v;
   if (started && from !== to) { const el = $("v-" + v); el.classList.remove("vl", "vr"); void el.offsetWidth; el.classList.add(to > from ? "vl" : "vr"); setTimeout(() => el.classList.remove("vl", "vr"), 260); }
-  $("title").textContent = v === "dia" ? "Diário" : VIEWS[v];
+  $("title").textContent = v === "dia" ? "Diário" : VIEWS[v]; drawSpecial();
   document.querySelectorAll<HTMLAnchorElement>("#tabs a").forEach(a => a.toggleAttribute("aria-current", a.dataset.v === v));
   if (v === "mes") loadMonth();
   if (v === "consulta") drawNext();
@@ -96,6 +100,7 @@ store.onUser(email => {
     }).catch(console.error);
     store.watchNames(n => { ctx.names = n; changed(); });
     watchNextData();
+    watchDates();
     store.watchLook(l => { applyLook(l); changed(); });
     store.watchGoals(g => { ctx.goals = g; changed(); });
     subscribe();
@@ -111,7 +116,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible" || !started) return;
   if (today() === lastDay) return;
   if (ctx.day === lastDay) goTo(today());
-  lastDay = today();
+  lastDay = today(); drawSpecial();
   loadSuggest().then(yesterday); // só uma vez por dia: reler 120 dias cada vez que a app abre gastava leituras
 });
 

@@ -3,8 +3,9 @@ import type { Entry, Person, Photo } from "./store";
 import type { Hora24 } from "./time24";
 import "./time24";
 import { shrink } from "./photo";
-import { $, M, P, avatar, other, ctx, changed, hiddenMeals, setHiddenMeals, hm, localOk, msg, parse, iso, today, onCtx } from "./util";
+import { $, M, P, avatar, other, ctx, changed, hiddenMeals, setHiddenMeals, hm, localOk, msg, parse, iso, today, undoToast, onCtx } from "./util";
 import { suggestions, applySuggestion, noteDay, noteSaved, lastBefore } from "./suggest";
+import { openReact, watchReactDay } from "./react";
 import { after, drawRings, progress } from "./ring";
 import { initWater, watchWaterDay } from "./water";
 
@@ -15,12 +16,12 @@ const cp = (p: Person, m: string) => $<HTMLButtonElement>(`c-${p}-${m}`);
 const sg = (p: Person, m: string) => $(`g-${p}-${m}`);
 
 let ready = false, unsub: (() => void) | null = null;
-const timers: Record<string, number> = {}, dirty: Record<string, boolean> = {}, skip: Record<string, boolean> = {}, photos: Record<string, string> = {};
+const timers: Record<string, number> = {}, dirty: Record<string, boolean> = {}, skip: Record<string, boolean> = {}, out: Record<string, boolean> = {}, photos: Record<string, string> = {};
 let unsubPh: (() => void) | null = null, phTarget: [Person, string] | null = null;
 
 export function initDay() {
   $("grid").innerHTML = M.map(([m, l, ph]) =>
-    `<section class="mrow" data-m="${m}"><h3>${l}${m === "ce" ? ` <small class="hint">depois da meia-noite também conta neste dia</small>` : ""}</h3><div class="pair">` + P.map(p =>
+    `<section class="mrow" data-m="${m}"><h3>${l}${m === "ce" ? ` <small class="hint">depois da meia-noite conta aqui</small>` : ""}<button class="jbtn" id="j-${m}" data-m="${m}" type="button" hidden>Comemos juntos</button></h3><div class="pair">` + P.map(p =>
       `<div class="card meal" data-p="${p}">` +
         `<div class="hd"><b class="pn" id="pn-${p}-${m}"></b><small id="s-${p}-${m}"></small><button class="fold" type="button" aria-label="Fechar refeição"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button></div>` +
         `<div class="ctl"><hora-24 class="tm" id="h-${p}-${m}" data-p="${p}" data-m="${m}"></hora-24>` +
@@ -29,7 +30,9 @@ export function initDay() {
         `<div class="sug" id="g-${p}-${m}" hidden></div>` +
         `<div class="phbox" id="f-${p}-${m}" hidden><button class="phimg" type="button" data-p="${p}" data-m="${m}" aria-label="Ver foto"><img alt=""></button><button class="phx" type="button" data-p="${p}" data-m="${m}" aria-label="Tirar foto">×</button></div>` +
         `<div class="mbtns"><button class="skipb" id="k-${p}-${m}" data-p="${p}" data-m="${m}" type="button">Não comi</button>` +
-        `<button class="phb" id="pb-${p}-${m}" data-p="${p}" data-m="${m}" type="button" aria-label="Foto"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg><span>Foto</span></button></div>` +
+        `<button class="phb" id="pb-${p}-${m}" data-p="${p}" data-m="${m}" type="button" aria-label="Foto"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg><span>Foto</span></button>` +
+        `<button class="outb" id="o-${p}-${m}" data-p="${p}" data-m="${m}" type="button" hidden>Fora de casa</button><button class="rxb" id="r-${p}-${m}" data-p="${p}" data-m="${m}" type="button" hidden>Reagir</button></div>` +
+        `<small class="outtag" id="ot-${p}-${m}" hidden>Fora de casa</small><span class="rx" data-k="${p}_${m}" role="img" hidden></span>` +
         `<div class="skipped"><span>Não comeu</span><button class="undo" data-p="${p}" data-m="${m}" type="button">Desfazer</button></div>` +
       `</div>`).join("") + `</div></section>`).join("");
 
@@ -91,6 +94,21 @@ export function initDay() {
   $("grid").addEventListener("mousedown", e => { if ((e.target as HTMLElement).closest(".mbtns button")) e.preventDefault(); });
   $("grid").addEventListener("click", onSkip);
   $("grid").addEventListener("click", onPhoto);
+  $("grid").addEventListener("click", e => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".jbtn, .outb, .rxb"); if (!b || !ready) return;
+    const p = b.dataset.p as Person, m = b.dataset.m!;
+    if (b.classList.contains("jbtn")) startJoint(m);
+    else if (b.classList.contains("rxb")) openReact(p, m, b.closest<HTMLElement>(".meal")!);
+    else { const k = p + "_" + m; clearTimeout(timers[k]); delete timers[k]; out[k] = !out[k]; dirty[k] = true; save(p, m, ctx.day, ta(p, m).value, hr(p, m).value); syncCopy(p, m); }
+  });
+  // apagar o texto todo de uma refeição: dá para desfazer
+  let before: { k: string; s: Snap; day: string } | null = null;
+  $("grid").addEventListener("focusin", e => { const t = e.target; if (t instanceof HTMLTextAreaElement) { const p = t.dataset.p as Person, m = t.dataset.m!; before = { k: p + "_" + m, s: snap(p, m), day: ctx.day }; } });
+  $("grid").addEventListener("focusout", e => {
+    const t = e.target, b = before; if (!(t instanceof HTMLTextAreaElement) || !b) return;
+    const p = t.dataset.p as Person, m = t.dataset.m!; before = null;
+    if (b.k === p + "_" + m && b.day === ctx.day && b.s.text.trim().length > 2 && !t.value.trim() && !skip[b.k]) undoToast("Refeição apagada", () => restore(b.day, p, m, b.s));
+  });
   $("phin").addEventListener("change", addPhoto);
   $("phdlg").addEventListener("click", () => $<HTMLDialogElement>("phdlg").close());
   $("v-dia").addEventListener("focusin", e => { const t = e.target; if (t instanceof HTMLTextAreaElement) showSug(t.dataset.p as Person, t.dataset.m!); });
@@ -122,10 +140,47 @@ const addDay = (n: number) => { const d = parse(ctx.day); d.setDate(d.getDate() 
 // Ao abrir um, o anterior fecha; a página acerta-se para o cartão tocado não fugir do dedo.
 function setOpen(card: HTMLElement | null) {
   const was = document.querySelector<HTMLElement>(".meal.open"); if (was === card) return;
+  if (joint && card !== ta(ctx.me, joint.m).closest(".meal")) endJoint();
   const y = card?.getBoundingClientRect().top;
   was?.classList.remove("open"); card?.classList.add("open");
   for (const c of [was, card]) { const t = c?.querySelector("textarea"); if (t) grow(t); }
   if (card && y !== undefined) scrollBy(0, card.getBoundingClientRect().top - y);
+}
+
+// "Comemos juntos": um só cartão para os dois; o que se escreve nele grava-se nas duas refeições.
+// Só arranca com as duas vazias, e nunca escreve por cima do que o outro entretanto escreveu.
+let joint: { m: string; last: string } | null = null;
+const sig = (p: Person, m: string) => JSON.stringify([ta(p, m).value, hr(p, m).value, !!skip[p + "_" + m]]);
+function startJoint(m: string) {
+  setOpen(null); const me = ctx.me;
+  if (filled(me, m) || filled(other(me), m)) return;
+  setOpen(ta(me, m).closest<HTMLElement>(".meal")); // abrir antes de juntar: um cartão escondido não tem posição e a página saltava
+  joint = { m, last: sig(other(me), m) };
+  ta(me, m).closest(".mrow")!.classList.add("joint"); showNames(); ta(me, m).focus();
+}
+function endJoint() {
+  const j = joint, me = ctx.me; if (!j) return;
+  const k = me + "_" + j.m;
+  if (timers[k]) { clearTimeout(timers[k]); delete timers[k]; save(me, j.m, ctx.day, ta(me, j.m).value, hr(me, j.m).value, "guardado", !!skip[k]); }
+  joint = null; ta(me, j.m).closest(".mrow")!.classList.remove("joint"); showNames(); growAll();
+}
+function mirror(p: Person, m: string) {
+  const o = other(p), k = p + "_" + m, ko = o + "_" + m; if (!joint || sig(o, m) !== joint.last) return;
+  ta(o, m).value = ta(p, m).value; hr(o, m).value = hr(p, m).value; skip[ko] = !!skip[k]; out[ko] = !!out[k]; tmark(o, m); dirty[ko] = true;
+  joint.last = sig(o, m);
+  save(o, m, ctx.day, ta(o, m).value, hr(o, m).value, "guardado", skip[ko]); syncCopy(o, m);
+}
+
+// Desfazer: guarda como estava a refeição e volta a pô-la, mesmo que já se esteja noutro dia.
+type Snap = { text: string; time: string; skip: boolean; out: boolean; photo?: string };
+const snap = (p: Person, m: string): Snap => { const k = p + "_" + m; return { text: ta(p, m).value, time: hr(p, m).value, skip: !!skip[k], out: !!out[k], photo: photos[k] }; };
+function restore(date: string, p: Person, m: string, s: Snap) {
+  const k = p + "_" + m;
+  if (s.photo) ctx.store.putPhoto({ date, p, m, data: s.photo, at: Date.now() }).catch(console.error);
+  if (date !== ctx.day) { const e: Entry = { date, p, m, text: s.text, time: s.time, skip: s.skip || undefined, out: s.out || undefined, at: Date.now() }; noteSaved(e); ctx.store.put(e).catch(console.error); return; }
+  clearTimeout(timers[k]); delete timers[k];
+  ta(p, m).value = s.text; hr(p, m).value = s.time; skip[k] = s.skip; out[k] = s.out; if (s.photo) photos[k] = s.photo; tmark(p, m); dirty[k] = true;
+  save(p, m, date, s.text, s.time, "reposto", s.skip); syncCopy(p, m);
 }
 
 export function setShow(s: typeof ctx.show) {
@@ -148,7 +203,8 @@ function showNames() {
   for (const p of P) {
     $(`s-${p}`).innerHTML = (ctx.avatars[p] ? avatar(p) : "") + "<span></span>"; $(`s-${p}`).lastElementChild!.textContent = ctx.names[p];
     for (const [m, l] of M) {
-      $(`pn-${p}-${m}`).textContent = ctx.names[p];
+      $(`pn-${p}-${m}`).textContent = joint?.m === m ? `${ctx.names[ctx.me]} e ${ctx.names[other(ctx.me)]}` : ctx.names[p];
+      if (ready) syncCopy(p, m);
       hr(p, m).setAttribute("aria-label", `Hora do ${l.toLowerCase()} de ${ctx.names[p]}`);
       ta(p, m).setAttribute("aria-label", `${l} de ${ctx.names[p]}`);
       copyLabel(p, m);
@@ -174,6 +230,10 @@ function syncCopy(p: Person, m: string) {
   card.classList.toggle("skip", !!skip[k]);
   card.classList.toggle("full", ready && !skip[k] && filled(p, m)); // escrita: fechada mostra só hora e texto
   card.classList.toggle("empty", ready && !filled(p, m) && !photos[k]); // vazio: só a caixa de texto
+  const on = ready && !skip[k] && filled(p, m);
+  $(`o-${p}-${m}`).hidden = !on; $(`o-${p}-${m}`).setAttribute("aria-pressed", String(!!out[k])); $(`ot-${p}-${m}`).hidden = !on || !out[k];
+  $(`r-${p}-${m}`).hidden = !on || p === ctx.me;
+  $(`j-${m}`).hidden = !ready || !!joint || filled("a", m) || filled("b", m);
   $(`k-${p}-${m}`).hidden = !ready || filled(p, m) || !!photos[k]; // "Não comi" só com a refeição vazia
   $(`pb-${p}-${m}`).hidden = !ready || !!skip[k] || !!photos[k];
   const box = $(`f-${p}-${m}`); box.hidden = !photos[k] || !!skip[k];
@@ -184,7 +244,7 @@ function syncCopy(p: Person, m: string) {
 function fill(p: Person, m: string, e: Entry | null) {
   const t = ta(p, m), h = hr(p, m), s = st(p, m), k = p + "_" + m;
   const focused = document.activeElement === t || document.activeElement === h;
-  if (!focused && !dirty[k]) { t.value = e ? e.text : ""; h.value = e?.time || ""; skip[k] = !!e?.skip; grow(t); tmark(p, m); }
+  if (!focused && !dirty[k]) { t.value = e ? e.text : ""; h.value = e?.time || ""; skip[k] = !!e?.skip; out[k] = !!e?.out; grow(t); tmark(p, m); }
   if (!dirty[k]) { s.className = e?.at ? "done" : ""; s.textContent = e && e.at ? (e.skip ? "marcado às " : "escrito às ") + hm(e.at) : ""; }
   syncCopy(p, m);
 }
@@ -214,6 +274,7 @@ export function subscribe() {
     for (const p of P) for (const [m] of M) syncCopy(p, m);
   });
   watchWaterDay();
+  watchReactDay();
   yesterday();
 }
 
@@ -222,7 +283,8 @@ const seq: Record<string, number> = {}; // só a última gravação mexe no esta
 function save(p: Person, m: string, date: string, text: string, time: string, note = "guardado", sk = false) {
   // uma refeição só com foto também fica registada (texto vazio), para contar no dia
   const k = p + "_" + m, has = sk || !!(text.trim() || time || (date === ctx.day && photos[k0(p, m)]));
-  const e: Entry = { date, p, m, text: sk ? "" : text, time: sk ? "" : time, skip: sk || undefined, at: Date.now() };
+  if (date === ctx.day && (!has || sk)) out[k] = false;
+  const e: Entry = { date, p, m, text: sk ? "" : text, time: sk ? "" : time, skip: sk || undefined, out: (date === ctx.day && out[k]) || undefined, at: Date.now() };
   const my = (seq[k] = (seq[k] ?? 0) + 1), mine = () => date === ctx.day && seq[k] === my && !timers[k];
   const was = progress(p);
   noteSaved(has ? e : { date, p, m }); after(p, was);
@@ -233,6 +295,7 @@ function save(p: Person, m: string, date: string, text: string, time: string, no
     console.error(err); msg("Não foi possível guardar uma refeição. Confirma e escreve outra vez.");
     if (mine()) { delete dirty[k]; st(p, m).className = ""; st(p, m).textContent = "erro ao guardar"; }
   });
+  if (joint?.m === m && p === ctx.me && date === ctx.day) mirror(p, m);
 }
 
 function showSug(p: Person, m: string) {
@@ -265,15 +328,16 @@ function onCopy(e: Event) {
     setTimeout(() => b.classList.contains("warn") && copyLabel(p, m), 4000);
     return;
   }
-  const ko = o + "_" + m;
+  const ko = o + "_" + m, old = filled(o, m) ? snap(o, m) : null, day = ctx.day;
   clearTimeout(timers[ko]); delete timers[ko];
-  dest.value = sk ? "" : text; hr(o, m).value = sk ? "" : time; skip[ko] = sk; grow(dest); tmark(o, m); dirty[ko] = true;
+  dest.value = sk ? "" : text; hr(o, m).value = sk ? "" : time; skip[ko] = sk; out[ko] = !sk && !!out[p + "_" + m]; grow(dest); tmark(o, m); dirty[ko] = true;
   const ph = photos[p + "_" + m];
   if (ph && !sk) photos[ko] = ph; // antes de gravar, para contar mesmo sem texto
   save(o, m, ctx.day, dest.value, hr(o, m).value, "copiado", sk);
   if (ph && !sk) { ctx.store.putPhoto({ date: ctx.day, p: o, m, data: ph, at: Date.now() }).catch(console.error); }
   syncCopy(o, m);
-  b.classList.remove("warn"); b.textContent = "Copiado ✓"; setTimeout(() => copyLabel(p, m), 1500);
+  if (old && (old.text !== dest.value || old.time !== hr(o, m).value || old.skip !== sk)) undoToast(`Refeição de ${ctx.names[o]} substituída`, () => restore(day, o, m, old));
+  b.classList.remove("warn"); b.textContent = "Copiado"; setTimeout(() => copyLabel(p, m), 1500);
 }
 
 export function flush() {
@@ -301,25 +365,27 @@ function onPhoto(e: Event) {
   if (add && ready) { phTarget = [add.dataset.p as Person, add.dataset.m!]; const i = $<HTMLInputElement>("phin"); i.value = ""; i.click(); }
   if (view) { const k = view.dataset.p + "_" + view.dataset.m; $<HTMLImageElement>("phbig").src = photos[k]; $<HTMLDialogElement>("phdlg").showModal(); }
   if (rm) {
-    if (!rm.classList.contains("warn")) { rm.classList.add("warn"); rm.textContent = "Tirar?"; setTimeout(() => { rm.classList.remove("warn"); rm.textContent = "×"; }, 3000); return; }
-    const p = rm.dataset.p as Person, m = rm.dataset.m!;
+    const p = rm.dataset.p as Person, m = rm.dataset.m!, old = snap(p, m), day = ctx.day;
     delete photos[p + "_" + m]; syncCopy(p, m);
     ctx.store.delPhoto(ctx.day, p, m).catch(console.error);
     if (!filled(p, m)) save(p, m, ctx.day, "", ""); // era só a foto: a refeição volta a vazia
+    undoToast("Foto tirada", () => restore(day, p, m, old));
   }
 }
 async function addPhoto() {
   const f = $<HTMLInputElement>("phin").files?.[0], tg = phTarget; if (!f || !tg) return;
-  const [p, m] = tg, date = ctx.day, k = p + "_" + m;
+  const [p, m] = tg, date = ctx.day, k = p + "_" + m, o = joint?.m === m && p === ctx.me ? other(p) : null; // foto dos dois
   st(p, m).className = ""; st(p, m).textContent = "a preparar foto…";
   try {
     const data = await shrink(f);
     const ph: Photo = { date, p, m, data, at: Date.now() };
     if (date === ctx.day) {
       const bare = !ta(p, m).value.trim() && !hr(p, m).value;
-      photos[k] = data; syncCopy(p, m);
+      photos[k] = data; if (o) photos[o + "_" + m] = data;
+      syncCopy(p, m);
       if (bare) save(p, m, date, "", "");
     } else if (!(await ctx.store.range(date, date)).some(e => e.p === p && e.m === m)) ctx.store.put({ date, p, m, text: "", time: "", at: Date.now() }).catch(console.error);
+    if (o) ctx.store.putPhoto({ ...ph, p: o }).catch(console.error);
     const ok = await localOk(ctx.store.putPhoto(ph), 6000);
     if (date === ctx.day) { st(p, m).className = "ok"; st(p, m).textContent = (ok ? "foto guardada " : "foto no telemóvel ") + hm(Date.now()); }
   } catch (err) { console.error(err); if (date === ctx.day) st(p, m).textContent = "não deu para guardar a foto"; }
