@@ -261,31 +261,38 @@ function fill(p: Person, m: string, e: Entry | null) {
 function enable(on: boolean) { document.querySelectorAll<HTMLTextAreaElement | Hora24>("#grid textarea, #grid hora-24").forEach(t => (t.disabled = !on)); }
 
 const OFF = "Sem ligação. O que escreveres fica no telemóvel e segue quando a internet voltar.";
-export function subscribe() {
-  unsub?.(); ready = false; enable(false);
-  // apagar as fotos do dia anterior ANTES de encher os cartões; senão ficam à vista até a internet responder
-  unsubPh?.(); unsubPh = null; for (const k in photos) delete photos[k];
-  for (const p of P) for (const [m] of M) fill(p, m, null);
+let offT = 0, fresh: ((ok: boolean) => void) | null = null;
+// Puxar para atualizar: grava o que falta e volta a pedir o mesmo dia, sem esvaziar nem fechar cartões.
+// Acaba com true quando chegam os dados do servidor.
+export const refreshDay = () => new Promise<boolean>(r => { flush(); fresh?.(false); fresh = r; subscribe(ready); });
+export function subscribe(keep = false) {
+  unsub?.(); unsubPh?.(); unsubPh = null; clearTimeout(offT);
+  if (!keep) {
+    ready = false; enable(false);
+    // apagar as fotos do dia anterior ANTES de encher os cartões; senão ficam à vista até a internet responder
+    for (const k in photos) delete photos[k];
+    for (const p of P) for (const [m] of M) fill(p, m, null);
+  }
   const myDay = ctx.day;
-  const tm = setTimeout(() => msg(OFF), 10000);
+  const tm = offT = window.setTimeout(() => msg(OFF), 10000);
   // sem rede, um dia que nunca foi aberto não responde: deixa escrever na mesma
   setTimeout(() => { if (myDay === ctx.day && !ready && !navigator.onLine) { ready = true; enable(true); for (const p of P) for (const [m] of M) syncCopy(p, m); msg(OFF); } }, 1500);
   unsub = ctx.store.watchDay(myDay, (list, fromCache) => {
     if (myDay !== ctx.day) return;
-    if (!fromCache) { clearTimeout(tm); msg(); noteDay(myDay, list); drawRings(); }
+    if (!fromCache) { clearTimeout(tm); msg(); noteDay(myDay, list); drawRings(); fresh?.(true); fresh = null; }
     const by = new Map(list.map(e => [e.p + "_" + e.m, e]));
-    if (!ready) { ready = true; enable(true); }
+    if (!ready || keep) { ready = true; enable(true); }
     for (const p of P) for (const [m] of M) fill(p, m, by.get(p + "_" + m) ?? null);
-  }, e => { clearTimeout(tm); console.error(e); msg("Sem acesso aos dados. Confirma que entraste com a conta certa."); enable(false); });
+  }, e => { clearTimeout(tm); console.error(e); msg("Sem acesso aos dados. Confirma que entraste com a conta certa."); enable(false); fresh?.(false); fresh = null; });
   unsubPh = ctx.store.watchPhotos(myDay, list => {
     if (myDay !== ctx.day) return;
     for (const k in photos) delete photos[k];
     for (const ph of list) photos[ph.p + "_" + ph.m] = ph.data;
     for (const p of P) for (const [m] of M) syncCopy(p, m);
   });
-  watchWaterDay();
-  watchReactDay();
-  yesterday();
+  watchWaterDay(keep);
+  watchReactDay(keep);
+  if (!keep) yesterday();
 }
 
 const k0 = (p: Person, m: string) => p + "_" + m;

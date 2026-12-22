@@ -84,12 +84,11 @@ function write(w: Water) {
     .finally(() => { if (unsent[k] === w) delete unsent[k]; });
 }
 
-export function watchWaterDay() {
-  document.querySelectorAll(".wmore").forEach(x => x.remove());
+export function watchWaterDay(keep = false) { // keep: o mesmo dia outra vez, sem passar pelo zero
+  if (!keep) document.querySelectorAll(".wmore").forEach(x => x.remove());
   unsub?.();
   const day = ctx.day;
-  for (const p of P) cur[p] = unsent[`${day}_${p}`] ?? null;
-  render();
+  if (!keep) { for (const p of P) cur[p] = unsent[`${day}_${p}`] ?? null; render(); }
   unsub = ctx.store.watchWater(day, list => {
     if (day !== ctx.day) return;
     for (const p of P) {
