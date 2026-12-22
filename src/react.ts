@@ -13,8 +13,8 @@ function draw() {
     b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
   });
 }
-export function watchReactDay() {
-  unsub?.(); reacts = {}; close(); draw();
+export function watchReactDay(keep = false) {
+  unsub?.(); if (!keep) { reacts = {}; close(); draw(); }
   const day = ctx.day;
   unsub = ctx.store.watchReacts(day, l => { if (day !== ctx.day) return; reacts = Object.fromEntries(l.map(r => [r.p + "_" + r.m, r.e])); draw(); });
 }
