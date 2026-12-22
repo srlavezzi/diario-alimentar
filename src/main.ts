@@ -11,6 +11,7 @@ import { initReport, watchNextData, drawNext } from "./report";
 import { loadSuggest } from "./suggest";
 import { applyLook, initLook } from "./look";
 import { drawSpecial, initDates, watchDates } from "./dates";
+import { festBye, festExtra, festNames, forgetFest } from "./special";
 import { initReact } from "./react";
 import { drawRings } from "./ring";
 import { initSearch } from "./search";
@@ -61,7 +62,7 @@ $("nf").addEventListener("submit", e => {
 });
 
 $("gin").addEventListener("click", () => store.signIn().catch(e => { console.error(e); msg("Não foi possível entrar. Tenta outra vez."); }));
-$("out").addEventListener("click", () => { $<HTMLDialogElement>("odlg").close(); try { localStorage.removeItem("hello"); } catch {} helloOk = false; store.signOut(); });
+$("out").addEventListener("click", () => { $<HTMLDialogElement>("odlg").close(); try { localStorage.removeItem("hello"); } catch {} helloOk = false; forgetFest(); store.signOut(); });
 
 // Cópia de segurança: junta tudo num ficheiro e só depois se escolhe onde o guardar.
 let copyFile: Blob | null = null;
@@ -81,11 +82,11 @@ $("cclose").addEventListener("click", () => $<HTMLDialogElement>("cdlg").close()
 
 // Abertura: a animação está no style.css; sai quando acaba e já se sabe quem entrou. Um toque salta-a.
 const splash = document.getElementById("splash"), CALM = matchMedia("(prefers-reduced-motion:reduce)").matches;
-function openSplash() { if (!splash || splash.classList.contains("bye")) return; splash.classList.add("bye"); setTimeout(() => splash.remove(), 700); }
+function openSplash() { if (!splash || splash.classList.contains("bye")) return; splash.classList.add("bye"); setTimeout(() => splash.remove(), festBye()); }
 let known = false;
-function endSplash() { if (known) return; known = true; setTimeout(openSplash, Math.max(0, (CALM ? 500 : 1650) - (performance.now() - ((window as any).sp0 ?? 0)))); }
+function endSplash() { if (known) return; known = true; setTimeout(openSplash, Math.max(0, (CALM ? 500 : 1650) + festExtra - (performance.now() - ((window as any).sp0 ?? 0)))); }
 splash?.addEventListener("click", () => { if (known) openSplash(); });
-onCtx(() => { if (started && helloOk) try { localStorage.setItem("hello", ctx.names[ctx.me]); } catch {} });
+onCtx(() => { if (started && helloOk) try { localStorage.setItem("hello", ctx.names[ctx.me]); } catch {} if (started && helloOk) festNames(); });
 
 let helloOk = false; // só depois de saber quem sou e os nomes verdadeiros
 let started = false, stops: (() => void)[] = [];

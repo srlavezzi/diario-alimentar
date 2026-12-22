@@ -26,7 +26,7 @@
   </svg></div>
   <p id="hello"></p>
 </div>
-<script>window.sp0=performance.now();try{var n=localStorage.getItem("hello"),h=new Date().getHours();if(n)document.getElementById("hello").textContent=(h<5||h>=20?"Boa noite":h<12?"Bom dia":"Boa tarde")+", "+n}catch(e){}</script>
+<script>window.sp0=performance.now();try{var n=localStorage.getItem("hello"),h=new Date().getHours();if(n)document.getElementById("hello").textContent=(h<5||h>=20?"Boa noite":h<12?"Bom dia":"Boa tarde")+", "+n;var f=JSON.parse(localStorage.getItem("fest")||"{}")[new Date(Date.now()-18e6).toDateString()];if(f&&f.t){document.getElementById("hello").textContent=f.t;document.getElementById("splash").dataset.fest=f.n?"n":"1"}}catch(e){}</script>
 <div id="party" role="status" hidden></div>
 <header><div class="in">
   <div class="top">
@@ -75,6 +75,7 @@
   <section class="view" id="v-perfil">
     <div class="pfs" id="bwho" role="group" aria-label="Perfil"></div>
     <p class="ptoday" id="ptoday"></p>
+    <p class="together" id="together" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.500 2 12 2 8a5.300 5.300 0 0 1 10-2.500Z"/><path d="M12 5.500A5.300 5.300 0 0 1 22 8c0 4-3 7.500-10 13Z"/></svg><span></span></p>
     <div id="pbody">
       <div class="stats" id="bstats"></div>
       <p class="note" id="bnote" hidden>Por baixo de cada valor: a diferença desde a primeira medição.</p>

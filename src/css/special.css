@@ -1,0 +1,24 @@
+/* abertura em dia de festa (data-fest vem do index.html; "n" = namoro) */
+#confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;contain:strict}
+#confetti>*{position:absolute;left:0;top:0;background:currentColor;will-change:transform,opacity}
+#confetti>svg{background:none;fill:currentColor;stroke:none}
+#confetti.bye{animation:spbye .35s forwards}
+#splash[data-fest] #hello{font-size:30px;font-weight:700;line-height:1.15;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
+#splash[data-fest]:not(.bye) #hello.ltr{animation:none}
+#hello b{display:inline-block;font-weight:inherit;max-width:100%}
+#hello b i{display:inline-block;font-style:normal;animation:fltr .55s cubic-bezier(.25,1.5,.45,1) backwards}
+@keyframes fltr{from{opacity:0;transform:translateY(22px) scale(.5) rotate(-8deg)}45%{opacity:1}}
+/* o logótipo encolhe e dispara; no namoro bate como um coração */
+#splash[data-fest]:not(.bye) .spl{animation:fkick .75s 1.02s ease-out}
+#splash[data-fest=n]:not(.bye) .spl{animation:fbeat .95s 1.06s ease-in-out}
+@keyframes fkick{16%{transform:scale(.9)}40%{transform:scale(1.1)}68%{transform:scale(.98)}100%{transform:none}}
+@keyframes fbeat{10%{transform:scale(.94)}26%{transform:scale(1.12)}44%{transform:scale(.99)}62%{transform:scale(1.07)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){#splash[data-fest]:not(.bye) .spl{animation:none}#confetti{animation:sphic .4s ease-out}#confetti>*{will-change:auto}@keyframes sphic{from{opacity:0}}}
+
+/* contador do namoro, no Perfil: um coração com a metade de cada um */
+.ptoday:has(+.together:not([hidden])){margin-bottom:2px}
+.together{display:flex;align-items:center;justify-content:center;gap:7px;margin:0 0 20px;font-size:14px;color:var(--mut);text-align:center}
+.together[hidden]{display:none}
+.together svg{flex:none;width:15px;height:15px;stroke:none;animation:fbeat .95s .25s ease-in-out}
+.together path{fill:var(--ca)}.together path+path{fill:var(--cb)}
+@media(prefers-reduced-motion:reduce){.together svg{animation:none}}

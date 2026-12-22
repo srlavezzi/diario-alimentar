@@ -1,27 +1,40 @@
 // Datas especiais: no próprio dia, o topo da app muda (nome da data e bandeirinhas nas vossas cores).
 import type { Special } from "./store";
 import { $, ctx, fmtDay, msg, onCtx, parse, today } from "./util";
+import { keepFest, type Fest } from "./special";
+import { together } from "./together";
 
 type Fixed = "a" | "b" | "n";
 const FIXED: Fixed[] = ["a", "b", "n"];
-let list: Special[] = [];
+let list: Special[] = [], loaded = false;
 const leap = (y: number) => new Date(y, 1, 29).getMonth() === 1;
 const on = (d: string, y: number) => `${y}-${d === "02-29" && !leap(y) ? "02-28" : d}`; // 29 de fevereiro festeja-se a 28 nos outros anos
 const nextOn = (d: string) => { const t = today(), y = +t.slice(0, 4); return on(d, y) >= t ? on(d, y) : on(d, y + 1); };
 const left = (d: string) => Math.round((+parse(nextOn(d)) - +parse(today())) / 864e5); // dias que faltam
 const when = (d: string) => { const n = left(d); return n === 0 ? "é hoje" : n === 1 ? "é amanhã" : `daqui a ${n} dias`; };
-const years = (x: Special) => +nextOn(x.d).slice(0, 4) - (x.y ?? 0);
+const years = (x: Special, y = +nextOn(x.d).slice(0, 4)) => y - (x.y ?? 0);
 const anos = (n: number) => `${n} ${n === 1 ? "ano" : "anos"}`;
-const title = (x: Special) => (x.k === "n" ? (years(x) > 0 ? `${anos(years(x))} de namoro` : "Namoro") : x.k ? `Parabéns, ${ctx.names[x.k]}` : x.t);
-export const special = () => list.filter(x => left(x.d) === 0).map(title).join(" e ");
+const title = (x: Special, y?: number) => (x.k === "n" ? (years(x, y) > 0 ? `${anos(years(x, y))} de namoro` : "Namoro") : x.k ? `Parabéns, ${ctx.names[x.k]}` : x.t);
+export const special = () => list.filter(x => left(x.d) === 0).map(x => title(x)).join(" e ");
+// dias de festa deste ano e dos dois seguintes, para a abertura (special.ts)
+function fest(): Fest {
+  const o: Fest = {}, t = today(), y0 = +t.slice(0, 4);
+  for (const y of [y0, y0 + 1, y0 + 2]) for (const x of list) {
+    const d = on(x.d, y); if (d < t) continue;
+    const k = parse(d).toDateString(), v = o[k]; o[k] = { t: (v ? v.t + " e " : "") + title(x, y), ...(v?.n || x.k === "n" ? { n: 1 as const } : {}) };
+  }
+  return o;
+}
 export function drawSpecial() {
   const t = special(), h = $("flags");
   if (document.body.dataset.view === "dia") $("title").textContent = t || "Diário";
   h.hidden = !t;
+  const n = list.find(x => x.k === "n"), j = n?.y ? together(`${n.y}-${n.d}`, today()) : "";
+  $("together").hidden = !j; $("together").querySelector("span")!.textContent = j;
   if (t && !h.innerHTML) h.innerHTML = Array.from({ length: 24 }, (_, i) => `<i style="background:var(--${["ca", "mut", "cb"][i % 3]});animation-delay:${i * 18}ms"></i>`).join("");
 }
 function draw() {
-  const ul = $("dlist"), rest = list.filter(x => !x.k); drawSpecial();
+  const ul = $("dlist"), rest = list.filter(x => !x.k); drawSpecial(); if (loaded) keepFest(fest());
   for (const k of FIXED) {
     const x = list.find(y => y.k === k), i = $<HTMLInputElement>("df-" + k), n = x ? years(x) : 0;
     $("dn-" + k).textContent = k === "n" ? "Início do namoro" : `Nascimento de ${ctx.names[k]}`;
@@ -58,4 +71,4 @@ export function initDates() {
     save([...list, { d: d.slice(5), t }]); $<HTMLFormElement>("df").reset();
   });
 }
-export const watchDates = () => ctx.store.watchDates(l => { list = l; draw(); });
+export const watchDates = () => ctx.store.watchDates(l => { list = l; loaded = true; draw(); });
