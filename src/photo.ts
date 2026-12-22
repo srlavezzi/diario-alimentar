@@ -12,12 +12,12 @@ async function load(file: File): Promise<HTMLImageElement> {
   } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
 }
 
-// Foto de perfil: quadrado do centro, pequeno.
-export async function square(file: File): Promise<string> {
-  const img = await load(file), s = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement("canvas");
-  c.width = c.height = 320;
-  c.getContext("2d")!.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, 320, 320);
-  return c.toDataURL("image/jpeg", 0.82);
+// Foto aberta num canvas, com 1600 px no máximo (as do iPhone são enormes e o zoom ficava lento).
+export async function bitmap(file: File): Promise<HTMLCanvasElement> {
+  const img = await load(file), k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  return c;
 }
 
 export async function shrink(file: File): Promise<string> {

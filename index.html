@@ -63,7 +63,7 @@
     <div class="pfs" id="bwho" role="group" aria-label="Perfil"></div>
     <div id="pbody">
       <div class="stats" id="bstats"></div>
-      <div class="chips more-pick" id="bmore" hidden></div>
+      <p class="note" id="bnote" hidden>Por baixo de cada valor: a diferença desde a primeira medição.</p>
       <div class="card chart" id="bchart"></div>
       <button class="primary wide" id="bnew">Nova medição</button>
       <h3 class="sec">Medições</h3>
@@ -142,6 +142,13 @@
   <button type="button" class="srow" id="names">Mudar nomes</button>
   <button class="srow mut" value="x">Cancelar</button>
 </form></dialog>
+<dialog id="crdlg">
+  <h3>Acertar a foto</h3>
+  <div class="crop" id="crop" tabindex="0" role="group" aria-label="Arrasta para mover, afasta dois dedos para aumentar"></div>
+  <p class="note crhint">Arrasta para mover. Usa dois dedos para o zoom.</p>
+  <input type="range" id="czoom" min="0" max="1" step="0.005" value="0" aria-label="Zoom">
+  <div class="actions two"><button class="ghost" type="button" id="crno">Cancelar</button><button class="primary" type="button" id="crok">Guardar foto</button></div>
+</dialog>
 <dialog id="qdlg" class="full">
   <div class="pbar qbar"><input id="qin" type="search" placeholder="Procurar um alimento" aria-label="Procurar um alimento" autocomplete="off" enterkeyhint="search"><button class="ghost sm" type="button" id="qclose">Fechar</button></div>
   <div class="qres" id="qres"></div>

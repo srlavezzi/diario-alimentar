@@ -17,10 +17,10 @@ export const FIELD: Record<BodyField, Meta> = {
   belly: { l: "Barriga", s: "Barriga", u: "cm", lo: 30, hi: 300, ph: "90" },
   hip: { l: "Anca", s: "Anca", u: "cm", lo: 30, hi: 300, ph: "100" },
 };
-const MAIN: BodyField[] = ["kg", "fat", "waist"];
-const MORE: BodyField[] = ["muscle", "bmi", "visceral", "chest", "belly", "hip"];
+// Todas à vista, três por linha: composição, medidas de baixo, e o resto.
+const TILES: BodyField[] = ["kg", "fat", "muscle", "waist", "belly", "hip", "chest", "bmi", "visceral"];
 
-let list: Body[] = [], metric: BodyField = "kg", who: Person = "a", chose = false, openRow = "", moreOpen = false, allRows = false;
+let list: Body[] = [], metric: BodyField = "kg", who: Person = "a", chose = false, openRow = "", allRows = false;
 export const bodyList = () => list;
 
 export const fmt = (f: BodyField, v: number) =>
@@ -36,8 +36,7 @@ function delta(f: BodyField, a: number, b: number) {
 export function initBody() {
   
   const inp = (f: BodyField) => `<label>${FIELD[f].l}${unit(f) ? ` (${unit(f)})` : ""}<input id="b-${f}" inputmode="decimal" autocomplete="off" placeholder="Ex.: ${FIELD[f].ph}"></label>`;
-  $("bform").innerHTML = `<div class="mgrid">${inp("kg")}${inp("waist")}</div>` +
-    `<details class="more" id="bdet"><summary>Mais medidas</summary><div class="mgrid">${["bmi", "fat", "muscle", "visceral", "chest", "belly", "hip"].map(f => inp(f as BodyField)).join("")}</div></details>`;
+  $("bform").innerHTML = `<div class="mgrid">${TILES.map(inp).join("")}</div>`;
 
   $("bwho").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-p]"); if (!b) return;
@@ -58,12 +57,7 @@ export function initBody() {
   for (const ev of ["pointerleave", "pointercancel"]) ch.addEventListener(ev, () => probe(null));
   $("bstats").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-f]"); if (!b) return;
-    if (b.dataset.f === "more") { moreOpen = !moreOpen; draw(); return; }
-    metric = b.dataset.f as BodyField; if (MAIN.includes(metric)) moreOpen = false; draw();
-  });
-  $("bmore").addEventListener("click", e => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-f]"); if (!b) return;
-    metric = b.dataset.f as BodyField; moreOpen = false; draw();
+    metric = b.dataset.f as BodyField; draw();
   });
   $("blist").addEventListener("click", e => {
     const t = e.target as HTMLElement;
@@ -82,7 +76,7 @@ export function initBody() {
     $("btitle").textContent = "Nova medição · " + ctx.names[who];
     $<HTMLInputElement>("bdate").value = today();
     for (const f of BODY_FIELDS) $<HTMLInputElement>(`b-${f}`).value = "";
-    $<HTMLDetailsElement>("bdet").open = false; $("bmsg").textContent = "";
+    $("bmsg").textContent = "";
     dlg.showModal();
   });
   const place = (home: boolean) => $("bplace").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.h === "1") === home)));
@@ -135,18 +129,15 @@ function draw() {
   $("pgoalv").textContent = liters(ctx.goals[who]);
 
   const rec = mine();
-  const tile = (f: BodyField, extraCls = "") => {
+  const tile = (f: BodyField) => {
     const ps = rec.filter(b => b[f] !== undefined), last = ps.at(-1), first = ps[0];
-    return `<button class="stat${f === metric ? " on" : ""}${extraCls}" data-f="${f}" aria-pressed="${f === metric}">` +
+    return `<button class="stat${f === metric ? " on" : ""}" data-f="${f}" ${last ? "" : "disabled"} aria-pressed="${f === metric}">` +
       `<span class="lbl">${FIELD[f].l}</span>` +
       `<span class="big">${last ? num(f, last[f]!) : "—"}<small>${last ? unit(f) : ""}</small></span>` +
-      `<span class="sub">${last && first && last !== first ? `${delta(f, first[f]!, last[f]!)} desde ${short(first.date)}` : last ? "uma medição" : "sem dados"}</span></button>`;
+      `<span class="sub">${last && first && last !== first ? delta(f, first[f]!, last[f]!) : last ? "1 medição" : "sem dados"}</span></button>`;
   };
-  const extra = MORE.includes(metric) ? tile(metric, " pick") : `<button class="stat more${moreOpen ? " open" : ""}" data-f="more" aria-expanded="${moreOpen}"><span class="lbl">Mais</span><span class="big">+</span><span class="sub">outras medidas</span></button>`;
-  $("bstats").innerHTML = MAIN.map(f => tile(f)).join("") + extra;
-  const mb = $("bmore");
-  mb.hidden = !moreOpen && !MORE.includes(metric);
-  mb.innerHTML = MORE.map(f => `<button class="chip${f === metric ? " on" : ""}" data-f="${f}" ${rec.some(b => b[f] !== undefined) ? "" : "disabled"}>${FIELD[f].l}</button>`).join("");
+  $("bstats").innerHTML = TILES.map(tile).join("");
+  $("bnote").hidden = rec.length < 2;
 
   drawChart();
 
