@@ -162,17 +162,6 @@ export function makePdf(d: Data): Blob {
   return doc.output("blob");
 }
 
-// Partilhar o PDF (no iPhone abre a folha de partilha: WhatsApp, Mail, Ficheiros...). Senão, descarrega.
-export async function sendPdf(blob: Blob, name: string) {
-  const file = new File([blob], name, { type: "application/pdf" });
-  if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: "Diário alimentar" }); return; }
-    catch (e) { if ((e as Error).name === "AbortError") return; }
-  }
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
-  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-}
-
 // Pré-visualização: desenha as páginas do PDF dentro da app (pdf.js).
 export async function previewPdf(blob: Blob, box: HTMLElement) {
   const pdfjs = await import("pdfjs-dist");

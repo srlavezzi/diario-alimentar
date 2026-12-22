@@ -1,9 +1,10 @@
 // Armazenamento em memória só para testar a interface localmente (?demo).
 import { docId, type Body, type Entry, type Goals, type Photo, type Names, type ShopItem, type Store, type Water } from "./store";
+import { DAY_START_H } from "./util";
 
 export function demoStore(): Store {
   const pad = (n: number) => String(n).padStart(2, "0");
-  const ago = (n: number) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const ago = (n: number) => { const d = new Date(Date.now() - DAY_START_H * 3600_000); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
   const log = new Map<string, Entry>(), water = new Map<string, Water>(), body = new Map<string, Body>(), shop = new Map<string, ShopItem>(), photo = new Map<string, Photo>();
   let next = { date: (() => { const d = new Date(); d.setDate(d.getDate() + 14); return d.toISOString().slice(0, 10); })(), time: "10:30" };
   let names: Names = { a: "Ele", b: "Ela" }, goals: Goals = { a: 2500, b: 2000 };
@@ -59,5 +60,7 @@ export function demoStore(): Store {
     setShopDone: async (id, done) => { const s = shop.get(id); if (s) shop.set(id, { ...s, done }); fire(); },
     setShopNote: async (id, note) => { const s = shop.get(id); if (s) shop.set(id, { ...s, note }); fire(); },
     delShop: async id => { shop.delete(id); fire(); },
+    putShop: async it => { shop.set(it.id, it); fire(); },
+    exportAll: async () => ({ log: Object.fromEntries(log), water: Object.fromEntries(water), body: Object.fromEntries(body), shop: Object.fromEntries(shop), photo: Object.fromEntries(photo), config: { names, goals, next } }),
   };
 }

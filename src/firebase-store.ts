@@ -2,7 +2,7 @@ import { initializeApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, setDoc, deleteDoc, updateDoc, addDoc, onSnapshot, query, where, getDocs, getDoc,
+  collection, doc, setDoc, deleteDoc, updateDoc, addDoc, onSnapshot, query, where, getDocs, getDoc, getDocsFromServer, getDocFromServer,
 } from "firebase/firestore";
 import { firebaseConfig } from "./firebase-config";
 import { BODY_FIELDS, docId, type Body, type Entry, type Goals, type Photo, type Names, type Person, type ShopItem, type Store, type Water } from "./store";
@@ -18,7 +18,7 @@ export function firebaseStore(): Store {
   const log = collection(db, "log"), water = collection(db, "water"), body = collection(db, "body"), shop = collection(db, "shop"), photo = collection(db, "photo");
   const entry = (x: any): Entry => ({ date: String(x.date), p: per(x.p), m: String(x.m), text: String(x.text ?? ""), at: Number(x.at) || 0, time: /^\d\d:\d\d$/.test(String(x.time ?? "")) ? String(x.time) : "", skip: x.skip === true || undefined });
   const wat = (x: any): Water => ({ date: String(x.date), p: per(x.p), ml: num(x.ml) ?? 0, goal: num(x.goal) ?? 2000, at: Number(x.at) || 0 });
-  const bod = (x: any): Body => { const b: Body = { date: String(x.date), p: per(x.p), at: Number(x.at) || 0 }; for (const f of BODY_FIELDS) b[f] = num(x[f]); return b; };
+  const bod = (x: any): Body => { const b: Body = { date: String(x.date), p: per(x.p), at: Number(x.at) || 0 }; for (const f of BODY_FIELDS) b[f] = num(x[f]); if (x.home === true) b.home = true; return b; };
   const between = (c: typeof log, from: string, to: string) => query(c, where("date", ">=", from), where("date", "<=", to));
   const pho = (x: any): Photo => ({ date: String(x.date), p: per(x.p), m: String(x.m), data: String(x.data ?? ""), at: Number(x.at) || 0 });
   const clean = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
@@ -54,5 +54,12 @@ export function firebaseStore(): Store {
     setShopDone: (id, done) => updateDoc(doc(shop, id), { done }),
     setShopNote: (id, note) => updateDoc(doc(shop, id), { note }),
     delShop: id => deleteDoc(doc(shop, id)),
+    putShop: ({ id, ...x }) => setDoc(doc(shop, id), clean(x)),
+    exportAll: async () => {
+      const out: Record<string, Record<string, unknown>> = { config: {} };
+      for (const [k, c] of Object.entries({ log, water, body, shop, photo })) out[k] = Object.fromEntries((await getDocsFromServer(c)).docs.map(d => [d.id, d.data()]));
+      for (const k of ["names", "goals", "next"]) { const s = await getDocFromServer(doc(db, "config", k)); if (s.exists()) out.config[k] = s.data(); }
+      return out;
+    },
   };
 }

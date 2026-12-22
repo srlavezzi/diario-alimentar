@@ -324,8 +324,8 @@ html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adju
 .wmore button{flex:1;min-height:44px;border-radius:12px;background:var(--inv);color:var(--invink);font-weight:600;border:0;padding:0 6px}
 @keyframes wpop{from{opacity:0;transform:translateY(-4px)}}
 /* topo: um só botão de opções */
-.more{width:44px;padding:0;display:grid;place-items:center}
-.more svg{width:20px;height:20px;fill:currentColor;stroke:none}
+#more{width:44px;padding:0;display:grid;place-items:center}
+#more svg{width:20px;height:20px;fill:currentColor;stroke:none}
 dialog.sheet{margin:auto auto 0;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom))}
 dialog.sheet form{display:grid;gap:8px}
 .srow{min-height:52px;border-radius:14px;background:var(--soft);font-size:17px;font-weight:500;border:0;color:var(--ink)}
@@ -355,3 +355,14 @@ dialog.h24{padding-top:16px}
 .whc{position:relative;font-size:23px;font-weight:500}
 .h24b{display:grid;grid-template-columns:1fr 2fr;gap:8px}
 .h24b .primary{min-height:52px;border-radius:14px;font-size:17px}
+/* cartão vazio mais baixo; em "Ambos" num ecrã estreito a foto fica só com o ícone, ao lado de "Não comi" */
+.meal.empty:not(:focus-within) textarea{height:42px;min-height:42px}
+@media(max-width:480px){body[data-show=both] .meal.empty .mbtns{flex-wrap:nowrap;gap:6px}body[data-show=both] .meal.empty .skipb{flex:1;white-space:nowrap}body[data-show=both] .meal.empty .phb{flex:none;width:44px;padding:0;justify-content:center}body[data-show=both] .meal.empty .phb span{display:none}}
+/* medição em casa ou na consulta */
+#bplace{margin-bottom:12px}
+.rowbtn .d small{display:block;color:var(--mut);font-size:12px}
+/* desfazer */
+#undo{position:fixed;z-index:7;left:14px;right:14px;bottom:calc(var(--tab) + 20px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 4px 4px 16px;border-radius:14px;background:var(--inv);color:var(--invink);font-size:15px}
+#undo[hidden]{display:none}
+#undot{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#undob{flex:none;font-weight:700;text-decoration:underline;text-underline-offset:3px}

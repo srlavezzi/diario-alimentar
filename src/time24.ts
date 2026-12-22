@@ -3,14 +3,19 @@
 // tem .value ("HH:MM" ou "") e .disabled como um input, e dispara "change".
 const pad = (n: number) => String(n).padStart(2, "0");
 const ROW = 40; // altura de cada linha da roda
+// A roda dá a volta (23 -> 00, 00 -> 59): os números repetem-se muitas vezes e abre-se a meio.
+const REPS: Record<number, number> = { 24: 21, 60: 11 };
 
 let sheet: HTMLDialogElement | null = null, owner: Hora24 | null = null;
 
 function wheel(n: number, label: string) {
-  return `<div class="wh" aria-label="${label}" tabindex="0"><div class="whin">` +
-    Array.from({ length: n }, (_, i) => `<div class="wi">${pad(i)}</div>`).join("") + `</div></div>`;
+  return `<div class="wh" data-n="${n}" role="spinbutton" aria-label="${label}" aria-valuemin="0" aria-valuemax="${n - 1}" tabindex="0"><div class="whin" aria-hidden="true">` +
+    Array.from({ length: n * REPS[n] }, (_, i) => `<div class="wi">${pad(i % n)}</div>`).join("") + `</div></div>`;
 }
-const pick = (w: HTMLElement) => Math.round(w.scrollTop / ROW);
+const size = (w: HTMLElement) => Number(w.dataset.n);
+const row = (w: HTMLElement) => Math.round(w.scrollTop / ROW);
+const pick = (w: HTMLElement) => row(w) % size(w);
+const mid = (w: HTMLElement, v: number) => Math.floor(REPS[size(w)] / 2) * size(w) + v; // o mesmo número, a meio da roda
 const put = (w: HTMLElement, i: number, smooth = false) => w.scrollTo({ top: i * ROW, behavior: smooth ? "smooth" : "instant" });
 
 function getSheet() {
@@ -22,6 +27,17 @@ function getSheet() {
     `</form></dialog>`);
   sheet = document.getElementById("h24") as HTMLDialogElement;
   const [wh, wm] = [...sheet.querySelectorAll<HTMLElement>(".wh")];
+  for (const w of [wh, wm]) {
+    let idle = 0;
+    w.addEventListener("scroll", () => {
+      clearTimeout(idle);
+      idle = window.setTimeout(() => {
+        w.setAttribute("aria-valuenow", String(pick(w)));
+        const n = size(w), r = row(w); // perto de uma ponta: volta ao meio, sem se notar
+        if (r < 2 * n || r >= (REPS[n] - 2) * n) put(w, mid(w, r % n));
+      }, 160);
+    }, { passive: true });
+  }
   // tocar num número leva-o ao centro
   for (const w of [wh, wm]) w.addEventListener("click", e => {
     const it = (e.target as HTMLElement).closest(".wi"); if (it) put(w, [...w.querySelectorAll(".wi")].indexOf(it), true);
@@ -57,7 +73,7 @@ export class Hora24 extends HTMLElement {
     const d = getSheet(), [wh, wm] = [...d.querySelectorAll<HTMLElement>(".wh")];
     owner = this; d.showModal();
     const now = new Date(), v = this.v || `${pad(now.getHours())}:${pad(now.getMinutes())}`;
-    put(wh, +v.slice(0, 2)); put(wm, +v.slice(3, 5));
+    put(wh, mid(wh, +v.slice(0, 2))); put(wm, mid(wm, +v.slice(3, 5)));
     wh.focus({ preventScroll: true });
   }
 

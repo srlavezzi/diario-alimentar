@@ -1,5 +1,5 @@
 // Separador Consulta: resumo de um intervalo de datas para mostrar à nutricionista.
-import { $, M, P, order, fullDay, addDays, copy, ctx, fmtDay, liters, msg, share, today, parse, onCtx } from "./util";
+import { $, M, P, order, fullDay, addDays, copy, ctx, fmtDay, liters, msg, sendFile, share, today, parse, onCtx } from "./util";
 import { bodyList } from "./body";
 import type { Next } from "./store";
 import type { Data } from "./pdf";
@@ -14,7 +14,7 @@ export function initReport() {
   $("rgo").addEventListener("click", build);
   $("rpdf").addEventListener("click", pdf);
   $("pclose").addEventListener("click", () => $<HTMLDialogElement>("pdlg").close());
-  $("pshare").addEventListener("click", async () => { if (!pdfBlob) return; const { sendPdf } = await import("./pdf"); sendPdf(pdfBlob, pdfName); });
+  $("pshare").addEventListener("click", () => { if (pdfBlob) sendFile(pdfBlob, pdfName); });
   $("rshare").addEventListener("click", () => share("Diário alimentar", text, $<HTMLButtonElement>("rshare")));
   $("rcopy").addEventListener("click", () => copy(text, $<HTMLButtonElement>("rcopy")));
   $("rlast").addEventListener("click", () => { const l = lastVisit(); if (!l) return; $<HTMLInputElement>("rfrom").value = l; $<HTMLInputElement>("rto").value = today(); });
@@ -65,7 +65,8 @@ function drawCal() {
   $("nchosen").textContent = pick ? fmtDay(pick, { weekday: "long", day: "numeric", month: "long" }) : "";
   $<HTMLButtonElement>("nsave").disabled = !pick;
 }
-const lastVisit = () => bodyList().map(b => b.date).filter(d => d <= today()).sort().at(-1) ?? "";
+export const nextDate = () => next.date;
+const lastVisit = () => bodyList().filter(b => !b.home).map(b => b.date).filter(d => d <= today()).sort().at(-1) ?? "";
 const daysBetween = (a: string, b: string) => Math.round((+parse(b) - +parse(a)) / 864e5);
 let drawing = 0, tick = 0;
 function countdown(when: Date) {
@@ -90,13 +91,14 @@ export async function drawNext() {
     $("nsub").textContent = fmtDay(next.date, { weekday: "long", day: "numeric", month: "long" }) + (next.time ? ` às ${next.time}` : "");
     $("nedit").textContent = "Mudar";
   }
+  if (document.body.dataset.view !== "consulta") return; // só lê a base de dados com o separador à vista
   if (!last || last >= t) { $("nprog").innerHTML = ""; return; }
   const id = ++drawing, from = addDays(last, 1), total = daysBetween(last, t);
   try {
     const log = await ctx.store.range(from, t);
     if (id !== drawing) return;
     const cnt = new Map<string, number>();
-    for (const e of log) if (e.skip || e.text.trim() || e.time) cnt.set(e.date + e.p, (cnt.get(e.date + e.p) ?? 0) + 1);
+    for (const e of log) cnt.set(e.date + e.p, (cnt.get(e.date + e.p) ?? 0) + 1);
     const head = `<span class="lbl">Desde a última consulta (${fmtDay(last, { day: "numeric", month: "short" })}), dias com o diário completo</span>`;
     $("nprog").innerHTML = head + order().map(p => {
       let full = 0; for (let d = from; d <= t; d = addDays(d, 1)) if ((cnt.get(d + p) ?? 0) >= fullDay()) full++;
@@ -136,7 +138,7 @@ async function build() {
     for (const p of order()) {
       out += `\n=== ${ctx.names[p]} ===\n`;
       for (const day of d.days) {
-        const rows = M.map(([m, l]) => { const e = d.L.get(`${day}_${p}_${m}`); if (!e || e.skip || !(e.text.trim() || e.time)) return ""; return `  ${l}${e.time ? ` (${e.time})` : ""}: ${e.text.replace(/\n+/g, "; ") || "—"}`; }).filter(Boolean);
+        const rows = M.map(([m, l]) => { const e = d.L.get(`${day}_${p}_${m}`); if (!e || e.skip) return ""; return `  ${l}${e.time ? ` (${e.time})` : ""}: ${e.text.trim().replace(/\n+/g, "; ") || (e.time ? "—" : "(só foto)")}`; }).filter(Boolean);
         const w = d.W.get(`${day}_${p}`);
         out += `\n${fmtDay(day, { weekday: "long", day: "numeric", month: "short" })}\n` + (rows.length ? rows.join("\n") : "  (sem registos)") + "\n" + (w ? `  Água: ${liters(w.ml)} de ${liters(w.goal)}\n` : "");
       }

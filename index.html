@@ -64,7 +64,7 @@
     <div class="chips more-pick" id="bmore" hidden></div>
     <div class="card chart" id="bchart"></div>
     <button class="primary wide" id="bnew">Nova medição</button>
-    <h3 class="sec">Consultas</h3>
+    <h3 class="sec">Medições</h3>
     <ul class="card list cons" id="blist"></ul>
   </section>
 
@@ -109,6 +109,7 @@
 <dialog id="bdlg"><form id="bf">
   <h3 id="btitle">Nova medição</h3>
   <label>Data<input type="date" id="bdate"></label>
+  <div class="seg" id="bplace" role="group" aria-label="Onde foi"><button type="button" data-h="1" aria-pressed="true">Em casa</button><button type="button" data-h="0" aria-pressed="false">Na consulta</button></div>
   <div id="bform"></div>
   <p class="note" id="bmsg" role="status"></p>
   <div class="actions"><button class="primary" type="submit">Guardar</button><button class="ghost" type="button" id="bcancel">Cancelar</button></div>
@@ -125,9 +126,15 @@
 <dialog id="phdlg" class="phdlg"><img id="phbig" alt="Foto da refeição"><p class="note">Toca para fechar</p></dialog>
 <dialog id="odlg" class="sheet"><form method="dialog">
   <button type="button" class="srow" id="names">Mudar nomes</button>
+  <button type="button" class="srow" id="backup">Guardar cópia</button>
   <button type="button" class="srow" id="out">Sair da conta</button>
   <button class="srow mut" value="x">Cancelar</button>
 </form></dialog>
+<dialog id="cdlg"><h3>Guardar cópia</h3>
+  <p class="note" id="ctext" role="status"></p>
+  <div class="actions"><button class="primary" type="button" id="csave" disabled>Guardar ficheiro</button><button class="ghost" type="button" id="cclose">Fechar</button></div>
+</dialog>
+<div id="undo" role="status" hidden><span id="undot"></span><button type="button" id="undob">Desfazer</button></div>
 <dialog id="mdlg"><form method="dialog">
   <h3>Refeições que aparecem</h3>
   <p class="note">Só neste telemóvel. Uma refeição escondida não conta para os dias completos.</p>

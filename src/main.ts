@@ -2,8 +2,8 @@ import "./style.css";
 import type { Store } from "./store";
 import { firebaseStore } from "./firebase-store";
 import { demoStore } from "./demo-store";
-import { $, changed, ctx, msg, today } from "./util";
-import { initDay, label, subscribe, goTo, flush } from "./day";
+import { $, changed, ctx, msg, sendFile, today } from "./util";
+import { initDay, label, subscribe, goTo, flush, yesterday } from "./day";
 import { initMonth, loadMonth } from "./month";
 import { initBody, watchBodyData } from "./body";
 import { initShop, watchShopData } from "./shop";
@@ -50,6 +50,22 @@ $("nf").addEventListener("submit", e => {
 $("gin").addEventListener("click", () => store.signIn().catch(e => { console.error(e); msg("Não foi possível entrar. Tenta outra vez."); }));
 $("out").addEventListener("click", () => { $<HTMLDialogElement>("odlg").close(); store.signOut(); });
 
+// Cópia de segurança: junta tudo num ficheiro e só depois se escolhe onde o guardar.
+let copyFile: Blob | null = null;
+$("backup").addEventListener("click", async () => {
+  $<HTMLDialogElement>("odlg").close(); $<HTMLDialogElement>("cdlg").showModal();
+  const t = $("ctext"), b = $<HTMLButtonElement>("csave");
+  copyFile = null; b.disabled = true; t.textContent = "A juntar tudo…";
+  try {
+    const d = await store.exportAll(), n = (k: string) => Object.keys(d[k] ?? {}).length;
+    copyFile = new Blob([JSON.stringify({ app: "diario-alimentar", savedAt: new Date().toISOString(), ...d })], { type: "application/json" });
+    t.textContent = `Pronta: ${n("log")} refeições, ${n("water")} registos de água, ${n("body")} medições e ${n("photo")} fotos (${(copyFile.size / 1e6).toLocaleString("pt-PT", { maximumFractionDigits: 1 })} MB).`;
+    b.disabled = false;
+  } catch (e) { console.error(e); t.textContent = "Não foi possível fazer a cópia. Confirma que tens internet."; }
+});
+$("csave").addEventListener("click", () => { if (copyFile) sendFile(copyFile, `diario-alimentar_copia_${today()}.json`); });
+$("cclose").addEventListener("click", () => $<HTMLDialogElement>("cdlg").close());
+
 let started = false, stops: (() => void)[] = [];
 store.onUser(email => {
   $("login").hidden = !!email;
@@ -58,17 +74,19 @@ store.onUser(email => {
   if (email && !started) {
     started = true;
     route();
+    // sem rede não dá para perguntar quem é: usa o que ficou da última vez
+    const e = email.toLowerCase(), setMe = (p: "a" | "b") => { ctx.me = p; document.body.dataset.me = p; changed(); yesterday(); };
+    try { if (localStorage.getItem("me:" + e) === "b") setMe("b"); } catch {}
     store.getPeople().then(pp => {
-      const e = email.toLowerCase();
-      ctx.me = pp.b?.toLowerCase() === e ? "b" : "a";
-      document.body.dataset.me = ctx.me; changed();
+      const p = pp.b?.toLowerCase() === e ? "b" : "a";
+      setMe(p); try { localStorage.setItem("me:" + e, p); } catch {}
     }).catch(console.error);
     store.watchNames(n => { ctx.names = n; changed(); });
     watchNextData();
     store.watchGoals(g => { ctx.goals = g; changed(); });
     subscribe();
     stops = [watchBodyData(), watchShopData()];
-    loadSuggest();
+    loadSuggest().then(yesterday);
   }
   if (!email && started) { stops.forEach(f => f()); started = false; }
 });
@@ -80,7 +98,7 @@ document.addEventListener("visibilitychange", () => {
   if (today() === lastDay) return;
   if (ctx.day === lastDay) goTo(today());
   lastDay = today();
-  loadSuggest(); // só uma vez por dia: reler 120 dias cada vez que a app abre gastava leituras
+  loadSuggest().then(yesterday); // só uma vez por dia: reler 120 dias cada vez que a app abre gastava leituras
 });
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) navigator.serviceWorker.register(import.meta.env.BASE_URL + "sw.js").catch(() => {});

@@ -1,6 +1,6 @@
 // Separador Compras: lista partilhada em tempo real.
 import type { ShopItem } from "./store";
-import { $, ctx } from "./util";
+import { $, ctx, undoToast } from "./util";
 
 let items: ShopItem[] = [], editing = "";
 // Nota curta por item ("marca X", "só para mim"): grava ao sair da caixa ou com Enter.
@@ -9,6 +9,13 @@ function saveNote(inp: HTMLInputElement) {
   editing = "";
   if (it && (it.note ?? "") !== v) { it.note = v; ctx.store.setShopNote(id, v).catch(console.error); }
   draw();
+}
+
+// Apaga logo, mas dá uns segundos para desfazer (volta com a mesma nota e no mesmo sítio).
+function remove(list: ShopItem[], text: string) {
+  if (!list.length) return;
+  for (const it of list) ctx.store.delShop(it.id).catch(console.error);
+  undoToast(text, () => { for (const it of list) ctx.store.putShop(it).catch(console.error); });
 }
 
 export function initShop() {
@@ -24,13 +31,13 @@ export function initShop() {
     const id = li.dataset.id!, it = items.find(x => x.id === id); if (!it) return;
     const t = e.target as HTMLElement;
     if (t.closest(".nin")) return;
-    if (t.closest(".x")) ctx.store.delShop(id).catch(console.error);
+    if (t.closest(".x")) remove([it], `"${it.text}" apagado`);
     else if (t.closest(".nb")) { editing = editing === id ? "" : id; draw(); (document.querySelector<HTMLInputElement>(".nin"))?.focus(); }
     else ctx.store.setShopDone(id, !it.done).catch(console.error);
   });
   $("slist").addEventListener("keydown", e => { const t = e.target as HTMLInputElement; if (t.classList?.contains("nin") && e.key === "Enter") { e.preventDefault(); t.blur(); } });
   $("slist").addEventListener("focusout", e => { const t = e.target as HTMLInputElement; if (t.classList?.contains("nin")) saveNote(t); });
-  $("sclear").addEventListener("click", () => items.filter(x => x.done).forEach(x => ctx.store.delShop(x.id).catch(console.error)));
+  $("sclear").addEventListener("click", () => { const d = items.filter(x => x.done); remove(d, d.length === 1 ? "1 riscado apagado" : `${d.length} riscados apagados`); });
 }
 
 export function watchShopData() { return ctx.store.watchShop(l => { items = l; draw(); }); }

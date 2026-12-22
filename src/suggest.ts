@@ -22,10 +22,14 @@ export const splitQty = (seg: string) => {
 };
 const clean = (seg: string) => splitQty(seg).item.replace(TAILQTY, "").replace(/[.\s]+$/, "").trim();
 
+// Último dia com registos antes de hoje, para o aviso de ontem (sem leituras a mais).
+export const lastBefore: Record<Person, string> = { a: "", b: "" };
+
 export async function loadSuggest() {
   try {
     const list = await ctx.store.range(addDays(today(), -120), today());
     idx.clear(); byEntry.clear();
+    for (const p of ["a", "b"] as const) lastBefore[p] = list.filter(e => e.p === p && e.date < today()).map(e => e.date).sort().at(-1) ?? "";
     for (const e of list) add(e);
   } catch (e) { console.error(e); }
 }

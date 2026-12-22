@@ -1,10 +1,10 @@
 // Água: um cartão por pessoa, +250 ml / −, barra até à meta. A meta fica gravada em cada dia.
 import type { Person, Water } from "./store";
-import { $, P, ctx, enqueue, liters, onCtx, today } from "./util";
+import { $, P, ctx, liters, msg, onCtx, today } from "./util";
 
 const STEP = 250;
 const cur: Record<Person, Water | null> = { a: null, b: null };
-const pending: Record<Person, number> = { a: 0, b: 0 };
+const unsent: Record<string, Water> = {}; // "data_p" -> última escrita que ainda não chegou ao servidor
 let unsub: (() => void) | null = null, goalFor: Person = "a";
 
 export function initWater() {
@@ -70,18 +70,25 @@ function bump(p: Person, d: number) {
   write({ date: ctx.day, p, ml, goal: goalOf(p), at: Date.now() });
 }
 function write(w: Water) {
-  cur[w.p] = w; render();
-  pending[w.p]++;
-  enqueue(`water_${w.date}_${w.p}`, () => ctx.store.putWater(w)).catch(console.error).finally(() => pending[w.p]--);
+  const k = `${w.date}_${w.p}`;
+  cur[w.p] = w; unsent[k] = w; render();
+  ctx.store.putWater(w)
+    .catch(e => { console.error(e); msg("Não foi possível guardar a água."); })
+    .finally(() => { if (unsent[k] === w) delete unsent[k]; });
 }
 
 export function watchWaterDay() {
   document.querySelectorAll(".wmore").forEach(x => x.remove());
-  unsub?.(); cur.a = cur.b = null; render();
+  unsub?.();
   const day = ctx.day;
+  for (const p of P) cur[p] = unsent[`${day}_${p}`] ?? null;
+  render();
   unsub = ctx.store.watchWater(day, list => {
     if (day !== ctx.day) return;
-    for (const p of P) if (!pending[p]) cur[p] = list.find(w => w.p === p) ?? null;
+    for (const p of P) {
+      const w = list.find(x => x.p === p) ?? null, u = unsent[`${day}_${p}`];
+      cur[p] = u && (!w || w.at < u.at) ? u : w; // um aviso atrasado não apaga o toque mais recente
+    }
     render();
   });
 }

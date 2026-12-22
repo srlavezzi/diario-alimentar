@@ -6,7 +6,7 @@ export type Next = { date: string; time: string }; // date vazia = sem consulta 
 export type Water = { date: string; p: Person; ml: number; goal: number; at: number };
 export const BODY_FIELDS = ["kg", "waist", "bmi", "fat", "muscle", "visceral", "chest", "belly", "hip"] as const;
 export type BodyField = (typeof BODY_FIELDS)[number];
-export type Body = { date: string; p: Person; at: number } & Partial<Record<BodyField, number>>;
+export type Body = { date: string; p: Person; at: number; home?: boolean } & Partial<Record<BodyField, number>>;
 export type Photo = { date: string; p: Person; m: string; data: string; at: number }; // data = JPEG pequeno em data URL
 export type ShopItem = { id: string; text: string; done: boolean; at: number; note?: string };
 type Unsub = () => void;
@@ -47,6 +47,9 @@ export interface Store {
   setShopDone(id: string, done: boolean): Promise<void>;
   setShopNote(id: string, note: string): Promise<void>;
   delShop(id: string): Promise<void>;
+  putShop(it: ShopItem): Promise<void>; // repor um item apagado
+  // cópia de segurança: tudo, lido do servidor (falha sem internet, para nunca sair incompleta)
+  exportAll(): Promise<Record<string, Record<string, unknown>>>;
 }
 
 export const docId = (date: string, p: Person, m: string) => `${date}_${p}_${m}`;

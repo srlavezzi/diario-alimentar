@@ -25,12 +25,30 @@ export const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<
 
 export function msg(t = "") { $("msg").textContent = t; $("msg").classList.toggle("on", !!t); }
 
-// Uma escrita de cada vez por documento.
-const queues: Record<string, Promise<unknown>> = {};
-export function enqueue(key: string, run: () => Promise<unknown>) {
-  const p = (queues[key] || Promise.resolve()).then(run);
-  queues[key] = p.catch(() => {});
-  return p;
+// As escritas vão logo para o Firestore, que as guarda no telemóvel e as manda pela ordem certa.
+// Nunca esperar pela anterior: sem internet a promessa só acaba quando a rede volta.
+// localOk: true = chegou ao servidor; false = ainda só está guardada no telemóvel.
+export const localOk = (p: Promise<unknown>, ms = 1500): Promise<boolean> =>
+  Promise.race([p.then(() => true), new Promise<boolean>(r => setTimeout(() => r(false), ms))]);
+
+// Partilhar um ficheiro (no iPhone abre a folha de partilha). Senão, descarrega.
+export async function sendFile(blob: Blob, name: string) {
+  const file = new File([blob], name, { type: blob.type });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: "Diário alimentar" }); return; }
+    catch (e) { if ((e as Error).name === "AbortError") return; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+// Aviso em baixo com "Desfazer" durante 6 segundos.
+let undoT = 0;
+export function undoToast(text: string, undo: () => void) {
+  const box = $("undo"), b = $<HTMLButtonElement>("undob");
+  $("undot").textContent = text; box.hidden = false;
+  b.onclick = () => { clearTimeout(undoT); box.hidden = true; undo(); };
+  clearTimeout(undoT); undoT = window.setTimeout(() => (box.hidden = true), 6000);
 }
 
 // Estado partilhado entre separadores.

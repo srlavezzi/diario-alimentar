@@ -3,8 +3,8 @@ import type { Entry, Person, Photo } from "./store";
 import type { Hora24 } from "./time24";
 import "./time24";
 import { shrink } from "./photo";
-import { $, M, P, other, ctx, changed, hiddenMeals, setHiddenMeals, hm, msg, enqueue, parse, iso, today, onCtx } from "./util";
-import { suggestions, applySuggestion, noteSaved } from "./suggest";
+import { $, M, P, other, ctx, changed, hiddenMeals, setHiddenMeals, hm, localOk, msg, parse, iso, today, onCtx } from "./util";
+import { suggestions, applySuggestion, noteSaved, lastBefore } from "./suggest";
 import { initWater, watchWaterDay } from "./water";
 
 const ta = (p: Person, m: string) => $<HTMLTextAreaElement>(`t-${p}-${m}`);
@@ -28,7 +28,7 @@ export function initDay() {
         `<div class="sug" id="g-${p}-${m}" hidden></div>` +
         `<div class="phbox" id="f-${p}-${m}" hidden><button class="phimg" type="button" data-p="${p}" data-m="${m}" aria-label="Ver foto"><img alt=""></button><button class="phx" type="button" data-p="${p}" data-m="${m}" aria-label="Tirar foto">×</button></div>` +
         `<div class="mbtns"><button class="skipb" id="k-${p}-${m}" data-p="${p}" data-m="${m}" type="button">Não comi</button>` +
-        `<button class="phb" id="pb-${p}-${m}" data-p="${p}" data-m="${m}" type="button"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg>Foto</button></div>` +
+        `<button class="phb" id="pb-${p}-${m}" data-p="${p}" data-m="${m}" type="button" aria-label="Foto"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg><span>Foto</span></button></div>` +
         `<div class="skipped"><span>Não comeu</span><button class="undo" data-p="${p}" data-m="${m}" type="button">Desfazer</button></div>` +
       `</div>`).join("") + `</div></section>`).join("");
 
@@ -76,6 +76,8 @@ export function initDay() {
   $("v-dia").addEventListener("input", edited);
   $("v-dia").addEventListener("change", edited);
   $("v-dia").addEventListener("click", onCopy);
+  // "Não comi" e "Foto" não mexem no foco: senão o cartão muda de altura a meio do toque e o toque perde-se
+  $("grid").addEventListener("mousedown", e => { if ((e.target as HTMLElement).closest(".mbtns button")) e.preventDefault(); });
   $("grid").addEventListener("click", onSkip);
   $("grid").addEventListener("click", onPhoto);
   $("phin").addEventListener("change", addPhoto);
@@ -165,13 +167,16 @@ function fill(p: Person, m: string, e: Entry | null) {
 }
 function enable(on: boolean) { document.querySelectorAll<HTMLTextAreaElement | Hora24>("#grid textarea, #grid hora-24").forEach(t => (t.disabled = !on)); }
 
+const OFF = "Sem ligação. O que escreveres fica no telemóvel e segue quando a internet voltar.";
 export function subscribe() {
   unsub?.(); ready = false; enable(false);
   // apagar as fotos do dia anterior ANTES de encher os cartões; senão ficam à vista até a internet responder
   unsubPh?.(); unsubPh = null; for (const k in photos) delete photos[k];
   for (const p of P) for (const [m] of M) fill(p, m, null);
   const myDay = ctx.day;
-  const tm = setTimeout(() => msg("Sem ligação. O que escreveres grava quando a internet voltar."), 10000);
+  const tm = setTimeout(() => msg(OFF), 10000);
+  // sem rede, um dia que nunca foi aberto não responde: deixa escrever na mesma
+  setTimeout(() => { if (myDay === ctx.day && !ready && !navigator.onLine) { ready = true; enable(true); for (const p of P) for (const [m] of M) syncCopy(p, m); msg(OFF); } }, 1500);
   unsub = ctx.store.watchDay(myDay, (list, fromCache) => {
     if (myDay !== ctx.day) return;
     if (!fromCache) { clearTimeout(tm); msg(); }
@@ -189,13 +194,21 @@ export function subscribe() {
   yesterday();
 }
 
+const k0 = (p: Person, m: string) => p + "_" + m;
+const seq: Record<string, number> = {}; // só a última gravação mexe no estado do cartão
 function save(p: Person, m: string, date: string, text: string, time: string, note = "guardado", sk = false) {
-  const k = p + "_" + m, has = sk || !!(text.trim() || time);
+  // uma refeição só com foto também fica registada (texto vazio), para contar no dia
+  const k = p + "_" + m, has = sk || !!(text.trim() || time || (date === ctx.day && photos[k0(p, m)]));
   const e: Entry = { date, p, m, text: sk ? "" : text, time: sk ? "" : time, skip: sk || undefined, at: Date.now() };
-  enqueue("log_" + date + "_" + k, () => (has ? ctx.store.put(e) : ctx.store.del(date, p, m))).then(() => {
-    noteSaved(has ? e : { date, p, m });
-    if (date === ctx.day) { delete dirty[k]; const s = st(p, m); s.className = "ok"; s.textContent = has ? `${note} ${hm(Date.now())}` : ""; }
-  }, e => { console.error(e); if (date === ctx.day) { delete dirty[k]; st(p, m).textContent = "erro ao guardar"; } });
+  const my = (seq[k] = (seq[k] ?? 0) + 1), mine = () => date === ctx.day && seq[k] === my && !timers[k];
+  noteSaved(has ? e : { date, p, m });
+  const w = has ? ctx.store.put(e) : ctx.store.del(date, p, m);
+  const show = (t: string) => { if (!mine()) return; delete dirty[k]; const s = st(p, m); s.className = has ? "ok" : ""; s.textContent = has ? `${t} ${hm(Date.now())}` : ""; };
+  localOk(w).then(ok => { if (!ok) show("guardado no telemóvel"); }, () => {});
+  w.then(() => show(note), err => {
+    console.error(err); msg("Não foi possível guardar uma refeição. Confirma e escreve outra vez.");
+    if (mine()) { delete dirty[k]; st(p, m).className = ""; st(p, m).textContent = "erro ao guardar"; }
+  });
 }
 
 function showSug(p: Person, m: string) {
@@ -231,9 +244,10 @@ function onCopy(e: Event) {
   const ko = o + "_" + m;
   clearTimeout(timers[ko]); delete timers[ko];
   dest.value = sk ? "" : text; hr(o, m).value = sk ? "" : time; skip[ko] = sk; grow(dest); tmark(o, m); dirty[ko] = true;
-  save(o, m, ctx.day, dest.value, hr(o, m).value, "copiado", sk);
   const ph = photos[p + "_" + m];
-  if (ph && !sk) { photos[ko] = ph; ctx.store.putPhoto({ date: ctx.day, p: o, m, data: ph, at: Date.now() }).catch(console.error); }
+  if (ph && !sk) photos[ko] = ph; // antes de gravar, para contar mesmo sem texto
+  save(o, m, ctx.day, dest.value, hr(o, m).value, "copiado", sk);
+  if (ph && !sk) { ctx.store.putPhoto({ date: ctx.day, p: o, m, data: ph, at: Date.now() }).catch(console.error); }
   syncCopy(o, m);
   b.classList.remove("warn"); b.textContent = "Copiado ✓"; setTimeout(() => copyLabel(p, m), 1500);
 }
@@ -267,6 +281,7 @@ function onPhoto(e: Event) {
     const p = rm.dataset.p as Person, m = rm.dataset.m!;
     delete photos[p + "_" + m]; syncCopy(p, m);
     ctx.store.delPhoto(ctx.day, p, m).catch(console.error);
+    if (!filled(p, m)) save(p, m, ctx.day, "", ""); // era só a foto: a refeição volta a vazia
   }
 }
 async function addPhoto() {
@@ -276,9 +291,13 @@ async function addPhoto() {
   try {
     const data = await shrink(f);
     const ph: Photo = { date, p, m, data, at: Date.now() };
-    if (date === ctx.day) { photos[k] = data; syncCopy(p, m); }
-    await ctx.store.putPhoto(ph);
-    if (date === ctx.day) { st(p, m).className = "ok"; st(p, m).textContent = "foto guardada " + hm(Date.now()); }
+    if (date === ctx.day) {
+      const bare = !ta(p, m).value.trim() && !hr(p, m).value;
+      photos[k] = data; syncCopy(p, m);
+      if (bare) save(p, m, date, "", "");
+    } else if (!(await ctx.store.range(date, date)).some(e => e.p === p && e.m === m)) ctx.store.put({ date, p, m, text: "", time: "", at: Date.now() }).catch(console.error);
+    const ok = await localOk(ctx.store.putPhoto(ph), 6000);
+    if (date === ctx.day) { st(p, m).className = "ok"; st(p, m).textContent = (ok ? "foto guardada " : "foto no telemóvel ") + hm(Date.now()); }
   } catch (err) { console.error(err); if (date === ctx.day) st(p, m).textContent = "não deu para guardar a foto"; }
 }
 // Esconder refeições (só neste telemóvel).
@@ -295,17 +314,17 @@ function applyHidden() {
 
 // Aviso do dia anterior: ao passar o dia, lembra as refeições de ontem que ficaram por escrever (minhas).
 let ydone = 0;
-async function yesterday() {
+export async function yesterday() {
   const box = $("todoy"), id = ++ydone;
   if (!unsub) return; // ainda sem sessão
   if (ctx.day !== today()) { box.hidden = true; return; }
   const y = addDayFrom(today(), -1), me = ctx.me, h = hiddenMeals();
+  // só avisa se o diário já tinha começado (registos meus nos últimos 30 dias); no primeiro dia não há aviso
+  if (lastBefore[me] < addDayFrom(y, -30)) { box.hidden = true; return; }
   try {
-    // só avisa se o diário já tinha começado (há registos meus até ontem); no primeiro dia não há aviso
-    const list = (await ctx.store.range(addDayFrom(y, -30), y)).filter(e => e.p === me && (e.skip || e.text.trim() || e.time));
+    const list = (await ctx.store.range(y, y)).filter(e => e.p === me);
     if (id !== ydone || ctx.day !== today()) return;
-    if (!list.length) { box.hidden = true; return; }
-    const have = new Set(list.filter(e => e.date === y).map(e => e.m));
+    const have = new Set(list.map(e => e.m));
     const miss = M.filter(([m]) => !h.has(m) && !have.has(m));
     if (!miss.length) { box.hidden = true; return; }
     const names = miss.map(([m, l]) => `${m === "ce" ? "a" : "o"} ${l.toLowerCase()}`);

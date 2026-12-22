@@ -1,6 +1,7 @@
 // Separador Peso: uma pessoa de cada vez. Números grandes que escolhem o gráfico, lista de consultas.
 import { BODY_FIELDS, type Body, type BodyField, type Person } from "./store";
-import { $, P, order, changed, ctx, esc, fmtDay, onCtx, today } from "./util";
+import { $, P, order, changed, ctx, esc, fmtDay, localOk, onCtx, today } from "./util";
+import { nextDate } from "./report";
 
 type Meta = { l: string; s: string; u: string; lo: number; hi: number; ph: string };
 export const FIELD: Record<BodyField, Meta> = {
@@ -70,6 +71,12 @@ export function initBody() {
     $<HTMLDetailsElement>("bdet").open = false; $("bmsg").textContent = "";
     dlg.showModal();
   });
+  const place = (home: boolean) => $("bplace").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.h === "1") === home)));
+  // no dia da consulta marcada já vem "Na consulta"
+  const guess = () => place($<HTMLInputElement>("bdate").value !== nextDate());
+  $("bnew").addEventListener("click", guess);
+  $("bdate").addEventListener("change", guess);
+  $("bplace").addEventListener("click", e => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-h]"); if (b) place(b.dataset.h === "1"); });
   $("bcancel").addEventListener("click", () => dlg.close());
   $("bf").addEventListener("submit", e => { e.preventDefault(); save(); });
 
@@ -93,7 +100,9 @@ async function save() {
   const prev = list.find(b => b.date === date && b.p === who); // juntar ao que já havia nesse dia
   const merged: Body = { date, p: who, at: Date.now() };
   for (const f of BODY_FIELDS) merged[f] = vals[f] ?? prev?.[f];
-  try { await ctx.store.putBody(merged); $<HTMLDialogElement>("bdlg").close(); openRow = date; }
+  // uma medição de consulta continua a ser de consulta, mesmo que se junte outra feita em casa
+  if ($("bplace").querySelector("[aria-pressed=true]")?.getAttribute("data-h") === "1" && !(prev && !prev.home)) merged.home = true;
+  try { await localOk(ctx.store.putBody(merged)); $<HTMLDialogElement>("bdlg").close(); openRow = date; }
   catch (e) { console.error(e); $("bmsg").textContent = "Não foi possível guardar."; }
 }
 
@@ -130,7 +139,7 @@ function draw() {
     const det = open ? `<div class="det">${BODY_FIELDS.filter(f => b[f] !== undefined).map(f => `<span><small>${FIELD[f].l}</small><b>${fmt(f, b[f]!)}</b></span>`).join("")}</div>` +
       `<button class="del" data-d="${esc(b.date)}">Apagar esta medição</button>` : "";
     return `<li class="${open ? "open" : ""}"><button class="rowbtn" data-d="${esc(b.date)}" aria-expanded="${open}">` +
-      `<span class="d">${fmtDay(b.date, { day: "numeric", month: "short", year: "numeric" }).replace(".", "")}</span>` +
+      `<span class="d">${fmtDay(b.date, { day: "numeric", month: "short", year: "numeric" }).replace(".", "")}${b.home ? "<small>em casa</small>" : ""}</span>` +
       `<span class="v">${b.kg !== undefined ? fmt("kg", b.kg) : "—"}</span><span class="chg">${chg}</span>` +
       `<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>${det}</li>`;
   }).join("") : `<li class="empty">Ainda sem medições. Toca em "Nova medição".</li>`;
@@ -153,6 +162,6 @@ function drawChart() {
     `<path d="${path}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>` +
     pts.slice(0, -1).map(b => `<circle cx="${X(b).toFixed(1)}" cy="${Y(b[f]!).toFixed(1)}" r="3" fill="currentColor" stroke="none"/>`).join("") +
     `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="6" fill="var(--card)" stroke="currentColor" stroke-width="3"/>` +
-    `<text x="${Math.min(lx, w - R).toFixed(1)}" y="${(ly - 14).toFixed(1)}" text-anchor="end" class="lv">${esc(fmt(f, last[f]!))}</text>` +
+    `<text x="${Math.min(lx, w - R).toFixed(1)}" y="${(pts.at(-2)![f]! > last[f]! ? ly + 22 : ly - 14).toFixed(1)}" text-anchor="end" class="lv">${esc(fmt(f, last[f]!))}</text>` +
     `<text x="${L}" y="${h - 6}">${esc(short(pts[0].date))}</text><text x="${w - R}" y="${h - 6}" text-anchor="end">${esc(short(last.date))}</text></svg>`;
 }
