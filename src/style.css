@@ -695,9 +695,9 @@ dialog h3:focus{outline:none}
 .cband{fill:none;stroke:light-dark(#fff,#111);stroke-width:4.500;stroke-linecap:round}
 .cbell{fill:light-dark(#fff,#111);stroke:var(--fur);stroke-width:1.500}
 .uf,.ub{animation:cuf .46s var(--d) infinite}
-.ub{animation-name:cub}
-.lf,.lb{animation:clf .46s var(--d) infinite}
-.lb{animation-name:clb}
+.ub,.lb,.mb{animation:cub .46s var(--d) linear infinite}
+.lf{animation:clf .46s var(--d) infinite}
+.lb{animation-name:clb}.mb{animation-name:cmb}
 /* a corda: começa frouxa e estica quando ele chega ao meio */
 .crope{right:154px;top:54px;width:110vmax;height:40px;fill:none}
 .spcat .crope path{stroke:var(--mut);stroke-width:2.500;vector-effect:non-scaling-stroke;opacity:0;animation:cton .01s 1.32s forwards}
@@ -717,6 +717,7 @@ dialog h3:focus{outline:none}
 /* perna: apoiada vai de frente para trás; no ar dobra e volta à frente */
 @keyframes cuf{0%{transform:rotate(-28deg);animation-timing-function:linear}55%{transform:rotate(26deg);animation-timing-function:ease-in-out}100%{transform:rotate(-28deg)}}
 @keyframes clf{0%,45%{transform:rotate(4deg)}55%{transform:rotate(14deg)}76%{transform:rotate(62deg)}100%{transform:rotate(4deg)}}
-@keyframes cub{0%{transform:rotate(-34deg);animation-timing-function:linear}55%{transform:rotate(16deg);animation-timing-function:ease-in-out}100%{transform:rotate(-34deg)}}
-@keyframes clb{0%{transform:rotate(18deg)}30%{transform:rotate(12deg)}55%{transform:rotate(20deg)}76%{transform:rotate(58deg)}100%{transform:rotate(18deg)}}
+@keyframes cub{0%{transform:rotate(-40.5deg)}6.25%{transform:rotate(-38.2deg)}12.5%{transform:rotate(-34.7deg)}18.75%{transform:rotate(-30.2deg)}25%{transform:rotate(-24.8deg)}31.25%{transform:rotate(-18.7deg)}37.5%{transform:rotate(-14.2deg)}43.75%{transform:rotate(-11.8deg)}50%{transform:rotate(-8.5deg)}56.25%{transform:rotate(-7.6deg)}62.5%{transform:rotate(-23.3deg)}68.75%{transform:rotate(-39.3deg)}75%{transform:rotate(-55.0deg)}81.25%{transform:rotate(-64.2deg)}87.5%{transform:rotate(-64.0deg)}93.75%{transform:rotate(-57.4deg)}100%{transform:rotate(-40.5deg)}}
+@keyframes clb{0%{transform:rotate(52.3deg)}6.25%{transform:rotate(57.6deg)}12.5%{transform:rotate(60.9deg)}18.75%{transform:rotate(62.4deg)}25%{transform:rotate(62.2deg)}31.25%{transform:rotate(60.3deg)}37.5%{transform:rotate(58.7deg)}43.75%{transform:rotate(57.0deg)}50%{transform:rotate(51.6deg)}56.25%{transform:rotate(48.8deg)}62.5%{transform:rotate(67.8deg)}68.75%{transform:rotate(84.0deg)}75%{transform:rotate(97.3deg)}81.25%{transform:rotate(103.5deg)}87.5%{transform:rotate(96.9deg)}93.75%{transform:rotate(79.7deg)}100%{transform:rotate(52.3deg)}}
+@keyframes cmb{0%{transform:rotate(-35.8deg)}6.25%{transform:rotate(-41.2deg)}12.5%{transform:rotate(-45.7deg)}18.75%{transform:rotate(-49.4deg)}25%{transform:rotate(-52.3deg)}31.25%{transform:rotate(-54.2deg)}37.5%{transform:rotate(-50.6deg)}43.75%{transform:rotate(-39.1deg)}50%{transform:rotate(-22.2deg)}56.25%{transform:rotate(-3.8deg)}62.5%{transform:rotate(7.8deg)}68.75%{transform:rotate(8.9deg)}75%{transform:rotate(-1.6deg)}81.25%{transform:rotate(-21.2deg)}87.5%{transform:rotate(-35.2deg)}93.75%{transform:rotate(-35.3deg)}100%{transform:rotate(-35.8deg)}}
 @keyframes cspull{to{transform:translateX(calc(100% + 60px))}}
