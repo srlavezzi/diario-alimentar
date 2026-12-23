@@ -23,11 +23,13 @@ export function pickColor(p: Person, c: string) {
 
 type Theme = "auto" | "light" | "dark";
 const theme = (): Theme => { try { const t = localStorage.getItem("theme"); return t === "light" || t === "dark" ? t : "auto"; } catch { return "auto"; } };
+let bar: string | null = null; // cor do céu no Dia (sky.ts)
+export function setBar(c: string | null) { if (c !== bar) { bar = c; applyTheme(); } }
 function applyTheme() {
   const t = theme(), r = document.documentElement;
   if (t === "auto") delete r.dataset.theme; else r.dataset.theme = t;
   // a barra do telemóvel em cima acompanha
-  document.querySelectorAll<HTMLMetaElement>("meta[name=theme-color]").forEach(m => { const dark = t === "auto" ? m.media.includes("dark") : t === "dark"; m.content = dark ? "#111111" : "#f6f6f6"; });
+  document.querySelectorAll<HTMLMetaElement>("meta[name=theme-color]").forEach(m => { const dark = t === "auto" ? m.media.includes("dark") : t === "dark"; m.content = dark ? "#111111" : bar ?? "#f6f6f6"; });
 }
 function drawSheet() {
   $("thseg").querySelectorAll<HTMLElement>("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === theme())));

@@ -18,6 +18,7 @@ import { initSearch } from "./search";
 import { drawTab, initProfile, watchAvatars } from "./profile";
 import { initPull } from "./pull";
 import { initFeel } from "./feel";
+import { initSky } from "./sky";
 
 const store: Store = new URLSearchParams(location.search).has("demo") ? demoStore() : firebaseStore();
 ctx.store = store;
@@ -25,6 +26,7 @@ ctx.store = store;
 const VIEWS: Record<string, string> = { dia: "Hoje", mes: "Mês", compras: "Compras", consulta: "Consulta", perfil: "Perfil" };
 
 initLook();
+initSky();
 initDay();
 initReact();
 initDates();

@@ -1,0 +1,30 @@
+/* céu do dia (sky.ts): só no separador Dia; o resto da app não muda */
+#sky{display:none}
+body.in[data-view=dia] #sky{display:block;position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+body.in[data-view=dia] header{color:var(--ink);background:light-dark(var(--dusk,#f6f6f6),#111);-webkit-backdrop-filter:none;backdrop-filter:none;transition:background-color 1s}
+/* à noite o topo usa as cores do tema escuro, mesmo com a app clara */
+body.in[data-view=dia] header[data-sky=night]{color-scheme:dark;border-bottom-color:transparent;background:#111;
+  --bg:#111;--card:#1c1c1c;--line:#2a2a2a;--ink:#f2f2f2;--mut:#9a9a9a;--soft:#262626;--inv:#f2f2f2;--invink:#111;--dusk:#111!important}
+.skyin{position:absolute;left:0;right:0;top:calc(4px + env(safe-area-inset-top));height:64px}
+.skyin svg{position:absolute;overflow:visible}
+.sun,.moon{left:var(--x);top:var(--y);width:40px;height:40px;margin:-20px 0 0 -20px;transition:left 1s,top 1s}
+.sun{color:var(--ink)}
+.sun circle{fill:var(--card);stroke-width:1.6}
+.sun path{stroke-width:1.6}
+.sun g{animation:skyrot 60s linear infinite}
+.moon circle{fill:#262626;stroke:none}
+.moon path{fill:#f2f2f2;stroke:none}
+.cloud{width:44px;height:20px;color:light-dark(#8a8a8a,#777)}
+.cloud path{fill:var(--card);stroke-width:1.5}
+.c1{left:41%;top:27px;animation:skydr 50s ease-in-out infinite alternate}
+.c2{left:53%;top:3px;width:32px;height:15px;animation:skydr 70s -30s ease-in-out infinite alternate-reverse}
+#sky i{position:absolute;border-radius:50%;background:#f2f2f2;animation:skytw 4.500s ease-in-out infinite alternate}
+.hills{position:absolute;left:0;width:100%;top:calc(46px + env(safe-area-inset-top));height:calc(100% - 46px - env(safe-area-inset-top))}
+.hills path{stroke:none}
+.hills .h1{fill:color-mix(in srgb,var(--ink) 9%,light-dark(var(--dusk,#f6f6f6),#111))}
+.hills .h2{fill:color-mix(in srgb,var(--ink) 4%,light-dark(var(--dusk,#f6f6f6),#111))}
+header[data-sky=night] :is(.sun,.cloud),header:not([data-sky=night]) :is(.moon,#sky i){display:none}
+@keyframes skyrot{to{transform:rotate(360deg)}}
+@keyframes skydr{to{transform:translateX(28px)}}
+@keyframes skytw{from{opacity:.25}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.sun g,.cloud,#sky i{animation:none}}
