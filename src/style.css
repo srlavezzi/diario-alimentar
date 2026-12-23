@@ -673,7 +673,8 @@ dialog h3:focus{outline:none}
 #splash[data-cat] .spcat{display:block;position:absolute;inset:0;--fur:light-dark(#141414,#f0f0f0);--far:light-dark(#474747,#a9a9a9)}
 .spcat svg{position:absolute;stroke:none;overflow:visible}
 .cdisc{position:absolute;left:50%;top:50%;width:270px;height:270px;margin:-196px 0 0 -135px;border-radius:50%;background:light-dark(#fff,#2c2c2c);box-shadow:0 0 0 26px light-dark(rgba(255,255,255,.5),rgba(44,44,44,.45)),0 0 0 56px light-dark(rgba(255,255,255,.35),rgba(44,44,44,.25));animation:cdisc .9s cubic-bezier(.2,1.2,.4,1) backwards}
-#splash[data-cat]{background:light-dark(#e4e4e4,#171717)}
+#splash[data-cat]{background:light-dark(#e4e4e4,#171717);inset:0 -4px} /* passa dos lados do ecrã: nenhuma borda fica à vista */
+html:has(#splash){overflow:hidden} /* sem isto o iPhone mostra a barrinha de deslizar por cima da abertura */
 .chill{left:0;top:calc(50% + 24px);width:100%;height:calc(50% - 24px)}
 .ch1{fill:light-dark(#d3d3d3,#222)}.ch2{fill:light-dark(#f6f6f6,#111)}
 .cgo{position:absolute;left:50%;top:50%;width:208px;height:130px;margin:-51px 0 0 -112px;animation:cgo 2s linear backwards}
@@ -702,7 +703,7 @@ dialog h3:focus{outline:none}
 .spcat .crope path{stroke:var(--mut);stroke-width:2.500;vector-effect:non-scaling-stroke;opacity:0;animation:cton .01s 1.92s forwards}
 .spcat .crope .sag{opacity:1;transform-origin:0 4px;animation:csag .3s 1.64s cubic-bezier(.5,0,.8,.5) forwards}
 #splash[data-cat] #hello{top:calc(50% + 124px)}
-#splash[data-cat].bye{animation:cspull 1.2s cubic-bezier(.45,.12,.75,.7) forwards;box-shadow:-2px 0 0 var(--mut),0 0 44px rgba(0,0,0,.35)}
+#splash[data-cat].bye{animation:cspull 1.2s cubic-bezier(.45,.12,.75,.7) forwards;box-shadow:0 0 44px rgba(0,0,0,.35)}
 #splash[data-cat].bye #hello{animation:none}
 #splash[data-cat].bye .ccat{animation:clean .25s ease-out forwards;transform-origin:50% 90%}
 @keyframes cdisc{from{transform:scale(.5);opacity:0}}
