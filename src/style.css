@@ -677,19 +677,26 @@ dialog h3:focus{outline:none}
 .cgo{position:absolute;left:50%;top:50%;width:208px;height:130px;margin:-51px 0 0 -112px;animation:cgo 1.4s cubic-bezier(.25,.35,.45,1) backwards}
 .ccat{inset:0;width:100%;height:100%;fill:var(--fur)}
 .csh{fill:rgba(0,0,0,.14)}
-.cfar{fill:var(--far)}
+.cfar{fill:var(--far)}.cfar .ctoe{opacity:0}
 .cear{fill:var(--far)}
 .tz path{fill:none;stroke:var(--fur);stroke-linecap:round}
-.tz{animation:cwag .84s calc(var(--i)*.1s - 1s) ease-in-out infinite alternate}
-.cbody{animation:cbob .21s ease-in-out infinite alternate}
-.chead{transform-origin:172px 54px;animation:chead .42s ease-in-out infinite alternate}
-.ceye{fill:light-dark(#fff,#111)}
+.tz{animation:cwag .92s calc(var(--i)*.075s - 1s) ease-in-out infinite alternate}
+.cbody{animation:cbob .23s ease-in-out infinite alternate}
+.chead{transform-origin:172px 54px;animation:chead .46s ease-in-out infinite alternate}
+.ceye{fill:light-dark(#fff,#111);transform-origin:200px 37.500px;animation:cblink 1.500s .3s infinite}
+.cpu{fill:var(--fur)}
+.cin{fill:var(--far)}
+.cnose{fill:light-dark(#8f8f8f,#6d6d6d)}
+.spcat :is(.cmo,.ctoe,.csho,.cbl){fill:none;stroke:light-dark(#5c5c5c,#a3a3a3);stroke-width:1.300;stroke-linecap:round}
+.spcat .csho{stroke:light-dark(#333,#cfcfcf);stroke-width:1.800}
+.spcat .cbl{stroke:var(--fur);stroke-width:1}
+@keyframes cblink{0%,86%,100%{transform:none}93%{transform:scaleY(.08)}}
 .cwh{fill:none;stroke:var(--mut);stroke-width:1;stroke-linecap:round}
 .cband{fill:none;stroke:light-dark(#fff,#111);stroke-width:4.500;stroke-linecap:round}
 .cbell{fill:light-dark(#fff,#111);stroke:var(--fur);stroke-width:1.500}
-.uf,.ub{animation:cuf .42s var(--d) infinite}
+.uf,.ub{animation:cuf .46s var(--d) infinite}
 .ub{animation-name:cub}
-.lf,.lb{animation:clf .42s var(--d) infinite}
+.lf,.lb{animation:clf .46s var(--d) infinite}
 .lb{animation-name:clb}
 /* a corda: começa frouxa e estica quando ele chega ao meio */
 .crope{right:154px;top:54px;width:110vmax;height:40px;fill:none}
@@ -704,7 +711,7 @@ dialog h3:focus{outline:none}
 @keyframes cton{to{opacity:1}}
 @keyframes csag{99%{opacity:1}100%{transform:scaleY(.02);opacity:0}}
 @keyframes clean{to{transform:rotate(3deg) translateY(2px)}}
-@keyframes cwag{from{transform:rotate(-5deg)}to{transform:rotate(15deg)}}
+@keyframes cwag{from{transform:rotate(-2deg)}to{transform:rotate(11deg)}}
 @keyframes cbob{from{transform:translateY(-1.500px)}to{transform:translateY(1.500px)}}
 @keyframes chead{from{transform:rotate(-2.500deg)}to{transform:rotate(2.500deg)}}
 /* perna: apoiada vai de frente para trás; no ar dobra e volta à frente */
