@@ -4,7 +4,7 @@ body.in[data-view=dia] header{background:var(--bg);-webkit-backdrop-filter:none;
 body.in[data-view=dia] header .daybar{margin-top:20px}
 body.in[data-view=dia] #sky{display:block;position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:linear-gradient(var(--s1),var(--s2) calc(58px + env(safe-area-inset-top)))}
 /* à noite só a linha de cima fica com as cores escuras; a data já está no chão */
-header[data-sky=night] h1{color:#f2f2f2}
+body.in[data-view=dia] header[data-sky=night] h1{color:#f2f2f2} /* só no Dia: nos outros separadores não há céu por trás */
 body.in[data-view=dia] header[data-sky=night] .hact .ghost{background:#303030;border-color:transparent;color:#f2f2f2}
 body.in[data-view=dia] header:not([data-sky=night]) .hact .ghost{border-color:transparent}
 .skyin{position:absolute;left:0;right:0;top:env(safe-area-inset-top);height:240px}
