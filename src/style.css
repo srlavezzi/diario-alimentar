@@ -677,7 +677,8 @@ dialog h3:focus{outline:none}
 .cgo{position:absolute;left:50%;top:50%;width:208px;height:130px;margin:-51px 0 0 -112px;animation:cgo 1.4s cubic-bezier(.25,.35,.45,1) backwards}
 .ccat{inset:0;width:100%;height:100%;fill:var(--fur)}
 .csh{fill:rgba(0,0,0,.14)}
-.cfar{fill:var(--far)}.cfar .ctoe{opacity:0}
+/* as pernas são silhuetas que mudam de forma, feitas por scripts/cat-legs.py */
+.cfar{fill:var(--far)}
 .cear{fill:var(--far)}
 .tz path{fill:none;stroke:var(--fur);stroke-linecap:round}
 .tz{animation:cwag .92s calc(var(--i)*.075s - 1s) ease-in-out infinite alternate}
@@ -687,17 +688,12 @@ dialog h3:focus{outline:none}
 .cpu{fill:var(--fur)}
 .cin{fill:var(--far)}
 .cnose{fill:light-dark(#8f8f8f,#6d6d6d)}
-.spcat :is(.cmo,.ctoe,.csho,.cbl){fill:none;stroke:light-dark(#5c5c5c,#a3a3a3);stroke-width:1.300;stroke-linecap:round}
-.spcat .csho{stroke:light-dark(#333,#cfcfcf);stroke-width:1.800}
+.spcat :is(.cmo,.cbl){fill:none;stroke:light-dark(#5c5c5c,#a3a3a3);stroke-width:1.300;stroke-linecap:round}
 .spcat .cbl{stroke:var(--fur);stroke-width:1}
 @keyframes cblink{0%,86%,100%{transform:none}93%{transform:scaleY(.08)}}
 .cwh{fill:none;stroke:var(--mut);stroke-width:1;stroke-linecap:round}
 .cband{fill:none;stroke:light-dark(#fff,#111);stroke-width:4.500;stroke-linecap:round}
 .cbell{fill:light-dark(#fff,#111);stroke:var(--fur);stroke-width:1.500}
-.uf,.ub{animation:cuf .46s var(--d) infinite}
-.ub,.lb,.mb{animation:cub .46s var(--d) linear infinite}
-.lf{animation:clf .46s var(--d) infinite}
-.lb{animation-name:clb}.mb{animation-name:cmb}
 /* a corda: começa frouxa e estica quando ele chega ao meio */
 .crope{right:154px;top:54px;width:110vmax;height:40px;fill:none}
 .spcat .crope path{stroke:var(--mut);stroke-width:2.500;vector-effect:non-scaling-stroke;opacity:0;animation:cton .01s 1.32s forwards}
@@ -714,10 +710,4 @@ dialog h3:focus{outline:none}
 @keyframes cwag{from{transform:rotate(-2deg)}to{transform:rotate(11deg)}}
 @keyframes cbob{from{transform:translateY(-1.500px)}to{transform:translateY(1.500px)}}
 @keyframes chead{from{transform:rotate(-2.500deg)}to{transform:rotate(2.500deg)}}
-/* perna: apoiada vai de frente para trás; no ar dobra e volta à frente */
-@keyframes cuf{0%{transform:rotate(-28deg);animation-timing-function:linear}55%{transform:rotate(26deg);animation-timing-function:ease-in-out}100%{transform:rotate(-28deg)}}
-@keyframes clf{0%,45%{transform:rotate(4deg)}55%{transform:rotate(14deg)}76%{transform:rotate(62deg)}100%{transform:rotate(4deg)}}
-@keyframes cub{0%{transform:rotate(-40.5deg)}6.25%{transform:rotate(-38.2deg)}12.5%{transform:rotate(-34.7deg)}18.75%{transform:rotate(-30.2deg)}25%{transform:rotate(-24.8deg)}31.25%{transform:rotate(-18.7deg)}37.5%{transform:rotate(-14.2deg)}43.75%{transform:rotate(-11.8deg)}50%{transform:rotate(-8.5deg)}56.25%{transform:rotate(-7.6deg)}62.5%{transform:rotate(-23.3deg)}68.75%{transform:rotate(-39.3deg)}75%{transform:rotate(-55.0deg)}81.25%{transform:rotate(-64.2deg)}87.5%{transform:rotate(-64.0deg)}93.75%{transform:rotate(-57.4deg)}100%{transform:rotate(-40.5deg)}}
-@keyframes clb{0%{transform:rotate(52.3deg)}6.25%{transform:rotate(57.6deg)}12.5%{transform:rotate(60.9deg)}18.75%{transform:rotate(62.4deg)}25%{transform:rotate(62.2deg)}31.25%{transform:rotate(60.3deg)}37.5%{transform:rotate(58.7deg)}43.75%{transform:rotate(57.0deg)}50%{transform:rotate(51.6deg)}56.25%{transform:rotate(48.8deg)}62.5%{transform:rotate(67.8deg)}68.75%{transform:rotate(84.0deg)}75%{transform:rotate(97.3deg)}81.25%{transform:rotate(103.5deg)}87.5%{transform:rotate(96.9deg)}93.75%{transform:rotate(79.7deg)}100%{transform:rotate(52.3deg)}}
-@keyframes cmb{0%{transform:rotate(-35.8deg)}6.25%{transform:rotate(-41.2deg)}12.5%{transform:rotate(-45.7deg)}18.75%{transform:rotate(-49.4deg)}25%{transform:rotate(-52.3deg)}31.25%{transform:rotate(-54.2deg)}37.5%{transform:rotate(-50.6deg)}43.75%{transform:rotate(-39.1deg)}50%{transform:rotate(-22.2deg)}56.25%{transform:rotate(-3.8deg)}62.5%{transform:rotate(7.8deg)}68.75%{transform:rotate(8.9deg)}75%{transform:rotate(-1.6deg)}81.25%{transform:rotate(-21.2deg)}87.5%{transform:rotate(-35.2deg)}93.75%{transform:rotate(-35.3deg)}100%{transform:rotate(-35.8deg)}}
 @keyframes cspull{to{transform:translateX(calc(100% + 60px))}}
