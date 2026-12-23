@@ -24,9 +24,10 @@
     <g class="spoon"><ellipse cx="400" cy="370" rx="100" ry="140"/><rect x="378" y="480" width="44" height="330" rx="22"/></g>
     <g class="spork"><rect x="545" y="230" width="26" height="190" rx="13"/><rect x="595" y="230" width="26" height="190" rx="13"/><rect x="645" y="230" width="26" height="190" rx="13"/><rect x="695" y="230" width="26" height="190" rx="13"/><path d="M545 400H721V430A88 88 0 0 1 545 430Z"/><rect x="611" y="480" width="44" height="330" rx="22"/></g>
   </svg></div>
+  <div class="spcat"><i></i><svg viewBox="0 0 40 28"><path class="spt" d="M10 14C5 13 6 7 2.500 5"/><g class="spl4"><path d="M13 17V26"/><path d="M16.500 17V26"/><path d="M26 17V26"/><path d="M29 17V26"/></g><path d="M9 14.500C9 10.500 13 10.800 18 11.300 23 11.800 27 9.500 30 11 32 13 31 18.500 28 19 23 20 15 20 11.500 19.300 9.500 18.800 9 17 9 14.500Z"/><path transform="translate(33 10)" d="M-4.700-.6-4.300-7-.9-4.300A6 6 0 0 1 .9-4.300L4.300-7 4.700-.6A4.900 4.600 0 1 1-4.700-.6Z"/></svg></div>
   <p id="hello"></p>
 </div>
-<script>window.sp0=performance.now();try{var n=localStorage.getItem("hello"),h=new Date().getHours();if(n)document.getElementById("hello").textContent=(h<5||h>=20?"Boa noite":h<12?"Bom dia":"Boa tarde")+", "+n;var f=JSON.parse(localStorage.getItem("fest")||"{}")[new Date(Date.now()-18e6).toDateString()];if(f&&f.t){document.getElementById("hello").textContent=f.t;document.getElementById("splash").dataset.fest=f.n?"n":"1"}}catch(e){}</script>
+<script>window.sp0=performance.now();try{var n=localStorage.getItem("hello"),h=new Date().getHours();if(n)document.getElementById("hello").textContent=(h<5||h>=20?"Boa noite":h<12?"Bom dia":"Boa tarde")+", "+n;var f=JSON.parse(localStorage.getItem("fest")||"{}")[new Date(Date.now()-18e6).toDateString()];if(f&&f.t){document.getElementById("hello").textContent=f.t;document.getElementById("splash").dataset.fest=f.n?"n":"1"}else if(!matchMedia("(prefers-reduced-motion:reduce)").matches&&(!localStorage.getItem("catin")||Math.random()<.25)){localStorage.setItem("catin","1");document.getElementById("splash").dataset.cat="1"}}catch(e){}</script>
 <div id="party" role="status" hidden></div>
 <header><div class="in">
   <div class="top">
@@ -126,6 +127,12 @@
   <label>Pessoa 2<input id="nb" maxlength="30" autocomplete="off"></label>
   <div class="actions"><button class="primary" type="submit">Guardar</button><button class="ghost" type="button" id="ncancel">Cancelar</button></div>
 </form></dialog>
+<dialog id="catdlg"><form id="catf">
+  <h3 tabindex="-1" autofocus>Nome do gato</h3>
+  <p class="note">É o mesmo para os dois.</p>
+  <label>Nome<input id="catn" maxlength="16" autocomplete="off"></label>
+  <div class="actions"><button class="primary" type="submit">Guardar</button><button class="ghost" type="button" id="catx">Cancelar</button></div>
+</form></dialog>
 <dialog id="bdlg"><form id="bf">
   <h3 id="btitle" tabindex="-1" autofocus>Nova medição</h3>
   <label>Data<input type="date" id="bdate"></label>
@@ -146,6 +153,7 @@
 <dialog id="odlg" class="sheet"><form method="dialog">
   <button type="button" class="srow" id="look">Aspeto e som</button>
   <button type="button" class="srow" id="dates">Datas especiais</button>
+  <button type="button" class="srow" id="catname">Nome do gato</button>
   <button type="button" class="srow" id="backup">Guardar cópia</button>
   <button type="button" class="srow" id="out">Sair da conta</button>
   <button class="srow mut" value="x">Cancelar</button>

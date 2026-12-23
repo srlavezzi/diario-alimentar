@@ -5,6 +5,7 @@ import { recent } from "./suggest";
 import { waterToday } from "./water";
 import { chord } from "./sound";
 import { check, due } from "./duo";
+import { catDo } from "./cat";
 
 export const ring = (p: Person) => `<svg class="ring" data-p="${p}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle class="rf" cx="50" cy="50" r="46" pathLength="100"/></svg>`;
 const meals = (p: Person) => M.filter(([m]) => recent.has(`${today()}_${p}_${m}`)).length;
@@ -28,7 +29,7 @@ export function after(p: Person, before: number) {
   drawRings();
   if (p !== ctx.me || before >= 0.999 || progress(p) < 0.999) return;
   // no fim deste toque: "Comemos juntos" fecha os dois de uma vez, e então só toca o coração dos dois
-  queueMicrotask(() => { if (!due()) party(p); });
+  queueMicrotask(() => { if (!due()) party(p); setTimeout(() => catDo("party"), 2300); });
 }
 function party(p: Person) {
   try { if (localStorage.getItem("party") === today()) return; localStorage.setItem("party", today()); } catch {}

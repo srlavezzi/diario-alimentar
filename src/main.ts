@@ -62,7 +62,7 @@ $("names").addEventListener("click", () => { $<HTMLDialogElement>("pfdlg").close
 $("ncancel").addEventListener("click", () => dlg.close());
 $("nf").addEventListener("submit", e => {
   e.preventDefault();
-  ctx.names = { a: $<HTMLInputElement>("na").value.trim() || "Pessoa 1", b: $<HTMLInputElement>("nb").value.trim() || "Pessoa 2" };
+  ctx.names = { ...ctx.names, a: $<HTMLInputElement>("na").value.trim() || "Pessoa 1", b: $<HTMLInputElement>("nb").value.trim() || "Pessoa 2" };
   dlg.close(); changed();
   store.setNames(ctx.names).catch(() => msg("Não foi possível guardar os nomes."));
 });

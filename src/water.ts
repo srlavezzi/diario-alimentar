@@ -3,6 +3,7 @@ import type { Person, Water } from "./store";
 import { after, drawRings, progress } from "./ring";
 import { tick } from "./sound";
 import { buzz } from "./feel";
+import { catDo } from "./cat";
 import { $, P, ctx, liters, msg, onCtx, today } from "./util";
 
 const STEP = 250;
@@ -74,7 +75,7 @@ function bump(p: Person, d: number) {
   const ml = Math.max(0, Math.min(10000, (cur[p]?.ml ?? 0) + d));
   if (ml === (cur[p]?.ml ?? 0)) return;
   const card = $(`wb-${p}`).closest(".wcard")!; card.classList.remove("moving"); void (card as HTMLElement).offsetWidth; card.classList.add("moving");
-  tick(ml / goalOf(p), d > 0);
+  tick(ml / goalOf(p), d > 0); if (d > 0) catDo("drink");
   write({ date: ctx.day, p, ml, goal: goalOf(p), at: Date.now() });
 }
 function write(w: Water) {

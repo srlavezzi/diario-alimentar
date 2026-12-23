@@ -37,8 +37,9 @@ export function firebaseStore(): Store {
     photoRange: async (from, to) => (await getDocs(between(photo, from, to))).docs.map(d => pho(d.data())),
     range: async (from, to) => (await getDocs(between(log, from, to))).docs.map(d => entry(d.data())),
     getPeople: async () => { const x = (await getDoc(doc(db, "config", "people"))).data() ?? {}; return { a: x.a ? String(x.a) : undefined, b: x.b ? String(x.b) : undefined }; },
-    watchNames: cb => { onSnapshot(doc(db, "config", "names"), s => { const x = s.data(); if (x) cb({ a: String(x.a || "Pessoa 1"), b: String(x.b || "Pessoa 2") }); }, () => {}); },
-    setNames: (n: Names) => setDoc(doc(db, "config", "names"), n),
+    watchNames: cb => { onSnapshot(doc(db, "config", "names"), s => { const x = s.data(); if (x) cb({ a: String(x.a || "Pessoa 1"), b: String(x.b || "Pessoa 2"), cat: String(x.cat ?? "").slice(0, 16) }); }, () => {}); },
+    setNames: (n: Names) => setDoc(doc(db, "config", "names"), { a: n.a, b: n.b }, { merge: true }), // merge: não apaga o nome do gato
+    setCat: cat => setDoc(doc(db, "config", "names"), { cat }, { merge: true }),
     watchNext: cb => { onSnapshot(doc(db, "config", "next"), s => { const x = s.data() ?? {}, d = String(x.date ?? ""), t = String(x.time ?? ""); cb({ date: /^\d{4}-\d\d-\d\d$/.test(d) ? d : "", time: /^\d\d:\d\d$/.test(t) ? t : "" }); }, () => {}); },
     setNext: n => setDoc(doc(db, "config", "next"), n),
     watchGoals: cb => { onSnapshot(doc(db, "config", "goals"), s => { const x = s.data(); if (x) cb({ a: num(x.a) ?? 2000, b: num(x.b) ?? 2000 }); }, () => {}); },

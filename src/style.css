@@ -665,3 +665,17 @@ dialog h3:focus{outline:none}
 @keyframes spout{35%{transform:scale(.88);opacity:1}100%{transform:scale(2.6);opacity:0}}
 @keyframes spbye{to{opacity:0}}
 @media(prefers-reduced-motion:reduce){#splash :is(.spbox,.spring,.spring path,.spoon,.spork,.spspark,#hello){animation:none}.spring{opacity:0}#splash.bye{animation:spbye .25s forwards}#splash.bye .spl{animation:none}}
+/* de vez em quando abre o gato (data-cat vem do index.html): entra a andar com uma corda e puxa a app atrás dele */
+.spcat{display:none}
+#splash[data-cat] .spl{display:none}
+#splash[data-cat] .spcat{display:block;position:absolute;left:50%;top:50%;width:170px;height:119px;margin:-60px 0 0 -85px;color:var(--ink);animation:cswalk 1.45s cubic-bezier(.3,.3,.5,1) backwards}
+.spcat svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:currentColor;stroke:none}
+.spcat i{position:absolute;right:140px;top:60px;width:110vmax;height:3px;border-radius:3px;background:var(--mut)}
+.spcat :is(.spt,.spl4){fill:none;stroke:currentColor;stroke-width:2.300;stroke-linecap:round}
+.spcat .spt{transform-origin:10px 14px;animation:cttail .7s ease-in-out infinite alternate}
+.spcat .spl4 path{transform-box:fill-box;transform-origin:50% 0;animation:ctleg .24s ease-in-out infinite alternate}
+.spcat .spl4 path:nth-child(even){animation-delay:-.24s}
+#splash[data-cat].bye{animation:cspull .7s cubic-bezier(.5,0,.7,.6) forwards;box-shadow:0 0 34px rgba(0,0,0,.28)}
+#splash[data-cat].bye #hello{animation:none}
+@keyframes cswalk{from{transform:translateX(calc(-50vw - 110px))}}
+@keyframes cspull{to{transform:translateX(calc(100% + 40px))}}

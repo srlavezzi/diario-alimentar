@@ -88,6 +88,20 @@ body.in[data-view=dia] #cat{display:block;position:absolute;width:44px;height:30
 #cat.left text{transform-box:fill-box}
 #cat small{position:absolute;left:50%;bottom:100%;translate:-50% 0;padding:2px 8px;border-radius:99px;font:600 12px/1.4 var(--font);color:#111;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25);opacity:0;pointer-events:none;white-space:nowrap}
 #cat small.on{animation:ctsay 1.6s ease-out}
+/* o gato come, bebe e festeja */
+#cat .bw{fill:var(--mut)}
+#cat .fd{fill:color-mix(in srgb,var(--mut) 60%,var(--bg))}
+#cat .wt{stroke:light-dark(#fff,#ddd);stroke-width:1.400;stroke-linecap:round}
+#cat .dp{fill:var(--mut);animation:ctdrop .8s ease-out infinite}
+#cat .ht{fill:var(--mut)}
+#cat .cf{fill:var(--mut);transform-box:fill-box;transform-origin:center;animation:ctconf 1.4s ease-in infinite}
+#cat .jp{transform-origin:19.5px 26.500px;animation:ctjump .5s ease-in-out infinite alternate}
+#cat:is([data-pose=eat],[data-pose=drink]) .hd{animation:ctbob .38s ease-in-out infinite alternate}
+#cat:is([data-pose=eat],[data-pose=drink]) .tl{transform-origin:8px 24px}
+@keyframes ctbob{from{translate:0 -1.500px}to{translate:1px 1.500px}}
+@keyframes ctdrop{0%{transform:none;opacity:1}100%{transform:translateY(-6px);opacity:0}}
+@keyframes ctjump{0%,15%{transform:scaleY(.94)}100%{transform:translateY(-6px)}}
+@keyframes ctconf{0%{transform:translateY(-5px);opacity:0}20%{opacity:1}100%{transform:translateY(16px) rotate(260deg);opacity:0}}
 #wxtog{height:auto;padding-block:8px;text-align:start}
 #wxtog small{display:block;font-size:13px;color:var(--mut)}
 #wxtog i{flex:none}

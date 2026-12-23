@@ -1,6 +1,6 @@
 export type Person = "a" | "b";
 export type Entry = { date: string; p: Person; m: string; text: string; at: number; time?: string; skip?: boolean; out?: boolean }; // out = fora de casa
-export type Names = { a: string; b: string };
+export type Names = { a: string; b: string; cat?: string }; // cat = nome do gato do céu, o mesmo para os dois
 export type Goals = { a: number; b: number };
 export type React = { date: string; p: Person; m: string; e: string; at: number }; // p = dono da refeição; quem reage é o outro
 // d = "MM-DD", repete todos os anos. k = data fixa: anos da pessoa a, da b, ou namoro (n), com o ano y para fazer as contas.
@@ -38,6 +38,7 @@ export interface Store {
   getPeople(): Promise<{ a?: string; b?: string }>;
   watchNames(cb: (n: Names) => void): void;
   setNames(n: Names): Promise<void>;
+  setCat(name: string): Promise<void>;
   watchNext(cb: (n: Next) => void): void; // próxima consulta, partilhada
   setNext(n: Next): Promise<void>;
   watchGoals(cb: (g: Goals) => void): void;

@@ -60,8 +60,8 @@ const SOUNDS: [string, (b: HTMLElement) => void][] = [
   ["#h24ok, #mclose, #crok, form:not([method=dialog]) button[type=submit]", () => SFX.ok()],
   ["#prev, #mprev, #nprev", () => SFX.step(-1)],
   ["#next, #mnext, #nnext", () => SFX.step(1)],
-  ["#more, #find, .h24v, .phimg, #look, #dates, #mpick, #bnew, #nedit, .rxb", () => SFX.open()],
-  [".fold, .mut, .pvx, #qclose, #pclose, #dclose, #cclose, #ncancel, #bcancel, #nxcancel, #gcancel, #crno", () => SFX.close()],
+  ["#more, #find, .h24v, .phimg, #look, #dates, #catname, #mpick, #bnew, #nedit, .rxb", () => SFX.open()],
+  [".fold, .mut, .pvx, #qclose, #pclose, #dclose, #cclose, #ncancel, #bcancel, #nxcancel, #gcancel, #crno, #catx", () => SFX.close()],
 ];
 
 export function initFeel() {

@@ -5,12 +5,13 @@ import "./time24";
 import { shrink } from "./photo";
 import { openPhoto } from "./viewer";
 import { $, M, P, avatar, other, ctx, changed, hiddenMeals, setHiddenMeals, hm, localOk, msg, parse, iso, today, undoToast, onCtx } from "./util";
-import { suggestions, applySuggestion, noteDay, noteSaved, lastBefore } from "./suggest";
+import { suggestions, applySuggestion, noteDay, noteSaved, lastBefore, recent } from "./suggest";
 import { openReact, watchReactDay } from "./react";
 import { after, drawRings, progress } from "./ring";
 import { initWater, watchWaterDay } from "./water";
 import { SFX } from "./sound";
 import { buzz } from "./feel";
+import { catDo } from "./cat";
 
 const ta = (p: Person, m: string) => $<HTMLTextAreaElement>(`t-${p}-${m}`);
 const hr = (p: Person, m: string) => $<Hora24>(`h-${p}-${m}`);
@@ -325,6 +326,7 @@ export function subscribe(keep = false) {
   if (!keep) yesterday();
 }
 
+const k1 = (date: string, p: Person, m: string) => `${date}_${p}_${m}`;
 const k0 = (p: Person, m: string) => p + "_" + m;
 const seq: Record<string, number> = {}; // só a última gravação mexe no estado do cartão
 function save(p: Person, m: string, date: string, text: string, time: string, note = "guardado", sk = false) {
@@ -333,6 +335,7 @@ function save(p: Person, m: string, date: string, text: string, time: string, no
   if (date === ctx.day && (!has || sk)) out[k] = false;
   const e: Entry = { date, p, m, text: sk ? "" : text, time: sk ? "" : time, skip: sk || undefined, out: (date === ctx.day && out[k]) || undefined, at: Date.now() };
   const my = (seq[k] = (seq[k] ?? 0) + 1), mine = () => date === ctx.day && seq[k] === my && !timers[k];
+  if (has && !sk && text.trim() && !recent.get(k1(date, p, m))?.text?.trim()) catDo("eat"); // refeição acabada de escrever: o gato também come
   const was = progress(p);
   noteSaved(has ? e : { date, p, m }); after(p, was);
   const w = has ? ctx.store.put(e) : ctx.store.del(date, p, m);
