@@ -73,7 +73,7 @@ try { start(); } catch (e) { console.error(e); } // a festa nunca pode impedir a
 
 // A abertura vai sair: se foi saltada, os papelinhos somem-se; senão acabam de cair por cima da app. Devolve quanto tempo ela ainda fica (ms).
 export function festBye() {
-  if (!box) return 700;
+  if (!box) return splash?.dataset.cat ? 950 : 700; // o gato demora mais a puxar
   if (CALM || since() < 1650 + festExtra - 60) { box.classList.add("bye"); return 700; }
   return 1600;
 }
