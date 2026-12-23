@@ -12,7 +12,7 @@ export function forgetFest() { table = null; named = false; try { localStorage.r
 const CALM = matchMedia("(prefers-reduced-motion:reduce)").matches, BURST = 1130;
 const splash = document.getElementById("splash"), kind = splash?.dataset.fest; // "n" namoro, "1" outra data
 const since = () => performance.now() - ((window as any).sp0 ?? 0);
-export const festExtra = kind ? 1000 : 0; // quanto a abertura dura a mais
+export const festExtra = kind ? 1000 : splash?.dataset.cat ? 350 : 0; // quanto a abertura dura a mais
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const HEART = "M12 21C5 15.500 2 12 2 8a5.300 5.300 0 0 1 10-2.500A5.300 5.300 0 0 1 22 8c0 4-3 7.500-10 13Z";
 let box: HTMLElement | null = null;
@@ -73,7 +73,7 @@ try { start(); } catch (e) { console.error(e); } // a festa nunca pode impedir a
 
 // A abertura vai sair: se foi saltada, os papelinhos somem-se; senão acabam de cair por cima da app. Devolve quanto tempo ela ainda fica (ms).
 export function festBye() {
-  if (!box) return splash?.dataset.cat ? 950 : 700; // o gato demora mais a puxar
+  if (!box) return splash?.dataset.cat ? 1250 : 700; // o gato demora mais a puxar
   if (CALM || since() < 1650 + festExtra - 60) { box.classList.add("bye"); return 700; }
   return 1600;
 }
