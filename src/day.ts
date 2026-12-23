@@ -9,6 +9,8 @@ import { suggestions, applySuggestion, noteDay, noteSaved, lastBefore } from "./
 import { openReact, watchReactDay } from "./react";
 import { after, drawRings, progress } from "./ring";
 import { initWater, watchWaterDay } from "./water";
+import { SFX } from "./sound";
+import { buzz } from "./feel";
 
 const ta = (p: Person, m: string) => $<HTMLTextAreaElement>(`t-${p}-${m}`);
 const hr = (p: Person, m: string) => $<Hora24>(`h-${p}-${m}`);
@@ -479,6 +481,7 @@ export async function yesterday() {
 }
 
 function swipeTo(n: number) {
+  buzz(); SFX.step(n); // no iPhone deslizar não vibra: o interruptor nativo só reage a um toque (ver feel.ts)
   const g = $("v-dia");
   g.classList.remove("swl", "swr"); void g.offsetWidth; g.classList.add(n > 0 ? "swl" : "swr");
   goTo(addDayFrom(ctx.day, n));
