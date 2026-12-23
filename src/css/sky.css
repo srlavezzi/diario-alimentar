@@ -24,7 +24,51 @@ body.in[data-view=dia] header[data-sky=night]{color-scheme:dark;border-bottom-co
 .hills .h1{fill:color-mix(in srgb,var(--ink) 9%,light-dark(var(--dusk,#f6f6f6),#111))}
 .hills .h2{fill:color-mix(in srgb,var(--ink) 4%,light-dark(var(--dusk,#f6f6f6),#111))}
 header[data-sky=night] :is(.sun,.cloud),header:not([data-sky=night]) :is(.moon,#sky i){display:none}
+/* tempo real: data-wx só existe quando está ligado; sem ele há duas nuvens de dia */
+.cloud:is(.c3,.c4){display:none}
+.c3{left:44%;top:2px;width:58px;height:26px;animation:skydr 60s -20s ease-in-out infinite alternate}
+.c4{left:33%;top:12px;animation:skydr 45s -10s ease-in-out infinite alternate-reverse}
+header[data-wx=clear] .cloud{display:none}
+header:is([data-wx=part],[data-wx=over],[data-wx=rain],[data-wx=snow],[data-wx=storm]) :is(.c1,.c2),header:is([data-wx=over],[data-wx=rain],[data-wx=snow],[data-wx=storm]) :is(.c3,.c4){display:block}
+header[data-sky=night] .cloud{color:#777}
+header:is([data-wx=over],[data-wx=rain],[data-wx=snow],[data-wx=storm],[data-wx=fog]) #sky i,header:is([data-wx=rain],[data-wx=storm]) :is(.sun,.moon){display:none}
+header[data-wx=fog] :is(.sun,.moon){opacity:.45}
+header[data-wx=fog] .cloud{display:none}
+.fx{position:absolute;inset:0}
+.fx>*{position:absolute}
+/* atrás do nome "Diário" quase desaparece, para as letras se lerem bem */
+.fx:not([data-fx=fire]){-webkit-mask:linear-gradient(90deg,#0002 23%,#000 31%);mask:linear-gradient(90deg,#0002 23%,#000 31%)}
+.fx:is([data-fx=rain],[data-fx=storm]) b{top:0;width:1.5px;height:9px;border-radius:2px;background:var(--ink);opacity:.45;animation:fxrain linear infinite}
+.fx[data-fx=snow] b{top:-6px;border-radius:50%;background:light-dark(#fff,#f2f2f2);box-shadow:0 0 0 1px light-dark(#a9a9a9,transparent);animation:fxsnow linear infinite}
+header[data-sky=night] .fx[data-fx=snow] b{background:#f2f2f2;box-shadow:none}
+header[data-fx=snow]:not([data-sky=night]) .hills .h1{fill:light-dark(#fff,#3a3a3a)}
+.bolt{left:50%;top:14px;width:20px;height:34px;color:var(--ink);animation:fxbolt 6s linear infinite}
+.bolt path{fill:var(--card)}
+.fx[data-fx=leaf] svg{top:-14px;width:12px;height:12px;color:var(--mut);animation:fxleaf linear infinite}
+.fx[data-fx=leaf] path{fill:var(--line);stroke-width:1.2}
+.fx[data-fx=bird] svg{left:-8%;width:20px;height:10px;animation:fxbird 16s linear infinite}
+.fx[data-fx=bird] path{fill:var(--ink);stroke:none}
+.fx[data-fx=fire] span{width:52px;height:52px;margin:-26px 0 0 -26px;color:#f2f2f2;animation:fxfire 4s ease-out infinite backwards}
+.fx[data-fx=fire] circle{fill:currentColor;stroke:none}
+.fx[data-fx=fog] b{width:58%;height:6px;border-radius:9px;background:var(--mut);opacity:.28;animation:fxfog 12s ease-in-out infinite alternate}
+.lights{position:absolute;left:0;right:0;top:env(safe-area-inset-top);height:12px}
+.lights[hidden]{display:none}
+.lights svg{position:absolute;inset:0;width:100%;height:12px;color:var(--mut)}
+.lights path{stroke-width:1;vector-effect:non-scaling-stroke}
+.lights b{position:absolute;width:6px;height:8px;margin:0 0 0 -3px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--ink);animation:fxlight 1.2s ease-in-out infinite alternate}
+header[data-sky=night] .lights b{box-shadow:0 0 7px 1px rgba(255,255,255,.75)}
+#wxtog{height:auto;padding-block:8px;text-align:start}
+#wxtog small{display:block;font-size:13px;color:var(--mut)}
+#wxtog i{flex:none}
+@keyframes fxrain{from{transform:translate(4px,-12px)}to{transform:translate(-8px,66px)}}
+@keyframes fxsnow{0%{transform:translate(0,0)}25%{transform:translate(7px,18px)}50%{transform:translate(0,36px)}75%{transform:translate(-7px,54px)}100%{transform:translate(0,72px)}}
+@keyframes fxbolt{0%,88%,92%,100%{opacity:0}89%,91%,94%{opacity:1}}
+@keyframes fxleaf{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(16px,38px) rotate(160deg)}100%{transform:translate(-6px,78px) rotate(320deg)}}
+@keyframes fxbird{0%{transform:translate(0,14px)}25%{transform:translate(28vw,2px)}50%{transform:translate(58vw,16px)}75%{transform:translate(88vw,4px)}100%{transform:translate(120vw,12px)}}
+@keyframes fxfire{0%{transform:scale(.05);opacity:0}8%{opacity:1}30%{transform:scale(1);opacity:1}48%,100%{transform:scale(1.12);opacity:0}}
+@keyframes fxfog{to{transform:translateX(36px)}}
+@keyframes fxlight{from{opacity:.3}to{opacity:1}}
 @keyframes skyrot{to{transform:rotate(360deg)}}
 @keyframes skydr{to{transform:translateX(28px)}}
 @keyframes skytw{from{opacity:.25}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.sun g,.cloud,#sky i{animation:none}}
+@media(prefers-reduced-motion:reduce){.sun g,.cloud,#sky i,.fx *,.lights b{animation:none!important}.fx:is([data-fx=rain],[data-fx=storm],[data-fx=snow],[data-fx=leaf]) *{display:none}}
