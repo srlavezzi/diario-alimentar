@@ -36,7 +36,7 @@ export function initDay() {
         `<div class="sug" id="g-${p}-${m}" hidden></div>` +
         `<div class="phbox" id="f-${p}-${m}" hidden><button class="phimg" type="button" data-p="${p}" data-m="${m}" aria-label="Ver foto"><img alt=""></button><button class="phx" type="button" data-p="${p}" data-m="${m}" aria-label="Tirar foto">×</button></div>` +
         `<div class="mbtns"><button class="skipb" id="k-${p}-${m}" data-p="${p}" data-m="${m}" type="button">Não comi</button>` +
-        `<button class="phb" id="pb-${p}-${m}" data-p="${p}" data-m="${m}" type="button" aria-label="Foto"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg><span>Foto</span></button>` +
+        `<button class="phb" id="pb-${p}-${m}" data-p="${p}" data-m="${m}" type="button" aria-label="Foto"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg><span>Foto</span></button><button class="outb clrb" id="x-${p}-${m}" data-p="${p}" data-m="${m}" type="button" hidden>Limpar</button>` +
         `<button class="outb" id="o-${p}-${m}" data-p="${p}" data-m="${m}" type="button" hidden>Fora de casa</button><button class="rxb" id="r-${p}-${m}" data-p="${p}" data-m="${m}" type="button" hidden>Reagir</button></div>` +
         `<small class="outtag" id="ot-${p}-${m}" hidden>${CUTLERY}<span>${cap(ate(m, 0))}</span></small><span class="rx" data-k="${p}_${m}" role="img" hidden></span>` +
         `<div class="skipped"><span>Não comeu</span><button class="undo" data-p="${p}" data-m="${m}" type="button">Desfazer</button></div>` +
@@ -103,6 +103,7 @@ export function initDay() {
   $("grid").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".jbtn, .fbtn, .outb, .rxb"); if (!b || !ready) return;
     const p = b.dataset.p as Person, m = b.dataset.m!;
+    if (b.classList.contains("clrb")) { before = null; return clearMeal(p, m); }
     if (b.classList.contains("jbtn")) startJoint(m);
     else if (b.classList.contains("rxb")) openReact(p, m, b.closest<HTMLElement>(".meal")!);
     else if (b.classList.contains("fbtn")) {
@@ -271,6 +272,7 @@ function syncCopy(p: Person, m: string) {
   const f = $(`fo-${m}`), ps = heads(m); f.hidden = !ready || !ps.length; f.setAttribute("aria-pressed", String(ps.length > 0 && ps.every(x => out[x + "_" + m])));
   $(`j-${m}`).hidden = !ready || !!joint || written("a", m) || written("b", m);
   $(`k-${p}-${m}`).hidden = !ready || filled(p, m) || !!photos[k]; // "Não comi" só com a refeição vazia
+  $(`x-${p}-${m}`).hidden = !ready || !!skip[k] || !(ta(p, m).value.trim() || hr(p, m).value); // "Limpar" só com texto ou hora
   $(`pb-${p}-${m}`).hidden = !ready || !!skip[k] || !!photos[k];
   const box = $(`f-${p}-${m}`); box.hidden = !photos[k] || !!skip[k];
   const img = box.querySelector("img")!; if (photos[k] && img.getAttribute("src") !== photos[k]) img.src = photos[k];
@@ -400,6 +402,15 @@ function onSkip(e: Event) {
   sg(p, m).hidden = true;
   save(p, m, ctx.day, "", "", on ? "marcado" : "guardado", on);
   syncCopy(p, m);
+}
+// "Limpar": tira o texto e a hora e deixa o cartão aberto para escrever de novo. A foto e o "fora" têm os seus botões. Dá para desfazer.
+function clearMeal(p: Person, m: string) {
+  const day = ctx.day, k = p + "_" + m, both = joint?.m === m && p === ctx.me && sig(other(p), m) === joint.last;
+  const old = (both ? [p, other(p)] : [p]).map(x => [x, snap(x, m)] as const);
+  clearTimeout(timers[k]); delete timers[k];
+  ta(p, m).value = ""; hr(p, m).value = ""; grow(ta(p, m)); tmark(p, m); sg(p, m).hidden = true; dirty[k] = true;
+  save(p, m, day, "", ""); syncCopy(p, m);
+  undoToast("Texto e hora apagados", () => { for (const [x, s] of old) restore(day, x, m, s); });
 }
 // Foto opcional: "Foto" abre a câmara ou a galeria; tocar na foto mostra-a grande; × tira-a.
 function onPhoto(e: Event) {
