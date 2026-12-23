@@ -3,8 +3,10 @@ import type { Special } from "./store";
 import { $, ctx, fmtDay, msg, onCtx, parse, today } from "./util";
 import { keepFest, type Fest } from "./special";
 import { together } from "./together";
+import { setBanner } from "./sky";
 
 type Fixed = "a" | "b" | "n";
+const CALM = matchMedia("(prefers-reduced-motion:reduce)").matches;
 const FIXED: Fixed[] = ["a", "b", "n"];
 let list: Special[] = [], loaded = false;
 const leap = (y: number) => new Date(y, 1, 29).getMonth() === 1;
@@ -26,8 +28,9 @@ function fest(): Fest {
   return o;
 }
 export function drawSpecial() {
-  const t = special(), h = $("flags");
-  if (document.body.dataset.view === "dia") $("title").textContent = t || "Diário";
+  const t = special(), h = $("flags"), fly = list.some(x => x.k && left(x.d) === 0) && !CALM; // anos e namoro: o nome vai na faixa do avião
+  setBanner(fly ? t : "");
+  if (document.body.dataset.view === "dia") $("title").textContent = (!fly && t) || "Diário";
   h.hidden = !t;
   const n = list.find(x => x.k === "n"), j = n?.y ? together(`${n.y}-${n.d}`, today()) : "";
   $("together").hidden = !j; $("together").querySelector("span")!.textContent = j;

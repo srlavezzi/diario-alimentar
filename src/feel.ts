@@ -48,7 +48,7 @@ function coverAll() {
 // Que som faz cada botão: vale a primeira linha que servir; os outros fazem o toque simples.
 const pressed = (b: HTMLElement) => b.getAttribute("aria-pressed") === "true";
 const SOUNDS: [string, (b: HTMLElement) => void][] = [
-  [".wb, .wmore button, #sndtog", () => {}], // têm som próprio
+  [".wb, .wmore button, #sndtog, #cat", () => {}], // têm som próprio
   ["#tabs a", b => SFX.tab([...b.parentElement!.children].indexOf(b))],
   [".fbtn, .outb, .mtog, .chk", b => (pressed(b) ? SFX.off() : SFX.on())],
   ["#rxpop button", () => SFX.pop()],

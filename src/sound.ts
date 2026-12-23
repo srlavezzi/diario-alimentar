@@ -37,6 +37,7 @@ export const SFX = {
   step: (d: number) => play([d > 0 ? 587.33 : 493.88, 0, 0.08, 0.05, d > 0 ? 1.2 : 0.83]),
   open: () => play([440, 0, 0.1, 0.05, 1.5]),
   close: () => play([587.33, 0, 0.1, 0.045, 0.67]),
+  meow: () => play([540, 0, 0.14, 0.05, 1.6], [860, 0.11, 0.3, 0.05, 0.6]), // o gato do céu
   notch: () => play([1250, 0, 0.018, 0.03, 0.8]), // cada número da roda das horas
 };
 // Coração dos dois: uma nota de cada lado, juntam-se, e um acorde cheio quando o coração bate. Devolve como o calar a meio.

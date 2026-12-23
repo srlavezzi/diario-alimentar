@@ -1,74 +1,114 @@
-/* céu do dia (sky.ts): só no separador Dia; o resto da app não muda */
-#sky{display:none}
-body.in[data-view=dia] #sky{display:block;position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-body.in[data-view=dia] header{color:var(--ink);background:light-dark(var(--dusk,#f6f6f6),#111);-webkit-backdrop-filter:none;backdrop-filter:none;transition:background-color 1s}
-/* à noite o topo usa as cores do tema escuro, mesmo com a app clara */
-body.in[data-view=dia] header[data-sky=night]{color-scheme:dark;border-bottom-color:transparent;background:#111;
-  --bg:#111;--card:#1c1c1c;--line:#2a2a2a;--ink:#f2f2f2;--mut:#9a9a9a;--soft:#262626;--inv:#f2f2f2;--invink:#111;--dusk:#111!important}
-.skyin{position:absolute;left:0;right:0;top:calc(4px + env(safe-area-inset-top));height:64px}
-.skyin svg{position:absolute;overflow:visible}
-.sun,.moon{left:var(--x);top:var(--y);width:40px;height:40px;margin:-20px 0 0 -20px;transition:left 1s,top 1s}
-.sun{color:var(--ink)}
-.sun circle{fill:var(--card);stroke-width:1.6}
-.sun path{stroke-width:1.6}
-.sun g{animation:skyrot 60s linear infinite}
-.moon circle{fill:#262626;stroke:none}
-.moon path{fill:#f2f2f2;stroke:none}
-.cloud{width:44px;height:20px;color:light-dark(#8a8a8a,#777)}
-.cloud path{fill:var(--card);stroke-width:1.5}
-.c1{left:41%;top:27px;animation:skydr 50s ease-in-out infinite alternate}
-.c2{left:53%;top:3px;width:32px;height:15px;animation:skydr 70s -30s ease-in-out infinite alternate-reverse}
-#sky i{position:absolute;border-radius:50%;background:#f2f2f2;animation:skytw 4.500s ease-in-out infinite alternate}
-.hills{position:absolute;left:0;width:100%;top:calc(46px + env(safe-area-inset-top));height:calc(100% - 46px - env(safe-area-inset-top))}
-.hills path{stroke:none}
-.hills .h1{fill:color-mix(in srgb,var(--ink) 9%,light-dark(var(--dusk,#f6f6f6),#111))}
-.hills .h2{fill:color-mix(in srgb,var(--ink) 4%,light-dark(var(--dusk,#f6f6f6),#111))}
-header[data-sky=night] :is(.sun,.cloud),header:not([data-sky=night]) :is(.moon,#sky i){display:none}
-/* tempo real: data-wx só existe quando está ligado; sem ele há duas nuvens de dia */
-.cloud:is(.c3,.c4){display:none}
-.c3{left:44%;top:2px;width:58px;height:26px;animation:skydr 60s -20s ease-in-out infinite alternate}
-.c4{left:33%;top:12px;animation:skydr 45s -10s ease-in-out infinite alternate-reverse}
-header[data-wx=clear] .cloud{display:none}
-header:is([data-wx=part],[data-wx=over],[data-wx=rain],[data-wx=snow],[data-wx=storm]) :is(.c1,.c2),header:is([data-wx=over],[data-wx=rain],[data-wx=snow],[data-wx=storm]) :is(.c3,.c4){display:block}
-header[data-sky=night] .cloud{color:#777}
+/* céu do dia (sky.ts) e o gato (cat.ts): só no separador Dia. Formas cheias, sem contornos; o monte da frente é a própria página. */
+#sky,#cat{display:none;position:absolute} /* absolute já aqui: o feel.ts só mexe na posição dos que não a têm */
+body.in[data-view=dia] header{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;--s1:light-dark(var(--l1),var(--d1));--s2:light-dark(var(--l2),var(--d2))}
+body.in[data-view=dia] header .daybar{margin-top:20px}
+body.in[data-view=dia] #sky{display:block;position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:linear-gradient(var(--s1),var(--s2) calc(58px + env(safe-area-inset-top)))}
+/* à noite só a linha de cima fica com as cores escuras; a data já está no chão */
+header[data-sky=night] h1{color:#f2f2f2}
+body.in[data-view=dia] header[data-sky=night] .hact .ghost{background:#303030;border-color:transparent;color:#f2f2f2}
+body.in[data-view=dia] header:not([data-sky=night]) .hact .ghost{border-color:transparent}
+.skyin{position:absolute;left:0;right:0;top:env(safe-area-inset-top);height:240px}
+.skyin svg{position:absolute;overflow:visible;stroke:none}
+.sun,.moon{position:absolute;left:var(--x);top:var(--y);transition:left 1s,top 1s}
+.sun{width:88px;height:88px;margin:-44px 0 0 -44px;border-radius:50%;background:radial-gradient(circle,#fff 0 11.5px,rgba(255,255,255,.55) 12.5px,rgba(255,255,255,.22) 22px,transparent 43px)}
+.moon{width:42px;height:42px;margin:-21px 0 0 -21px;filter:drop-shadow(0 0 7px rgba(255,255,255,.45))}
+.moon circle{fill:rgba(255,255,255,.09)}
+.moon path{fill:#f4f4f4}
+#sky i{position:absolute;border-radius:50%;background:#fff;animation:skytw 4.500s ease-in-out infinite alternate}
+.cloud{left:0;fill:light-dark(#fff,#8b8b8b);opacity:.92;animation:skycl linear infinite}
+.cloud.more{display:none}
+.hills{left:0;top:0;width:100%;height:240px}
+.m1{fill:color-mix(in srgb,var(--s1) 78%,var(--bg))}
+.m2{fill:color-mix(in srgb,var(--s1) 40%,var(--bg))}
+.m3{fill:var(--bg)}
+.tr.m1,.tr.m2,.house.m2{fill:color-mix(in srgb,var(--s1) 86%,light-dark(#000,#fff))}
+.house .win{fill:var(--s2)}
+header[data-sky=night] .house .win{fill:#fff;filter:drop-shadow(0 0 3px #fff)}
+header[data-sky=night] .tr,header[data-sky=night] .house{fill:light-dark(#0c0c0c,#343434)}
+header[data-sky=night] .sun,header:not([data-sky=night]) :is(.moon,#sky i){display:none}
+/* tempo real: data-wx só existe quando está ligado; sem ele passam duas nuvens de dia */
+header:is([data-wx=clear],[data-wx=fog],[data-sky=night]) .cloud{display:none}
+header:is([data-wx=part],[data-wx=over],[data-wx=rain],[data-wx=snow],[data-wx=storm]) .cloud:not(.more),header:is([data-wx=over],[data-wx=rain],[data-wx=snow],[data-wx=storm]) .cloud{display:block}
+header[data-sky=night] .cloud{fill:#4a4a4a}
+header:is([data-wx=rain],[data-wx=storm]):not([data-sky=night]) .cloud{fill:light-dark(#d9d9d9,#6a6a6a)}
 header:is([data-wx=over],[data-wx=rain],[data-wx=snow],[data-wx=storm],[data-wx=fog]) #sky i,header:is([data-wx=rain],[data-wx=storm]) :is(.sun,.moon){display:none}
-header[data-wx=fog] :is(.sun,.moon){opacity:.45}
-header[data-wx=fog] .cloud{display:none}
-.fx{position:absolute;inset:0}
+header[data-wx=fog] :is(.sun,.moon){opacity:.6}
+.fx{position:absolute;inset:0 0 auto;height:70px}
 .fx>*{position:absolute}
 /* atrás do nome "Diário" quase desaparece, para as letras se lerem bem */
-.fx:not([data-fx=fire]){-webkit-mask:linear-gradient(90deg,#0002 23%,#000 31%);mask:linear-gradient(90deg,#0002 23%,#000 31%)}
-.fx:is([data-fx=rain],[data-fx=storm]) b{top:0;width:1.5px;height:9px;border-radius:2px;background:var(--ink);opacity:.45;animation:fxrain linear infinite}
-.fx[data-fx=snow] b{top:-6px;border-radius:50%;background:light-dark(#fff,#f2f2f2);box-shadow:0 0 0 1px light-dark(#a9a9a9,transparent);animation:fxsnow linear infinite}
-header[data-sky=night] .fx[data-fx=snow] b{background:#f2f2f2;box-shadow:none}
-header[data-fx=snow]:not([data-sky=night]) .hills .h1{fill:light-dark(#fff,#3a3a3a)}
-.bolt{left:50%;top:14px;width:20px;height:34px;color:var(--ink);animation:fxbolt 6s linear infinite}
-.bolt path{fill:var(--card)}
-.fx[data-fx=leaf] svg{top:-14px;width:12px;height:12px;color:var(--mut);animation:fxleaf linear infinite}
-.fx[data-fx=leaf] path{fill:var(--line);stroke-width:1.2}
-.fx[data-fx=bird] svg{left:-8%;width:20px;height:10px;animation:fxbird 16s linear infinite}
-.fx[data-fx=bird] path{fill:var(--ink);stroke:none}
-.fx[data-fx=fire] span{width:52px;height:52px;margin:-26px 0 0 -26px;color:#f2f2f2;animation:fxfire 4s ease-out infinite backwards}
-.fx[data-fx=fire] circle{fill:currentColor;stroke:none}
-.fx[data-fx=fog] b{width:58%;height:6px;border-radius:9px;background:var(--mut);opacity:.28;animation:fxfog 12s ease-in-out infinite alternate}
+.fx:not([data-fx=fire],[data-fx=storm]){-webkit-mask:linear-gradient(90deg,#0003 22%,#000 31%);mask:linear-gradient(90deg,#0003 22%,#000 31%)}
+.fx:is([data-fx=rain],[data-fx=storm]) b{top:0;width:1.2px;height:13px;border-radius:2px;background:linear-gradient(transparent,light-dark(#4a4a4a,#e6e6e6));animation:fxrain linear infinite}
+header[data-sky=night] .fx b{--n:1}
+header[data-sky=night] .fx:is([data-fx=rain],[data-fx=storm]) b{background:linear-gradient(transparent,#d0d0d0)}
+.fx[data-fx=snow] b{top:-6px;border-radius:50%;background:#fff;animation:fxsnow linear infinite}
+header[data-fx=snow]:not([data-sky=night]) .hills .m2{fill:light-dark(#ededed,#4a4a4a)}
+.fx em{inset:0;background:#fff;opacity:0;animation:fxflash 7s linear infinite}
+.fx .bolt{left:55%;top:16px;width:20px;height:37px;fill:#fff;filter:drop-shadow(0 0 5px #fff);animation:fxbolt 7s linear infinite}
+.fx[data-fx=leaf] svg{top:-14px;height:auto;fill:light-dark(#6f6f6f,#b5b5b5);animation:fxleaf linear infinite}
+.fx[data-fx=bird] span{left:0;width:15px;height:6px;animation:fxbird 26s linear infinite}
+.fx[data-fx=bird] svg{width:15px;height:6px;stroke:var(--ink);stroke-width:1.700;animation:fxflap .7s ease-in-out infinite alternate}
+.fx[data-fx=fire] span{aspect-ratio:1;translate:-50% -50%;color:#fff;filter:drop-shadow(0 0 3px rgba(255,255,255,.7));animation:fxfire 4s cubic-bezier(.1,.7,.3,1) infinite backwards}
+.fx[data-fx=fire] svg{inset:0;width:100%;height:100%;fill:currentColor}
+.fx[data-fx=fog] b{width:95%;height:22px;background:radial-gradient(closest-side,light-dark(rgba(255,255,255,.95),rgba(200,200,200,.35)),transparent);animation:fxfog 14s ease-in-out infinite alternate}
+header[data-sky=night] .fx[data-fx=fog] b{background:radial-gradient(closest-side,rgba(200,200,200,.35),transparent)}
 .lights{position:absolute;left:0;right:0;top:env(safe-area-inset-top);height:12px}
-.lights[hidden]{display:none}
-.lights svg{position:absolute;inset:0;width:100%;height:12px;color:var(--mut)}
+.lights[hidden],.plane[hidden]{display:none}
+.lights svg{position:absolute;inset:0;width:100%;height:12px;color:light-dark(rgba(0,0,0,.4),rgba(255,255,255,.3))}
+header[data-sky=night] .lights svg{color:rgba(255,255,255,.3)}
 .lights path{stroke-width:1;vector-effect:non-scaling-stroke}
-.lights b{position:absolute;width:6px;height:8px;margin:0 0 0 -3px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--ink);animation:fxlight 1.2s ease-in-out infinite alternate}
-header[data-sky=night] .lights b{box-shadow:0 0 7px 1px rgba(255,255,255,.75)}
+.lights b{position:absolute;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px rgba(255,255,255,.75);animation:fxlight 1.4s ease-in-out infinite alternate}
+/* avião com a faixa */
+.plane{position:absolute;left:0;top:14px;display:flex;align-items:center;white-space:nowrap;animation:plfly 17s linear infinite}
+.plane span{padding:3px 9px 3px 13px;font:600 12px/1.3 var(--font);color:#111;background:#fff;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,7px 50%);animation:plwave 1.6s ease-in-out infinite alternate}
+.plane::before{content:"";order:1;width:14px;height:1px;background:light-dark(#555,#ccc)}
+.plane svg{position:static;order:2;width:34px;height:18px;fill:light-dark(#1a1a1a,#f2f2f2)}
+.plane .pw{fill:light-dark(#555,#bbb)}
+header[data-sky=night] .plane::before{background:#ccc}
+header[data-sky=night] .plane svg{fill:#f2f2f2}
+header[data-sky=night] .plane .pw{fill:#aaa}
+/* gato: preto na app clara, branco na escura */
+body.in[data-view=dia] #cat{display:block;position:absolute;width:44px;height:30px;min-height:0;margin-left:-6px;padding:0;color:light-dark(#141414,#f0f0f0);z-index:0}
+#cat:active{scale:none}
+#cat .ct,#cat svg{display:block;width:38px;height:27px;overflow:visible}
+#cat .ct{pointer-events:none}
+#cat svg{fill:currentColor;stroke:none}
+#cat.left svg{transform:scaleX(-1)}
+#cat :is(.tl,.tl0,.lg,.lg0,.bd){fill:none;stroke:currentColor;stroke-width:2.300;stroke-linecap:round}
+#cat .lg0 path{stroke-width:2.600}
+#cat .bd{stroke-width:7.500}
+#cat .tl{transform-origin:12px 14px;animation:cttail 1.3s ease-in-out infinite alternate}
+#cat[data-pose=sit] .tl{transform-origin:25px 25px}
+#cat .lg path{transform-box:fill-box;transform-origin:50% 0;animation:ctleg .42s ease-in-out infinite alternate}
+#cat .lg path:nth-child(even){animation-delay:-.42s}
+#cat[data-pose=walk] svg{animation:none}
+#cat .ey{fill:light-dark(#fff,#111);transform-origin:19.5px 8.800px;animation:ctblink 4.200s infinite}
+#cat .br{transform-origin:19px 26.500px;animation:ctbr 2.400s ease-in-out infinite alternate}
+#cat .tl0{stroke:var(--bg);stroke-width:1}
+#cat text{font:700 8px var(--font);opacity:0;animation:ctz 3s ease-out infinite}
+#cat.left text{transform-box:fill-box}
+#cat small{position:absolute;left:50%;bottom:100%;translate:-50% 0;padding:2px 8px;border-radius:99px;font:600 12px/1.4 var(--font);color:#111;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25);opacity:0;pointer-events:none;white-space:nowrap}
+#cat small.on{animation:ctsay 1.6s ease-out}
 #wxtog{height:auto;padding-block:8px;text-align:start}
 #wxtog small{display:block;font-size:13px;color:var(--mut)}
 #wxtog i{flex:none}
-@keyframes fxrain{from{transform:translate(4px,-12px)}to{transform:translate(-8px,66px)}}
-@keyframes fxsnow{0%{transform:translate(0,0)}25%{transform:translate(7px,18px)}50%{transform:translate(0,36px)}75%{transform:translate(-7px,54px)}100%{transform:translate(0,72px)}}
-@keyframes fxbolt{0%,88%,92%,100%{opacity:0}89%,91%,94%{opacity:1}}
-@keyframes fxleaf{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(16px,38px) rotate(160deg)}100%{transform:translate(-6px,78px) rotate(320deg)}}
-@keyframes fxbird{0%{transform:translate(0,14px)}25%{transform:translate(28vw,2px)}50%{transform:translate(58vw,16px)}75%{transform:translate(88vw,4px)}100%{transform:translate(120vw,12px)}}
-@keyframes fxfire{0%{transform:scale(.05);opacity:0}8%{opacity:1}30%{transform:scale(1);opacity:1}48%,100%{transform:scale(1.12);opacity:0}}
-@keyframes fxfog{to{transform:translateX(36px)}}
-@keyframes fxlight{from{opacity:.3}to{opacity:1}}
-@keyframes skyrot{to{transform:rotate(360deg)}}
-@keyframes skydr{to{transform:translateX(28px)}}
+@keyframes fxrain{from{transform:translate(8px,-14px) rotate(12deg)}to{transform:translate(-9px,66px) rotate(12deg)}}
+@keyframes fxsnow{0%{transform:translate(0,0)}25%{transform:translate(8px,18px)}50%{transform:translate(0,37px)}75%{transform:translate(-8px,55px)}100%{transform:translate(0,74px)}}
+@keyframes fxflash{0%,88%,90%,92%,100%{opacity:0}89%{opacity:.5}91%{opacity:.25}}
+@keyframes fxbolt{0%,87.500%,97%,100%{opacity:0}88.500%,93%{opacity:1}}
+@keyframes fxleaf{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(-14px,20px) rotate(70deg)}50%{transform:translate(8px,40px) rotate(150deg)}75%{transform:translate(-10px,60px) rotate(230deg)}100%{transform:translate(4px,82px) rotate(320deg)}}
+@keyframes fxbird{0%{transform:translate(-20px,10px)}30%{transform:translate(32vw,-2px)}60%{transform:translate(68vw,8px)}100%{transform:translate(118vw,-4px)}}
+@keyframes fxflap{from{transform:scaleY(1.2)}to{transform:scaleY(.35)}}
+@keyframes fxfire{0%{transform:scale(.04);opacity:0}5%{opacity:1}26%{transform:scale(1);opacity:1}46%,100%{transform:scale(1.08) translateY(5px);opacity:0}}
+@keyframes fxfog{from{transform:translateX(-24px)}to{transform:translateX(34px)}}
+@keyframes fxlight{from{opacity:.35}to{opacity:1}}
+@keyframes skycl{from{transform:translateX(-90px)}to{transform:translateX(calc(min(100vw,1100px) + 20px))}}
 @keyframes skytw{from{opacity:.25}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.sun g,.cloud,#sky i,.fx *,.lights b{animation:none!important}.fx:is([data-fx=rain],[data-fx=storm],[data-fx=snow],[data-fx=leaf]) *{display:none}}
+@keyframes plfly{0%{transform:translate(-105%,6px)}35%{transform:translate(12vw,0)}65%{transform:translate(48vw,5px)}100%{transform:translate(108vw,0)}}
+@keyframes plwave{from{transform:skewY(-1.500deg)}to{transform:skewY(1.500deg)}}
+@keyframes cttail{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+@keyframes ctleg{from{transform:rotate(-20deg)}to{transform:rotate(20deg)}}
+@keyframes ctblink{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
+@keyframes ctbr{from{transform:none}to{transform:scaleY(1.060)}}
+@keyframes ctz{0%{transform:none;opacity:0}20%{opacity:.8}100%{transform:translate(7px,-12px);opacity:0}}
+@keyframes ctsay{0%{transform:translateY(6px) scale(.6);opacity:0}14%{transform:none;opacity:1}75%{opacity:1}100%{transform:translateY(-6px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.skyin *,#sky i,.lights b,#cat *{animation:none!important}.fx *,.plane{display:none!important}.cloud:nth-of-type(odd){left:58%}.cloud{left:34%}#cat small.on{opacity:1}}
