@@ -65,19 +65,28 @@ export function demoStore(): Store {
     watchBody: cb => sub(() => cb([...body.values()])),
     putBody: async b => { body.set(`${b.date}_${b.p}`, b); fire(); },
     delBody: async (d, p) => { body.delete(`${d}_${p}`); fire(); },
+    // noites com fases; ao dia 5 falta a noite, para se ver o buraco no gráfico
     watchHealth: (_f, cb) => sub(() => cb((["a", "b"] as const).map(p => {
-      const n = [...Array(14).keys()], k = p === "a" ? 0 : 3;
-      return { date: ago(0), p, raw: ["#passos", ...n.map(ago), "#", ...n.map(i => String(i ? 6200 + ((i + k) * 1733) % 6100 : 4312)),
-        "#sono", ...n.map(i => ago(i + 1) + "T23:40"), "#", ...n.map(i => ago(i) + "T0" + (6 + (i + k) % 3) + ":" + (10 + (i * 7) % 40)), "#", ...n.map(() => "Principal"),
+      const n = [...Array(14).keys()], k = p === "a" ? 0 : 3, st: string[] = [], en: string[] = [], ph: string[] = [];
+      for (const i of n) {
+        if (i === 5) continue;
+        const [y, m, d] = ago(i).split("-").map(Number), t0 = +new Date(y, m - 1, d, 0, 20 + ((i + k) * 47) % 130), at = (x: number) => { const z = new Date(t0 + x * 60_000); return `${z.getFullYear()}-${pad(z.getMonth() + 1)}-${pad(z.getDate())}T${pad(z.getHours())}:${pad(z.getMinutes())}`; };
+        let x = 0;
+        for (const [f, l] of [["Core", 25], ["Deep", 45], ["Core", 50], ["REM", 25], ["Awake", 8], ["Core", 60], ["Deep", 30], ["Core", 45], ["REM", 40], ["Core", 50 + ((i + k) * 31) % 70], ["REM", 20]] as [string, number][]) { st.push(at(x)); en.push(at(x += l)); ph.push(f); }
+      }
+      return { date: ago(0), p, raw: ["#passos", ...n.map(ago), "#", ...n.map(i => String(i ? 6200 + ((i + k) * 1733) % 6100 : 4312)), "#sono", ...st, "#", ...en, "#", ...ph,
         ...(p === "a" ? ["#calorias", ...n.map(ago), "#", ...n.map(i => String(i ? 380 + (i * 173) % 420 : 214) + ",4"), "#repouso", ...n.map(ago), "#", ...n.map(i => String(i ? 1810 + (i * 7) % 30 : 1240))] : [])].join("|") };
     }))),
+    healthRange: async () => (["a", "b"] as const).map(p => { const n = [...Array(170).keys()].map(i => i + 31); return { date: ago(30), p, raw: ["#passos", ...n.map(ago), "#", ...n.map(i => String(5000 + (i * 1733) % 6100)), "#sono", ...n.map(i => ago(i) + "T00:10"), "#", ...n.map(i => ago(i) + "T07:" + (10 + i % 40)), "#", ...n.map(() => "Core")].join("|") }; }),
     getHealthKey: async () => ({ a: "demo", b: "demo" }),
     watchShop: cb => sub(() => cb([...shop.values()])),
-    addShop: async text => { const id = "s" + Date.now(); shop.set(id, { id, text, done: false, at: Date.now() }); fire(); },
+    addShop: async (text, at) => { const id = "s" + at; shop.set(id, { id, text, done: false, at }); fire(); },
     setShopDone: async (id, done) => { const s = shop.get(id); if (s) shop.set(id, { ...s, done }); fire(); },
+    setShopText: async (id, text) => { const s = shop.get(id); if (s) shop.set(id, { ...s, text }); fire(); },
     setShopNote: async (id, note) => { const s = shop.get(id); if (s) shop.set(id, { ...s, note }); fire(); },
     delShop: async id => { shop.delete(id); fire(); },
     putShop: async it => { shop.set(it.id, it); fire(); },
+    addMissing: async (col, id, data) => { (({ log, water, body, photo, react }) as Record<string, Map<string, any>>)[col]?.set(id, data); fire(); },
     exportAll: async () => ({ log: Object.fromEntries(log), water: Object.fromEntries(water), body: Object.fromEntries(body), shop: Object.fromEntries(shop), photo: Object.fromEntries(photo), react: Object.fromEntries(react), config: { names, goals, next, look, dates: { list: dates } } }),
   };
 }

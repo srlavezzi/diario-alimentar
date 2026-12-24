@@ -56,15 +56,18 @@ export interface Store {
   delBody(date: string, p: Person): Promise<void>;
   // relógio (escrito pelo atalho do iPhone)
   watchHealth(from: string, cb: (list: HealthDoc[]) => void): Unsub;
+  healthRange(from: string, to: string): Promise<HealthDoc[]>;
   getHealthKey(): Promise<{ a?: string; b?: string }>;
   // compras
   watchShop(cb: (list: ShopItem[]) => void): Unsub;
-  addShop(text: string): Promise<void>;
+  addShop(text: string, at: number): Promise<void>;
   setShopDone(id: string, done: boolean): Promise<void>;
+  setShopText(id: string, text: string): Promise<void>;
   setShopNote(id: string, note: string): Promise<void>;
   delShop(id: string): Promise<void>;
   putShop(it: ShopItem): Promise<void>; // repor um item apagado
   // cópia de segurança: tudo, lido do servidor (falha sem internet, para nunca sair incompleta)
+  addMissing(col: string, id: string, data: object): Promise<void>; // repor um registo de uma cópia
   exportAll(): Promise<Record<string, Record<string, unknown>>>;
 }
 

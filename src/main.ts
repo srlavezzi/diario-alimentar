@@ -1,4 +1,5 @@
 import "./style.css";
+import "./css/extra.css";
 import type { Store } from "./store";
 import { firebaseStore } from "./firebase-store";
 import { demoStore } from "./demo-store";
@@ -6,7 +7,8 @@ import { $, changed, ctx, msg, onCtx, sendFile, today } from "./util";
 import { initDay, label, subscribe, goTo, flush, growAll, yesterday } from "./day";
 import { initMonth, loadMonth } from "./month";
 import { initBody, watchBodyData } from "./body";
-import { initHealth, watchHealthData } from "./health";
+import { clearHist, initHealth, watchHealthData } from "./health";
+import { initSleep } from "./sleep";
 import { initShop, watchShopData } from "./shop";
 import { initReport, watchNextData, drawNext } from "./report";
 import { loadSuggest } from "./suggest";
@@ -18,6 +20,8 @@ import { drawRings } from "./ring";
 import { initSearch } from "./search";
 import { drawTab, initProfile, watchAvatars } from "./profile";
 import { initPull } from "./pull";
+import { initRestore } from "./backup";
+import { initMarket } from "./market";
 import { initFeel } from "./feel";
 import { initSky } from "./sky";
 
@@ -34,7 +38,10 @@ initDates();
 initMonth(d => { location.hash = "#dia"; goTo(d); });
 initBody();
 initHealth();
+initSleep();
 initShop();
+initMarket();
+initRestore();
 initReport();
 initProfile(); onCtx(drawTab);
 initSearch(d => { location.hash = "#dia"; goTo(d); });
@@ -70,7 +77,7 @@ $("nf").addEventListener("submit", e => {
 });
 
 $("gin").addEventListener("click", () => store.signIn().catch(e => { console.error(e); msg("Não foi possível entrar. Tenta outra vez."); }));
-$("out").addEventListener("click", () => { $<HTMLDialogElement>("odlg").close(); try { localStorage.removeItem("hello"); } catch {} helloOk = false; forgetFest(); store.signOut(); });
+$("out").addEventListener("click", () => { $<HTMLDialogElement>("odlg").close(); try { localStorage.removeItem("hello"); } catch {} helloOk = false; forgetFest(); clearHist(); store.signOut(); });
 
 // Cópia de segurança: junta tudo num ficheiro e só depois se escolhe onde o guardar.
 let copyFile: Blob | null = null;

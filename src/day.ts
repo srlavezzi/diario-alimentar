@@ -4,8 +4,8 @@ import type { Hora24 } from "./time24";
 import "./time24";
 import { shrink } from "./photo";
 import { openPhoto } from "./viewer";
-import { $, M, P, avatar, other, ctx, changed, hiddenMeals, setHiddenMeals, hm, localOk, msg, parse, iso, today, undoToast, onCtx } from "./util";
-import { suggestions, applySuggestion, noteDay, noteSaved, lastBefore, recent } from "./suggest";
+import { $, M, P, avatar, other, ctx, changed, hiddenMeals, setHiddenMeals, hm, localOk, msg, parse, iso, today, undoToast, onCtx, fullDay } from "./util";
+import { suggestions, applySuggestion, noteDay, noteSaved, lastBefore, recent, RANGE } from "./suggest";
 import { openReact, watchReactDay } from "./react";
 import { after, drawRings, progress } from "./ring";
 import { initWater, watchWaterDay } from "./water";
@@ -45,7 +45,7 @@ export function initDay() {
         `<div class="skipped"><span>Não comeu</span><button class="undo" data-p="${p}" data-m="${m}" type="button">Desfazer</button></div>` +
       `</div>`).join("") + `</div></section>`).join("");
 
-  $("grid").insertAdjacentHTML("afterend", `<button class="link mpick" id="mpick" type="button">Escolher refeições que aparecem</button>`);
+  $("restno").insertAdjacentHTML("afterend", `<button class="link mpick" id="mpick" type="button">Escolher refeições que aparecem</button>`);
   $("mpick").addEventListener("click", openMeals);
   // Em "Ambos", num ecrã estreito, o exemplo comprido não cabe: fica só "Escrever…".
   const phs = () => { const short = document.body.dataset.show === "both" && innerWidth <= 480;
@@ -75,11 +75,15 @@ export function initDay() {
     setHiddenMeals(h); applyHidden(); openMeals();
   });
   $("mclose").addEventListener("click", () => $<HTMLDialogElement>("mdlg").close());
-  $("todoy").addEventListener("click", () => {
-    const m = $("todoy").dataset.m; goTo(addDayFrom(today(), -1));
+  $("todono").addEventListener("click", skipYesterday);
+  $("restno").addEventListener("click", skipRest);
+  $("week").addEventListener("click", e => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-d]"); if (b && b.dataset.d !== ctx.day) goTo(b.dataset.d!); });
+  onCtx(drawWeek);
+  $("todogo").addEventListener("click", () => {
+    const m = $("todoy").dataset.m!.split(",")[0]; goTo(addDayFrom(today(), -1));
     setTimeout(() => document.querySelector(`.mrow[data-m="${m}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
   });
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") yesterday(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { yesterday(); drawRest(); } });
   applyHidden();
   initWater();
   document.querySelectorAll<HTMLButtonElement>("#daybar .seg button").forEach(b => b.addEventListener("click", () => setShow(b.dataset.s as typeof ctx.show)));
@@ -222,7 +226,7 @@ export function setShow(s: typeof ctx.show) {
   document.body.dataset.show = s;
   for (const k of ["a", "b", "both"]) $(`s-${k}`).setAttribute("aria-pressed", String(k === s));
   try { localStorage.setItem("show2", s); } catch {}
-  showNames(); growAll();
+  showNames(); growAll(); drawWeek(); drawRest();
 }
 
 function copyLabel(p: Person, m: string) {
@@ -252,6 +256,7 @@ export const growAll = () => document.querySelectorAll("textarea").forEach(grow)
 
 export function label() {
   const short = parse(ctx.day).toLocaleDateString("pt-PT", { day: "numeric", month: "short" });
+  $("today").hidden = ctx.day === today();
   $("dlabel").textContent = ctx.day === today() ? "Hoje, " + short : ctx.day === addDayFrom(today(), -1) ? "Ontem, " + short
     : parse(ctx.day).toLocaleDateString("pt-PT", { weekday: "short", day: "numeric", month: "short" });
 }
@@ -279,6 +284,7 @@ function syncCopy(p: Person, m: string) {
   $(`pb-${p}-${m}`).hidden = !ready || !!skip[k] || !!photos[k];
   const box = $(`f-${p}-${m}`); box.hidden = !photos[k] || !!skip[k];
   const img = box.querySelector("img")!; if (photos[k] && img.getAttribute("src") !== photos[k]) img.src = photos[k];
+  drawRest();
   grow(ta(p, m)); // a largura do texto muda com o cartão aberto ou fechado
 }
 
@@ -310,7 +316,7 @@ export function subscribe(keep = false) {
   setTimeout(() => { if (myDay === ctx.day && !ready && !navigator.onLine) { ready = true; enable(true); for (const p of P) for (const [m] of M) syncCopy(p, m); msg(OFF); } }, 1500);
   unsub = ctx.store.watchDay(myDay, (list, fromCache) => {
     if (myDay !== ctx.day) return;
-    if (!fromCache) { clearTimeout(tm); msg(); noteDay(myDay, list); drawRings(); fresh?.(true); fresh = null; }
+    if (!fromCache) { clearTimeout(tm); msg(); noteDay(myDay, list); drawRings(); drawWeek(); fresh?.(true); fresh = null; }
     const by = new Map(list.map(e => [e.p + "_" + e.m, e]));
     if (!ready || keep) { ready = true; enable(true); }
     for (const p of P) for (const [m] of M) fill(p, m, by.get(p + "_" + m) ?? null);
@@ -324,6 +330,7 @@ export function subscribe(keep = false) {
   watchWaterDay(keep);
   watchReactDay(keep);
   if (!keep) yesterday();
+  drawRest();
 }
 
 const k1 = (date: string, p: Person, m: string) => `${date}_${p}_${m}`;
@@ -337,7 +344,7 @@ function save(p: Person, m: string, date: string, text: string, time: string, no
   const my = (seq[k] = (seq[k] ?? 0) + 1), mine = () => date === ctx.day && seq[k] === my && !timers[k];
   if (has && !sk && text.trim() && !recent.get(k1(date, p, m))?.text?.trim()) catDo("eat"); // refeição acabada de escrever: o gato também come
   const was = progress(p);
-  noteSaved(has ? e : { date, p, m }); after(p, was);
+  noteSaved(has ? e : { date, p, m }); after(p, was); drawWeek();
   const w = has ? ctx.store.put(e) : ctx.store.del(date, p, m);
   const show = (t: string) => { if (!mine()) return; delete dirty[k]; const s = st(p, m); s.className = has ? "ok" : ""; s.textContent = has ? `${t} ${hm(Date.now())}` : ""; };
   localOk(w).then(ok => { if (!ok) show("guardado no telemóvel"); }, () => {});
@@ -401,13 +408,39 @@ export function flush() {
 function onSkip(e: Event) {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".skipb, .undo");
   if (!b || !ready) return;
-  const p = b.dataset.p as Person, m = b.dataset.m!, k = p + "_" + m, on = b.classList.contains("skipb");
+  setSkip(b.dataset.p as Person, b.dataset.m!, b.classList.contains("skipb"));
+}
+function setSkip(p: Person, m: string, on: boolean) {
+  const k = p + "_" + m;
   clearTimeout(timers[k]); delete timers[k];
   skip[k] = on; ta(p, m).value = ""; hr(p, m).value = ""; grow(ta(p, m)); tmark(p, m); dirty[k] = true;
   sg(p, m).hidden = true;
   save(p, m, ctx.day, "", "", on ? "marcado" : "guardado", on);
   syncCopy(p, m);
 }
+// "O resto não comi": a partir da hora de jantar, marca de uma vez as minhas refeições que ficaram vazias.
+const missing = () => { const h = hiddenMeals(); return M.map(x => x[0]).filter(m => !h.has(m) && !filled(ctx.me, m)); };
+function drawRest() {
+  const h = new Date().getHours(), l = ready && ctx.day === today() && (h >= 19 || h < 5) && !joint && ctx.show !== other(ctx.me) ? missing() : [];
+  $("restno").hidden = !l.length || l.length >= M.length - hiddenMeals().size; // sem nada escrito, não é "o resto"
+}
+function skipRest() {
+  const day = ctx.day, me = ctx.me, old = missing().map(m => [m, snap(me, m)] as const); if (!ready || !old.length) return;
+  setOpen(null);
+  for (const [m] of old) setSkip(me, m, true);
+  undoToast(old.length === 1 ? "1 refeição marcada" : `${old.length} refeições marcadas`, () => { for (const [m, s] of old) restore(day, me, m, s); });
+}
+
+// Semana do dia aberto: mostra quais ficaram por acabar (do escolhido, ou os meus em "Ambos") e salta para qualquer um.
+function drawWeek() {
+  const t = today(), p = ctx.show === "both" ? ctx.me : ctx.show, mon = addDayFrom(ctx.day, -((parse(ctx.day).getDay() + 6) % 7)), old = addDayFrom(t, -RANGE);
+  $("week").innerHTML = ["S", "T", "Q", "Q", "S", "S", "D"].map((l, i) => {
+    const d = addDayFrom(mon, i), n = M.filter(([m]) => recent.has(`${d}_${p}_${m}`)).length, miss = fullDay() - n;
+    const s = d > t || d < old ? "" : miss <= 0 ? "Feito" : d === t ? "Hoje" : n ? `Falta${miss > 1 ? "m" : ""} ${miss}` : "Vazio";
+    return `<button type="button" data-d="${d}" class="${d > t ? "fut" : ""}${d === t ? "now" : ""}" aria-pressed="${d === ctx.day}" aria-label="${parse(d).toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long" })}${s ? ", " + s : ""}">${l}<b>${parse(d).getDate()}</b><span>${s || "&nbsp;"}</span></button>`;
+  }).join("");
+}
+
 // "Limpar": tira o texto e a hora e deixa o cartão aberto para escrever de novo. A foto e o "fora" têm os seus botões. Dá para desfazer.
 function clearMeal(p: Person, m: string) {
   const day = ctx.day, k = p + "_" + m, both = joint?.m === m && p === ctx.me && sig(other(p), m) === joint.last;
@@ -478,9 +511,21 @@ export async function yesterday() {
     if (!miss.length) { box.hidden = true; return; }
     const names = miss.map(([m, l]) => `${m === "ce" ? "a" : "o"} ${l.toLowerCase()}`);
     const lst = names.length > 1 ? names.slice(0, -1).join(", ") + " e " + names.at(-1) : names[0];
-    box.textContent = `Ontem ficou por escrever ${lst}. Toca aqui para ir a ontem.`;
-    box.dataset.m = miss[0][0]; box.hidden = false;
+    $("todot").textContent = `Ontem ficou por escrever ${lst}.`;
+    $("todono").textContent = miss.length > 1 ? "Não comi nenhuma" : "Não comi";
+    box.dataset.m = miss.map(x => x[0]).join(","); box.dataset.d = y; box.hidden = false;
   } catch (e) { console.error(e); }
+}
+// Responder sem sair de hoje: marca as refeições de ontem que faltavam como "Não comi".
+function skipYesterday() {
+  const box = $("todoy"), date = box.dataset.d!, p = ctx.me, ms = box.dataset.m!.split(","); ydone++;
+  box.hidden = true;
+  for (const m of ms) { const e: Entry = { date, p, m, text: "", time: "", skip: true, at: Date.now() }; noteSaved(e); ctx.store.put(e).catch(err => { console.error(err); msg("Não foi possível guardar o dia de ontem."); }); }
+  drawWeek();
+  undoToast(ms.length === 1 ? "Ontem ficou completo" : `${ms.length} refeições de ontem marcadas`, () => {
+    Promise.all(ms.map(m => { noteSaved({ date, p, m }); return ctx.store.del(date, p, m); })).catch(console.error);
+    drawWeek(); box.hidden = ctx.day !== today();
+  });
 }
 
 function swipeTo(n: number) {

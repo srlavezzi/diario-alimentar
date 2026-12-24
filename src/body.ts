@@ -1,11 +1,12 @@
 // Separador Perfil: uma pessoa de cada vez, escolhida pela foto. Números grandes que escolhem o gráfico, lista de consultas.
 import { BODY_FIELDS, type Body, type BodyField, type Person } from "./store";
-import { $, P, addDays, avatar, order, changed, ctx, esc, fmtDay, liters, localOk, onCtx, today } from "./util";
+import { $, P, addDays, avatar, order, changed, ctx, esc, fmtDay, liters, msg, localOk, onCtx, pad, today } from "./util";
 import { nextDate } from "./report";
 import { editProfile } from "./profile";
 import { drawRings, ring, todayText } from "./ring";
 import { openGoal } from "./water";
-import { HEALTH_FIELDS, healthSeries, hhmm, kcalTotal, type HealthField } from "./health";
+import { drawSleep } from "./sleep";
+import { HEALTH_FIELDS, healthSeries, loadOlder, hhmm, kcalTotal, type HealthField } from "./health";
 
 type Meta = { l: string; s: string; u: string; lo: number; hi: number; ph: string };
 export const FIELD: Record<BodyField, Meta> = {
@@ -29,8 +30,21 @@ const isH = (f: Metric): f is HealthField => f in HEALTH;
 const name = (f: Metric) => isH(f) ? (f === "kcal" ? (kcalTotal(who) ? "Calorias do dia" : "Calorias gastas a mexer") : HEALTH[f].l) : FIELD[f].l;
 const numM = (f: Metric, v: number) => isH(f) ? (f === "sleep" ? hhmm(v) : v.toLocaleString("pt-PT")) : num(f, v);
 const fmtM = (f: Metric, v: number) => isH(f) ? numM(f, v) + (HEALTH[f].u ? " " + HEALTH[f].u : "") : fmt(f, v);
-const series = (f: Metric): { date: string; v: number }[] => isH(f) ? healthSeries(who, f)
-  : mine().filter(b => b[f] !== undefined).map(b => ({ date: b.date, v: b[f]! }));
+type Point = { date: string; v: number; move?: number; home?: boolean };
+// Período do gráfico, em dias: um para o relógio, outro para as medições (0 = tudo).
+const PER_H: [number, string][] = [[30, "30 dias"], [180, "6 meses"], [365, "1 ano"]], PER_B: [number, string][] = [[90, "3 meses"], [180, "6 meses"], [0, "Tudo"]];
+let perH = 30, perB = 0;
+const monthly = (f: Metric) => isH(f) && perH > 30;
+function series(f: Metric): Point[] {
+  if (!isH(f)) return mine().filter(b => b[f] !== undefined && (!perB || b.date > addDays(today(), -perB))).map(b => ({ date: b.date, v: b[f]!, home: b.home }));
+  const l = healthSeries(who, f);
+  if (!monthly(f)) return l.filter(x => x.date > addDays(today(), -30));
+  // 6 meses e 1 ano: a média de cada mês, sem contar o dia de hoje, que ainda vai a meio
+  const by = new Map<string, Point[]>(), [y, m] = today().split("-").map(Number), from = new Date(y, m - (perH === 180 ? 6 : 12), 1), k0 = `${from.getFullYear()}-${pad(from.getMonth() + 1)}`;
+  for (const x of l) if (x.date.slice(0, 7) >= k0 && (x.date !== today() || f === "sleep")) by.set(x.date.slice(0, 7), [...(by.get(x.date.slice(0, 7)) ?? []), x]);
+  const mean = (a: number[]) => Math.round(a.reduce((s, v) => s + v, 0) / a.length);
+  return [...by].map(([k, a]) => ({ date: k + "-01", v: mean(a.map(x => x.v)), move: a[0].move === undefined ? undefined : mean(a.map(x => x.move ?? 0)) }));
+}
 
 let list: Body[] = [], metric: Metric = "kg", who: Person = "a", chose = false, openRow = "", allRows = false;
 export const bodyList = () => list;
@@ -75,37 +89,53 @@ export function initBody() {
   for (const ev of ["pointerleave", "pointercancel"]) ch.addEventListener(ev, () => probe(null));
   $("bstats").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-f]"); if (!b) return;
-    metric = b.dataset.f as BodyField; draw();
+    // o gráfico muda de linha: a página acerta-se para o número tocado não fugir do dedo
+    const f = b.dataset.f as Metric, y = b.getBoundingClientRect().top;
+    metric = f; draw();
+    scrollBy(0, $("bstats").querySelector(`[data-f=${f}]`)!.getBoundingClientRect().top - y);
+    // e, se mesmo assim o gráfico ficar tapado pela barra de baixo, sobe até caber
+    const over = ch.getBoundingClientRect().bottom - (innerHeight - $("tabs").offsetHeight - 8);
+    if (over > 0) scrollBy({ top: over, behavior: calm.matches ? "auto" : "smooth" });
   });
-  $("hstats").addEventListener("click", e => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-f]"); if (!b) return;
-    metric = b.dataset.f as HealthField; draw();
+  $("bper").addEventListener("click", e => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-n]"); if (!b) return;
+    const v = Number(b.dataset.n);
+    if (!isH(metric)) { perB = v; draw(); return; }
+    perH = v; draw();
+    if (v > 30) loadOlder().catch(err => { console.error(err); msg("Não foi possível ler os meses anteriores."); });
   });
   $("blist").addEventListener("click", e => {
     const t = e.target as HTMLElement;
     const del = t.closest<HTMLButtonElement>("button.del");
     if (del) {
       if (del.classList.contains("warn")) { ctx.store.delBody(del.dataset.d!, who).catch(console.error); openRow = ""; }
-      else { del.classList.add("warn"); del.textContent = "Tens a certeza? Apagar"; setTimeout(() => { del.classList.remove("warn"); del.textContent = "Apagar esta medição"; }, 3500); }
+      else { del.classList.add("warn"); del.textContent = "De certeza?"; setTimeout(() => { del.classList.remove("warn"); del.textContent = "Apagar"; }, 3500); }
       return;
     }
+    const fix = t.closest<HTMLButtonElement>("button.fix"), old = fix && mine().find(b => b.date === fix.dataset.d);
+    if (old) { openForm(old); return; }
     const row = t.closest<HTMLButtonElement>("button.rowbtn");
     if (row) { openRow = openRow === row.dataset.d ? "" : row.dataset.d!; draw(); }
   });
 
   const dlg = $<HTMLDialogElement>("bdlg");
-  $("bnew").addEventListener("click", () => {
-    $("btitle").textContent = "Nova medição · " + ctx.names[who];
-    $<HTMLInputElement>("bdate").value = today();
-    for (const f of BODY_FIELDS) $<HTMLInputElement>(`b-${f}`).value = "";
+  const openForm = (b: Body | null) => {
+    fixing = b; warned = ""; $("bsave").textContent = "Guardar";
+    $("btitle").textContent = b ? "Corrigir medição" : "Nova medição · " + ctx.names[who];
+    $<HTMLInputElement>("bdate").value = b?.date ?? today();
+    for (const f of BODY_FIELDS) $<HTMLInputElement>(`b-${f}`).value = b?.[f] === undefined ? "" : String(b[f]).replace(".", ",");
     $("bmsg").textContent = "";
+    if (b) place(!!b.home);
     dlg.showModal();
-  });
+  };
+  $("bnew").addEventListener("click", () => openForm(null));
+  // mexer num valor depois do aviso volta a pedir confirmação
+  $("bf").addEventListener("input", () => { if (warned) { warned = ""; $("bmsg").textContent = ""; $("bsave").textContent = "Guardar"; } });
   const place = (home: boolean) => $("bplace").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.h === "1") === home)));
   // no dia da consulta marcada já vem "Na consulta"
   const guess = () => place($<HTMLInputElement>("bdate").value !== nextDate());
   $("bnew").addEventListener("click", guess);
-  $("bdate").addEventListener("change", guess);
+  $("bdate").addEventListener("change", () => { if (!fixing) guess(); });
   $("bplace").addEventListener("click", e => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-h]"); if (b) place(b.dataset.h === "1"); });
   $("bcancel").addEventListener("click", () => dlg.close());
   $("bf").addEventListener("submit", e => { e.preventDefault(); save(); });
@@ -118,6 +148,18 @@ export function initBody() {
 export function watchBodyData() { return ctx.store.watchBody(l => { list = l.sort((x, y) => x.date.localeCompare(y.date)); changed(); }); } // changed() redesenha o Peso e a próxima consulta
 
 const n = (s: string) => { const v = parseFloat(s.replace(",", ".")); return isFinite(v) ? v : undefined; };
+// Quanto é que cada medida pode mudar desde a última vez sem parecer engano.
+const JUMP: Record<BodyField, number> = { kg: 6, waist: 10, bmi: 3, fat: 6, muscle: 6, visceral: 4, chest: 10, belly: 10, hip: 10 };
+let fixing: Body | null = null, warned = "";
+function odd(vals: Partial<Record<BodyField, number>>, date: string) {
+  for (const f of TILES) {
+    if (vals[f] === undefined) continue;
+    const l = mine().filter(b => b[f] !== undefined && b !== fixing && b.date !== date), near = l.filter(b => b.date < date).at(-1) ?? l[0];
+    const d = near ? vals[f]! - near[f]! : 0;
+    if (Math.abs(d) > JUMP[f]) return `${FIELD[f].l}: ${d < 0 ? "menos" : "mais"} ${fmt(f, Math.abs(d))} do que a ${short(near.date)}. Está certo?`;
+  }
+  return "";
+}
 async function save() {
   const date = $<HTMLInputElement>("bdate").value || today();
   const vals: Partial<Record<BodyField, number>> = {};
@@ -128,12 +170,22 @@ async function save() {
     vals[f] = v;
   }
   if (!Object.keys(vals).length) { $("bmsg").textContent = "Escreve pelo menos um valor."; return; }
+  if (fixing && date !== fixing.date && list.some(b => b.date === date && b.p === who)) { $("bmsg").textContent = "Já há uma medição nesse dia. Escolhe outra data."; return; }
+  const strange = odd(vals, date), sig = JSON.stringify([vals, date]);
+  if (strange && warned !== sig) { warned = sig; $("bmsg").textContent = strange; $("bsave").textContent = "Está certo"; return; }
+  if (fixing) { // corrigir troca a medição toda: um campo esvaziado desaparece
+    const b: Body = { date, p: who, at: Date.now(), ...vals }, was = fixing.date;
+    if ($("bplace").querySelector("[aria-pressed=true]")?.getAttribute("data-h") === "1") b.home = true;
+    try { await localOk(ctx.store.putBody(b)); if (was !== date) await localOk(ctx.store.delBody(was, who)); $<HTMLDialogElement>("bdlg").close(); openRow = date; draw(); }
+    catch (e) { console.error(e); $("bmsg").textContent = "Não foi possível guardar."; }
+    return;
+  }
   const prev = list.find(b => b.date === date && b.p === who); // juntar ao que já havia nesse dia
   const merged: Body = { date, p: who, at: Date.now() };
   for (const f of BODY_FIELDS) merged[f] = vals[f] ?? prev?.[f];
   // uma medição de consulta continua a ser de consulta, mesmo que se junte outra feita em casa
   if ($("bplace").querySelector("[aria-pressed=true]")?.getAttribute("data-h") === "1" && !(prev && !prev.home)) merged.home = true;
-  try { await localOk(ctx.store.putBody(merged)); $<HTMLDialogElement>("bdlg").close(); openRow = date; }
+  try { await localOk(ctx.store.putBody(merged)); $<HTMLDialogElement>("bdlg").close(); openRow = date; draw(); }
   catch (e) { console.error(e); $("bmsg").textContent = "Não foi possível guardar."; }
 }
 
@@ -154,20 +206,26 @@ function draw() {
 
   const hs = HEALTH_FIELDS.map(f => ({ f, x: healthSeries(who, f).at(-1) })).filter(h => h.x);
   if (isH(metric) && !hs.some(h => h.f === metric)) metric = "kg";
-  $("hstats").hidden = !hs.length;
   const day = (d: string) => d === today() ? "hoje" : d === addDays(today(), -1) ? "ontem" : short(d);
-  $("hstats").innerHTML = hs.map(({ f, x }) => `<button class="stat${f === metric ? " on" : ""}" data-f="${f}" aria-pressed="${f === metric}"><span class="lbl">${HEALTH[f].l}</span>` +
+  const watch = hs.map(({ f, x }) => `<button class="stat${f === metric ? " on" : ""}" data-f="${f}" aria-pressed="${f === metric}"><span class="lbl">${HEALTH[f].l}</span>` +
     `<span class="big">${numM(f, x!.v)}<small>${HEALTH[f].u}</small></span><span class="sub">${day(x!.date)}</span></button>`).join("");
 
   const rec = mine();
-  const tile = (f: BodyField) => {
+  const tile = (f: BodyField, i: number) => {
     const ps = rec.filter(b => b[f] !== undefined), last = ps.at(-1), first = ps[0];
-    return `<button class="stat${f === metric ? " on" : ""}" data-f="${f}" ${last ? "" : "disabled"} aria-pressed="${f === metric}">` +
+    return `<button class="stat${f === metric ? " on" : ""}${i ? "" : " first"}" style="order:${2 + 2 * Math.floor(i / 3)}" data-f="${f}" ${last ? "" : "disabled"} aria-pressed="${f === metric}">` +
       `<span class="lbl">${FIELD[f].l}</span>` +
       `<span class="big">${last ? num(f, last[f]!) : "—"}<small>${last ? unit(f) : ""}</small></span>` +
       `<span class="sub">${last && first && last !== first ? delta(f, first[f]!, last[f]!) : last ? "1 medição" : "sem dados"}</span></button>`;
   };
-  $("bstats").innerHTML = TILES.map(tile).join("");
+  // só os números se redesenham; o gráfico fica no mesmo sítio da página e muda de linha com "order"
+  $("bstats").querySelectorAll(".stat").forEach(b => b.remove());
+  $("bchartw").insertAdjacentHTML("beforebegin", watch + TILES.map(tile).join(""));
+  $("bchartw").style.order = String(isH(metric) ? 1 : 3 + 2 * Math.floor(TILES.indexOf(metric) / 3));
+  const per = isH(metric) ? perH : perB;
+  $("bper").innerHTML = (isH(metric) ? PER_H : PER_B).map(([v, l]) => `<button type="button" data-n="${v}" aria-pressed="${v === per}">${l}</button>`).join("");
+  $("bsleep").hidden = metric !== "sleep" || perH > 30;
+  if (metric === "sleep") drawSleep(who);
   $("bnote").hidden = rec.length < 2;
 
   drawChart();
@@ -181,7 +239,7 @@ function draw() {
     const d = b.kg !== undefined && prev ? b.kg - prev.kg! : undefined;
     const chg = d === undefined ? "" : Math.abs(d) < 0.05 ? "=" : `${d < 0 ? "↓" : "↑"} ${fmt("kg", Math.abs(d))}`;
     const det = open ? `<div class="det">${BODY_FIELDS.filter(f => b[f] !== undefined).map(f => `<span><small>${FIELD[f].l}</small><b>${fmt(f, b[f]!)}</b></span>`).join("")}</div>` +
-      `<button class="del" data-d="${esc(b.date)}">Apagar esta medição</button>` : "";
+      `<div class="dact"><button class="primary fix" data-d="${esc(b.date)}">Corrigir</button><button class="del" data-d="${esc(b.date)}">Apagar</button></div>` : "";
     return `<li class="${open ? "open" : ""}"><button class="rowbtn" data-d="${esc(b.date)}" aria-expanded="${open}">` +
       `<span class="d">${fmtDay(b.date, { day: "numeric", month: "short", year: "numeric" }).replace(".", "")}${b.home ? "<small>em casa</small>" : ""}</span>` +
       `<span class="v">${b.kg !== undefined ? fmt("kg", b.kg) : "—"}</span><span class="chg">${chg}</span>` +
@@ -209,7 +267,10 @@ const calm = matchMedia("(prefers-reduced-motion:reduce)");
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 const inOut = (v: number) => { v = clamp(v); return v < .5 ? 2 * v * v : 1 - (2 - 2 * v) ** 2 / 2; }, out3 = (v: number) => 1 - (1 - clamp(v)) ** 3;
 const back = (v: number) => { v = clamp(v) - 1; return 1 + 3 * v ** 3 + 2 * v ** 2; }; // passa um pouco do tamanho e volta
-const line = (ps: { x: number; y: number }[]) => ps.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+// no sono, um dia sem dados parte a linha (o troço em falta desenha-se à parte, a tracejado)
+let gaps = false;
+const hole = (a?: { t?: number }, b?: { t?: number }) => gaps && !!a?.t && !!b?.t && b.t - a.t > 1.5 * 864e5;
+const line = (ps: { x: number; y: number; t?: number }[]) => ps.map((p, i) => `${i && !hole(ps[i - 1], p) ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
 // posição na linha numa certa data (antes da primeira ou depois da última: fica na ponta)
 function on(ps: Pt[], t: number) {
   const i = ps.findIndex(p => p.t >= t);
@@ -223,13 +284,15 @@ function drawChart() {
   if (!W) { anim?.stop(); shown = null; return; } // separador escondido: ao abrir, desenha-se de novo
   const pts = series(f), was = shown?.who === who && shown.f === f ? shown : null;
   if (was && $<HTMLDialogElement>("bdlg").open) return;
-  const w = Math.max(260, W - 2), h = 210, sig = [who, f, w, ...pts.map(b => b.date + "=" + b.v)].join("|");
+  const w = Math.max(260, W - 2), h = 210, sig = [who, f, w, isH(f) ? perH : perB, ...pts.map(b => `${b.date}=${b.v}=${b.move}=${b.home}`)].join("|");
   box.querySelector("svg")?.setAttribute("aria-label", `Evolução de ${name(f).toLowerCase()} de ${ctx.names[who]}`);
   if (shown?.sig === sig) return; // nada mudou aqui: não repete a animação nem tira o dedo do gráfico
   const prev = shown, run = anim; run?.stop();
   spots = []; box.classList.remove("probing");
   shown = { who, f, w, sig, pts: [] };
-  if (pts.length < 2) { box.innerHTML = `<p class="note pad">${pts.length ? `Com mais ${isH(f) ? "um dia" : "uma medição"} aparece aqui o gráfico.` : "Ainda não há dados para esta medida."}</p>`; return; }
+  gaps = f === "sleep" && !monthly(f);
+  if (pts.length < 2) { box.innerHTML = `<p class="note pad">${!isH(f) && perB ? `Só há ${pts.length === 1 ? "uma medição" : "medições antigas"} neste período. Escolhe um maior.`.replace("Só há medições antigas neste", "Não há medições neste") : pts.length ? `Com mais ${monthly(f) ? "um mês" : isH(f) ? "um dia" : "uma medição"} aparece aqui o gráfico.` : "Ainda não há dados para esta medida."}</p>`; return; }
+  if (isH(f) && (f !== "sleep" || monthly(f))) { drawBars(box, f, pts, w, h); return; }
   const ys = pts.map(b => b.v), mn = Math.min(...ys), mx = Math.max(...ys), span = Math.max(0.5, mx - mn);
   const lo = mn - span * 0.2, hi = mx + span * 0.2, L = 44, R = 16, T = 30, B = 28;
   const t0 = +new Date(pts[0].date), t1 = +new Date(pts.at(-1)!.date);
@@ -242,12 +305,14 @@ function drawChart() {
   box.innerHTML = `<div class="chd"><span class="lbl cht">${esc(rest)}</span><span class="lbl">${pts.length} ${isH(f) ? "dias" : "medições"}</span></div>` +
     `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Evolução de ${esc(name(f).toLowerCase())} de ${esc(ctx.names[who])}">${grid}` +
     `<path class="gh" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" opacity="0"/>` +
+    `<path class="gp" d="${ps.map((p, i) => i && hole(ps[i - 1], p) ? line([{ x: ps[i - 1].x, y: ps[i - 1].y }, { x: p.x, y: p.y }]) : "").join("")}"/>` +
     `<path class="ln" d="${line(ps)}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>` +
-    ps.slice(0, -1).map(p => `<circle class="pt" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="currentColor" stroke="none"/>`).join("") +
+    ps.slice(0, -1).map((p, i) => `<circle class="pt${pts[i].home ? " home" : ""}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="currentColor" stroke="none"/>`).join("") +
     `<circle class="wv" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="6" fill="none" stroke="currentColor" opacity="0"/>` +
-    `<circle class="pen" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="6" fill="var(--card)" stroke="currentColor" stroke-width="3"/>` +
+    `<circle class="pen${isH(f) || last.home ? "" : " away"}" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="6" fill="var(--card)" stroke="currentColor" stroke-width="3"/>` +
     `<text x="${Math.min(lx, w - R).toFixed(1)}" y="${(pts.at(-2)!.v > last.v ? ly + 22 : ly - 14).toFixed(1)}" text-anchor="end" class="lv">${esc(fmtM(f, last.v))}</text>` +
-    `<text x="${L}" y="${h - 6}">${esc(short(pts[0].date))}</text><text x="${w - R}" y="${h - 6}" text-anchor="end">${esc(short(last.date))}</text><g class="cur"><line y1="${T}" y2="${h - B}"/><circle r="6"/></g></svg>`;
+    `<text x="${L}" y="${h - 6}">${esc(short(pts[0].date))}</text><text x="${w - R}" y="${h - 6}" text-anchor="end">${esc(short(last.date))}</text><g class="cur"><line y1="${T}" y2="${h - B}"/><circle r="6"/></g></svg>` +
+    (gaps && ps.some((p, i) => hole(ps[i - 1], p)) ? `<div class="cleg">Tracejado: noites sem dados</div>` : !isH(f) && pts.some(b => b.home) ? `<div class="cleg">Ponto cheio: na consulta. Vazio: em casa.</div>` : "");
 
   if (calm.matches || document.hidden) return;
   const from = prev && prev.w === w && prev.who === who && prev.pts.length > 1 ? prev.pts : null;
@@ -255,6 +320,30 @@ function drawChart() {
   if (run?.mode === "trace" && was) trace(ps, null, run.t0, false); // chegaram dados a meio: continua onde ia
   else if (was && from) morph(ps, from);
   else trace(ps, run ? null : from, 0, prev?.who === who);
+}
+
+// Passos e calorias são totais de um dia: barras, com a média a tracejado. 6 meses e 1 ano: uma barra por mês.
+function drawBars(box: HTMLElement, f: HealthField, pts: Point[], w: number, h: number) {
+  const L = 44, R = 12, T = 30, B = 28, H = h - T - B, mon = monthly(f), t = today();
+  const slot = (d: string) => mon ? +d.slice(0, 4) * 12 + +d.slice(5, 7) : Math.round(+new Date(d) / 864e5);
+  const s0 = slot(pts[0].date), n = Math.max(mon ? 6 : 7, slot(pts.at(-1)!.date) - s0 + 1), sw = (w - L - R) / n, bw = Math.min(34, sw * .68);
+  const split = f === "kcal" && pts.every(p => p.move !== undefined);
+  // o repouso é enorme e quase igual todos os dias: encolhe para um terço da altura, senão não se via o resto
+  const mx = Math.max(...pts.map(p => p.v)), rest0 = split ? Math.max(...pts.map(p => p.v - p.move!)) : 0, mv = split ? Math.max(1, ...pts.map(p => p.move!)) : 0;
+  const RY = split ? H * .34 : 0, y0 = h - B, hR = (p: Point) => (p.v - p.move!) / rest0 * RY, hM = (p: Point) => split ? p.move! / mv * (H - RY) : p.v / mx * H;
+  const done = pts.filter(p => mon || p.date !== t || f === "sleep"), base = done.length ? done : pts, avg = base.reduce((s, p) => s + p.v, 0) / base.length;
+  const X = (p: Point) => L + (slot(p.date) - s0 + .5) * sw;
+  spots = pts.map(p => ({ x: X(p), y: y0 - hM(p) - (split ? hR(p) : 0), v: fmtM(f, p.v) + (split ? `, ${p.move!.toLocaleString("pt-PT")} a mexer` : ""), d: fmtDay(p.date, mon ? { month: "long", year: "numeric" } : { day: "numeric", month: "long" }) }));
+  rest = name(f);
+  const rect = (c: string, x: number, y: number, hh: number) => `<rect class="${c}" x="${(x - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, hh).toFixed(1)}" rx="${Math.min(3, bw / 3).toFixed(1)}"/>`;
+  const bars = pts.map((p, i) => `<g class="bg" style="animation-delay:${i * 12}ms">` + (split ? rect("bar2", X(p), y0 - hR(p), hR(p)) + rect("barm", X(p), y0 - hR(p) - hM(p), hM(p)) : rect(`bar1${i === pts.length - 1 ? " now" : ""}`, X(p), y0 - hM(p), hM(p))) + `</g>`).join("");
+  const ya = y0 - avg / mx * H, lab = (p: Point) => mon ? fmtDay(p.date, { month: "short" }).replace(".", "") : short(p.date);
+  box.innerHTML = `<div class="chd"><span class="lbl cht">${esc(rest)}</span><span class="lbl">média ${esc(fmtM(f, Math.round(avg)))}</span></div>` +
+    `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(name(f))} de ${esc(ctx.names[who])}, média ${esc(fmtM(f, Math.round(avg)))}">` +
+    (split ? "" : `<line x1="${L}" x2="${w - R}" y1="${T}" y2="${T}" class="gl"/><text x="${L - 6}" y="${T + 4}" text-anchor="end">${esc(numM(f, mx))}</text>`) + bars +
+    (split ? "" : `<line class="av" x1="${L}" x2="${w - R}" y1="${ya.toFixed(1)}" y2="${ya.toFixed(1)}"/>`) +
+    (mon ? pts.map(p => `<text x="${X(p).toFixed(1)}" y="${h - 8}" text-anchor="middle">${esc(lab(p))}</text>`).join("") : `<text x="${L}" y="${h - 8}">${esc(lab(pts[0]))}</text><text x="${(X(pts.at(-1)!) + bw / 2).toFixed(1)}" y="${h - 8}" text-anchor="end">${esc(lab(pts.at(-1)!))}</text>`) +
+    `<g class="cur"><line y1="${T}" y2="${y0}"/><circle r="5"/></g></svg>` + (split ? `<div class="cleg"><span><i></i>A mexer</span><span><i class="r"></i>Repouso, encurtado para caber</span></div>` : "");
 }
 
 // Partes do gráfico que as animações mexem. land(k): a última bola abre, sai uma onda e o valor aparece.
@@ -298,7 +387,7 @@ function trace(ps: Pt[], ghost: Pt[] | null, t0: number, now: boolean) {
   const xs = ghost ? [...ps, ...ghost].map(p => p.x).sort((a, b) => a - b).map(x => ({ x, a: at(ghost, x), b: at(ps, x) })) : [];
   play("trace", WAIT + DRAW + 420, t0, now, t => {
     const ms = t - WAIT, d = inOut(ms / DRAW) * all, i = Math.max(1, len.findIndex(l => l >= d - .01)), k = (d - len[i - 1]) / Math.max(.01, len[i] - len[i - 1]);
-    const done = ms >= DRAW, tp = done ? ps.at(-1)! : { x: ps[i - 1].x + (ps[i].x - ps[i - 1].x) * k, y: ps[i - 1].y + (ps[i].y - ps[i - 1].y) * k };
+    const done = ms >= DRAW, tp: Pt = done ? ps.at(-1)! : { t: ps[i].t, x: ps[i - 1].x + (ps[i].x - ps[i - 1].x) * k, y: ps[i - 1].y + (ps[i].y - ps[i - 1].y) * k };
     set(ln, { d: line(done ? ps : [...ps.slice(0, i), tp]), opacity: ms > 0 ? 1 : 0 });
     set(tip, { cx: tp.x, cy: tp.y, opacity: clamp(ms / 80 + .01) });
     dots.forEach((c, j) => set(c, { r: ms < hit[j] ? 0 : 3 * back((ms - hit[j]) / 260) }));
@@ -315,7 +404,7 @@ function morph(ps: Pt[], old: Pt[]) {
   const M = 380, G0 = 260, G = 420, land0 = grew ? G0 + G - 60 : M;
   play("morph", land0 + 480, 0, true, ms => {
     const m = inOut(ms / M), g = inOut((ms - G0) / G);
-    const pos = (t: number) => { const a = on(old, t), b = on(ps, Math.min(t, end)), x = a.x + (b.x - a.x) * m, y = a.y + (b.y - a.y) * m; if (t <= end) return { x, y }; const c = on(ps, t); return { x: x + (c.x - x) * g, y: y + (c.y - y) * g }; };
+    const pos = (t: number) => { const a = on(old, t), b = on(ps, Math.min(t, end)), x = a.x + (b.x - a.x) * m, y = a.y + (b.y - a.y) * m; if (t <= end) return { t, x, y }; const c = on(ps, t); return { t, x: x + (c.x - x) * g, y: y + (c.y - y) * g }; };
     set(ln, { d: line(ts.map(pos)) });
     dots.forEach((c, i) => { const p = pos(ps[i].t); set(c, { cx: p.x, cy: p.y, r: had.has(ps[i].t) ? 3 : 3 * back((ms - M) / 260) }); });
     const p = pos(ps.at(-1)!.t); set(tip, { cx: p.x, cy: p.y });

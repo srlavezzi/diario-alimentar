@@ -1,16 +1,34 @@
 // Separador Compras: lista partilhada em tempo real.
 import type { ShopItem } from "./store";
-import { $, ctx, undoToast } from "./util";
+import { $, ctx, toast, undoToast } from "./util";
+import { drawMarket } from "./market";
 import "./css/motion.css";
 
 let items: ShopItem[] = [], editing = "", wasEditing = "";
-// Nota curta por item ("marca X", "só para mim"): grava ao sair da caixa ou com Enter.
-function saveNote(inp: HTMLInputElement) {
-  if (editing !== inp.dataset.id) return; // já gravada: a caixa está só a sair do ecrã
-  const id = inp.dataset.id!, it = items.find(x => x.id === id), v = inp.value.trim().slice(0, 110);
+// O lápis abre o nome e uma nota curta ("marca X", "só para mim"): grava ao sair das caixas ou com Enter.
+function saveEdit() {
+  const id = editing, li = rows.get(id); if (!id || !li) return; // já gravado: as caixas estão só a sair do ecrã
+  const it = items.find(x => x.id === id), v = li.querySelector<HTMLInputElement>(".nin")!.value.trim().slice(0, 110), t = li.querySelector<HTMLInputElement>(".nit")!.value.trim().slice(0, 190);
   editing = "";
+  if (it && t && t !== it.text) { it.text = t; ctx.store.setShopText(id, t).catch(console.error); }
   if (it && (it.note ?? "") !== v) { it.note = v; ctx.store.setShopNote(id, v).catch(console.error); }
   draw();
+}
+
+const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+// "Leite, ovos, pão" são três compras; a vírgula de "1,5 L de leite" não separa.
+export const split = (t: string) => t.replace(/(\d),(\d)/g, "$1\u0001$2").split(/[,;\n]+/).map(x => x.replace(/\u0001/g, ",").replace(/^\s*[-•*]\s+/, "").trim().slice(0, 190)).filter(Boolean);
+// O que já está na lista não se repete; se estava riscado, volta a ficar por comprar.
+function addAll(l: string[]) {
+  const have = new Map(items.map(x => [norm(x.text), x])), dup: string[] = [], back: string[] = [], seen = new Set<string>(); let at = Date.now();
+  for (const t of l) {
+    const k = norm(t), it = have.get(k); if (seen.has(k)) continue; seen.add(k);
+    if (!it) ctx.store.addShop(t, at++).catch(err => { console.error(err); toast(`Não foi possível juntar "${t}"`); });
+    else if (it.done) { back.push(it.text); ctx.store.setShopDone(it.id, false).catch(console.error); }
+    else dup.push(it.text);
+  }
+  if (dup.length) toast(dup.length === 1 ? `${dup[0]} já está na lista` : `${dup.length} já estavam na lista`);
+  else if (back.length) toast(back.length === 1 ? `${back[0]} voltou à lista` : `${back.length} voltaram à lista`);
 }
 
 // Apaga logo, mas dá uns segundos para desfazer (volta com a mesma nota e no mesmo sítio).
@@ -23,10 +41,15 @@ function remove(list: ShopItem[], text: string) {
 export function initShop() {
   $("sform").addEventListener("submit", e => {
     e.preventDefault();
-    const i = $<HTMLInputElement>("sin"), t = i.value.trim().slice(0, 190);
-    if (!t) return;
-    i.value = "";
-    ctx.store.addShop(t).catch(err => { console.error(err); i.value = t; });
+    const i = $<HTMLInputElement>("sin"), l = split(i.value);
+    if (!l.length) return;
+    i.value = ""; addAll(l);
+  });
+  // colar uma lista com uma compra por linha: a caixa só tem uma linha, por isso as quebras passam a vírgulas
+  $("sin").addEventListener("paste", e => {
+    const t = e.clipboardData?.getData("text") ?? ""; if (!/\n/.test(t.trim())) return;
+    e.preventDefault(); const i = $<HTMLInputElement>("sin");
+    i.setRangeText(split(t).join(", "), i.selectionStart ?? i.value.length, i.selectionEnd ?? i.value.length, "end");
   });
   // carregar no lápis com a nota aberta fecha-a primeiro (perde o foco): o clique que vem a seguir não a pode abrir outra vez
   $("slist").addEventListener("pointerdown", () => { wasEditing = editing; });
@@ -34,18 +57,18 @@ export function initShop() {
     const li = (e.target as HTMLElement).closest<HTMLElement>("li[data-id]"); if (!li) return;
     const id = li.dataset.id!, it = items.find(x => x.id === id); if (!it) return;
     const t = e.target as HTMLElement;
-    if (t.closest(".nin")) return;
+    if (t.closest(".ned")) return;
     if (t.closest(".x")) remove([it], `"${it.text}" apagado`);
     else if (t.closest(".nb")) {
-      const open = $("slist").querySelector<HTMLInputElement>("li:not(.off) .nin"), same = editing === id || wasEditing === id;
-      if (open) saveNote(open);
+      const same = editing === id || wasEditing === id;
+      saveEdit();
       wasEditing = "";
-      if (!same) { editing = id; draw(); rows.get(id)?.querySelector<HTMLInputElement>(".nin")?.focus(); }
+      if (!same) { editing = id; draw(); rows.get(id)?.querySelector<HTMLInputElement>(".nit")?.focus(); }
     }
     else ctx.store.setShopDone(id, !it.done).catch(console.error);
   });
-  $("slist").addEventListener("keydown", e => { const t = e.target as HTMLInputElement; if (t.classList?.contains("nin") && e.key === "Enter") { e.preventDefault(); t.blur(); } });
-  $("slist").addEventListener("focusout", e => { const t = e.target as HTMLInputElement; if (t.classList?.contains("nin")) saveNote(t); });
+  $("slist").addEventListener("keydown", e => { const t = e.target as HTMLInputElement; if (t.closest(".ned") && e.key === "Enter") { e.preventDefault(); t.blur(); } });
+  $("slist").addEventListener("focusout", e => { const t = e.target as HTMLInputElement; if (t.closest(".ned") && !(e.relatedTarget as HTMLElement | null)?.closest?.(".ned")) saveEdit(); });
   $("sclear").addEventListener("click", () => { const d = items.filter(x => x.done); remove(d, d.length === 1 ? "1 riscado apagado" : `${d.length} riscados apagados`); });
 }
 
@@ -77,17 +100,21 @@ function paint(li: HTMLLIElement, it: ShopItem, anim: boolean) {
   }
   chk.setAttribute("aria-label", it.done ? "Desmarcar" : "Marcar como comprado"); chk.setAttribute("aria-pressed", String(it.done));
   if (tx.textContent !== it.text) tx.textContent = it.text;
-  const edit = editing === it.id, inp = q(".nin"), note = edit ? "" : it.note ?? "", sn = q(".sn");
+  const edit = editing === it.id, inp = q(".ned"), note = edit ? "" : it.note ?? "", sn = q(".sn");
   if (!note) sn?.remove();
   else if (sn) { if (sn.textContent !== note) sn.textContent = note; }
   else { const n = document.createElement("small"); n.className = "sn"; n.textContent = note; sp.append(n); }
   if (!edit) inp?.remove();
   else if (!inp) {
-    const i = document.createElement("input"); i.className = "nin"; i.dataset.id = it.id; i.value = it.note ?? "";
-    i.placeholder = "Nota: marca, quantidade, só para mim…"; i.maxLength = 110; i.enterKeyHint = "done"; i.autocomplete = "off";
-    sp.append(i);
+    const box = document.createElement("div"); box.className = "ned";
+    for (const [c, v, ph, max] of [["nit", it.text, "Nome", 190], ["nin", it.note ?? "", "Nota: marca, quantidade, só para mim…", 110]] as const) {
+      const i = document.createElement("input"); i.className = c; i.value = v; i.placeholder = ph; i.maxLength = max; i.enterKeyHint = "done"; i.autocomplete = "off"; i.setAttribute("aria-label", c === "nit" ? "Nome" : "Nota");
+      box.append(i);
+    }
+    sp.append(box);
   }
-  nb.className = "nb" + (it.note ? " has" : ""); nb.setAttribute("aria-label", (it.note ? "Mudar a nota de " : "Pôr uma nota em ") + it.text);
+  li.classList.toggle("edit", edit);
+  nb.className = "nb" + (it.note ? " has" : ""); nb.setAttribute("aria-label", "Editar " + it.text);
   q(".x")!.setAttribute("aria-label", "Apagar " + it.text);
 }
 
@@ -104,6 +131,7 @@ function draw() {
   const done = items.filter(x => x.done).length;
   $("scount").textContent = items.length ? `${items.length - done} por comprar${done ? ` · ${done} riscado${done > 1 ? "s" : ""}` : ""}` : "";
   $<HTMLButtonElement>("sclear").disabled = !done;
+  drawMarket(items);
 }
 // Acabou de riscar: as linhas marcadas vão para o seu lugar.
 function settle() {
@@ -135,7 +163,7 @@ function place(anim: boolean, movers = new Set<string>()) {
     const id = li.dataset.id;
     if (id) { rows.delete(id); rank.delete(id); gone.add(id); }
     if (!anim) { li.remove(); continue; }
-    li.querySelector<HTMLInputElement>(".nin")?.blur();
+    li.querySelector<HTMLInputElement>(".ned :focus")?.blur();
     li.classList.add("off"); li.inert = true; li.style.top = was.get(li)!.y + "px"; ul.prepend(li);
   }
   // a linha com a nota aberta nunca sai do sítio no documento (perdia o foco e o teclado fechava): são as outras que se arrumam à volta

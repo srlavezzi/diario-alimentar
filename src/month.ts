@@ -62,9 +62,9 @@ function draw() {
       const n = count.get(ds + p) ?? 0;
       if (n >= fullDay()) stats[p].full++;
       if (wet.has(ds + p)) stats[p].water++;
-      return `<i data-p="${p}" class="dot ${n >= fullDay() ? "full" : n ? "half" : ""}${wet.has(ds + p) ? " wet" : ""}"></i>`;
+      return `<i data-p="${p}" style="--v:${Math.round(Math.min(1, n / fullDay()) * 100)}%"></i>`;
     }).join("");
-    cells += `<button data-d="${ds}" aria-pressed="${ds === sel}" class="${ds === t ? "now" : ""}${ds === sel ? " sel" : ""}${ds > t ? " fut" : ""}" aria-label="${d}"><span>${d}</span><span class="dots">${dots}</span></button>`;
+    cells += `<button data-d="${ds}" aria-pressed="${ds === sel}" class="${ds === t ? "now" : ""}${ds === sel ? " sel" : ""}${ds > t ? " fut" : ""}" aria-label="${d}, ${order().map(p => `${ctx.names[p]} ${count.get(ds + p) ?? 0}`).map(esc).join(", ")} refeições"><span>${d}</span><span class="hb">${dots}</span></button>`;
   }
   $("mcal").innerHTML = cells;
   drawSum();
@@ -75,5 +75,5 @@ function draw() {
     el.querySelector(".lbl")!.textContent = `dias completos · ${ctx.names[p]}`;
     el.querySelector(".sub")!.textContent = `meta de água cumprida em ${stats[p].water} dia${stats[p].water === 1 ? "" : "s"}${out(p) ? `, ${out(p)} ${out(p) === 1 ? "refeição" : "refeições"} fora de casa` : ""}`;
   });
-  $("mlegend").textContent = `Bolinha da esquerda: ${ctx.names[order()[0]]}. Da direita: ${ctx.names[order()[1]]}. Cheia: ${fullDay()} ou mais refeições. Meia: menos. Com aro: meta de água cumprida.`;
+  $("mlegend").textContent = `À esquerda ${ctx.names[order()[0]]}, à direita ${ctx.names[order()[1]]}.`;
 }

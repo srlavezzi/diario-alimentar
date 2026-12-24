@@ -1,0 +1,56 @@
+/* semana no topo do Dia */
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:5px;margin-bottom:12px}
+.week button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0 7px;min-height:60px;border-radius:11px;font-size:12px;line-height:1.3;color:var(--mut);font-variant-numeric:tabular-nums}
+.week b{font-size:16px;font-weight:650;color:var(--ink)}
+.week .fut{opacity:.45}
+.week .now{box-shadow:inset 0 0 0 1.5px var(--line)}
+.week [aria-pressed=true]{background:var(--inv);color:var(--invink);box-shadow:none;opacity:1}
+.week [aria-pressed=true] b{color:inherit}
+/* responder a ontem no próprio aviso */
+.tbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.tbtns button{background:var(--invink);color:var(--inv);font-weight:600;font-size:15px;padding:0 8px}
+#restno{margin:0 0 18px;font-size:16px}
+#restno[hidden]{display:none}
+/* zonas de toque de 44 */
+.jbtn,.fbtn{min-height:44px;padding:0 14px;font-size:14px}
+.jbtn:not([hidden]),.jbtn:not([hidden])+.fbtn{order:10;flex:1 1 40%;margin:0;border:1px solid var(--line);background:var(--card);border-radius:12px;color:var(--ink)}
+.jbtn:not([hidden])+.fbtn[aria-pressed=true]{background:var(--inv);color:var(--invink)}
+.mrow h3{gap:6px}
+.mrow h3 label.hx{inset:0}
+.skipb,.phb,.outb,.rxb,.cp,.x,.nb,.chk{min-height:44px}
+hora-24,hora-24 .h24v{min-height:44px}
+.meal.full:not(.open) .h24v{min-height:44px;margin:-6px 0}
+.whd .link,.nhd .link{min-height:44px;margin:-6px 0;padding:0 6px}
+.link{min-height:44px}
+.chip,.seg button{min-height:40px}
+.ghost.sm,.primary.sm{min-height:44px}
+/* água: a onda enche só a faixa por baixo do número */
+.wcard{padding-bottom:50px}
+.wfill{top:auto;height:36px;overflow:visible}
+@media(max-width:480px){body[data-show=both] .wcard{padding-bottom:14px}body[data-show=both] .wfill{height:66px}}
+/* compras */
+.ned{display:grid;gap:6px;padding:4px 0}
+.ned input{font:16px var(--font);color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px;width:100%;margin:0!important}
+#slist li.edit .tx,#slist li.edit .sn{display:none}
+#market{width:100%;margin:0 0 12px}
+#market[hidden],#undob[hidden],#nics[hidden],#rsgo[hidden]{display:none}
+#undo:has(#undob[hidden]){min-height:52px}
+.mklist{flex:1;overflow-y:auto;overscroll-behavior:contain;width:100%;max-width:700px;margin:0 auto;padding:6px 14px calc(24px + env(safe-area-inset-bottom))}
+.mkrow{display:flex;align-items:center;gap:16px;width:100%;min-height:72px;padding:10px 4px;border-radius:0;border-bottom:1px solid var(--line);text-align:start;font-size:23px;font-weight:600;line-height:1.25}
+.mkrow span{flex:1;overflow-wrap:anywhere}
+.mkrow small{display:block;font-size:16px;font-weight:400;color:var(--mut)}
+.mkrow i{flex:none;width:34px;height:34px;border-radius:50%;border:2px solid var(--mut);transition:background .15s,box-shadow .15s}
+.mkrow[aria-pressed=true] i{background:var(--inv);border-color:var(--inv);box-shadow:inset 0 0 0 5px var(--bg)}
+.mkrow[aria-pressed=true]{color:var(--mut);font-weight:500;text-decoration:line-through}
+.sec~.mkrow{min-height:56px;font-size:18px}
+/* mês: uma barra por pessoa que enche com as refeições */
+.cal .hb{display:flex;gap:3px;width:26px;height:16px}
+.cal .hb i{position:relative;flex:1;border-radius:4px;overflow:hidden;background:color-mix(in srgb,currentColor 13%,transparent)}
+.cal button:not(.now) .hb i{color:var(--pc)}
+.cal .hb i::after{content:"";position:absolute;inset:auto 0 0;height:var(--v);background:currentColor}
+/* medições e consulta */
+.dact{display:flex;gap:8px;margin-bottom:12px}
+.dact button{flex:1;min-height:44px;margin:0;font-size:15px}
+#nics{width:100%;margin-top:12px}
+#rslist{margin-bottom:14px}
+#rslist .t{flex:1}

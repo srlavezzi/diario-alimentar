@@ -70,10 +70,12 @@
   </section>
 
   <section class="view" id="v-dia">
-    <button class="todo" id="todoy" type="button" hidden></button>
+    <div class="card week" id="week" role="group" aria-label="Dias da semana"></div>
+    <div class="todo" id="todoy" hidden><span id="todot"></span><div class="tbtns"><button type="button" id="todono">Não comi</button><button type="button" id="todogo">Escrever</button></div></div>
     <p class="todo" id="wstale" role="status" hidden></p>
     <div class="wgrid" id="water"></div>
     <div id="grid"></div>
+    <button class="primary wide" id="restno" type="button" hidden>O resto não comi</button>
     <p class="tip">Para ter como app: no iPhone, no Safari, toca em Partilhar e depois em <b>Adicionar ao ecrã principal</b>.</p>
   </section>
 
@@ -90,10 +92,8 @@
     <p class="ptoday" id="ptoday"></p>
     <p class="together" id="together" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.500 2 12 2 8a5.300 5.300 0 0 1 10-2.500Z"/><path d="M12 5.500A5.300 5.300 0 0 1 22 8c0 4-3 7.500-10 13Z"/></svg><span></span></p>
     <div id="pbody">
-      <div class="stats" id="hstats" hidden></div>
-      <div class="stats" id="bstats"></div>
+      <div class="stats" id="bstats"><div class="chartw" id="bchartw"><div class="seg" id="bper" role="group" aria-label="Período"></div><div class="card chart" id="bchart"></div><div class="card" id="bsleep" hidden></div></div></div>
       <p class="note" id="bnote" hidden>Por baixo de cada valor: a diferença desde a primeira medição.</p>
-      <div class="card chart" id="bchart"></div>
       <button class="primary wide" id="bnew">Nova medição</button>
       <h3 class="sec">Medições</h3>
       <ul class="card list cons" id="blist"></ul>
@@ -105,7 +105,8 @@
   </section>
 
   <section class="view" id="v-compras">
-    <form class="addrow" id="sform"><input id="sin" aria-label="Adicionar à lista" placeholder="Adicionar à lista" autocomplete="off" enterkeyhint="done" maxlength="190"><button class="primary" type="submit">Adicionar</button></form>
+    <form class="addrow" id="sform"><input id="sin" aria-label="Adicionar à lista" placeholder="Adicionar à lista" autocomplete="off" enterkeyhint="done" maxlength="1500"><button class="primary" type="submit">Adicionar</button></form>
+    <button class="ghost" id="market" type="button" hidden>Modo supermercado</button>
     <ul class="card list shop" id="slist"></ul>
     <div class="actions"><span class="note" id="scount"></span><button class="ghost" id="sclear">Limpar riscados</button></div>
   </section>
@@ -114,6 +115,7 @@
     <div class="card next" id="nextc">
       <div class="nhd"><span class="lbl">Próxima consulta</span><button class="link" id="nedit">Mudar data</button></div>
       <span class="big" id="nbig">—</span><span class="sub" id="nsub"></span>
+      <button class="ghost" id="nics" type="button" hidden>Pôr no calendário</button>
       <div class="nprog" id="nprog"></div>
     </div>
     <h3 class="sec">Resumo para a nutricionista</h3>
@@ -154,7 +156,7 @@
   <div class="seg" id="bplace" role="group" aria-label="Onde foi"><button type="button" data-h="1" aria-pressed="true">Em casa</button><button type="button" data-h="0" aria-pressed="false">Na consulta</button></div>
   <div id="bform"></div>
   <p class="note" id="bmsg" role="status"></p>
-  <div class="actions"><button class="primary" type="submit">Guardar</button><button class="ghost" type="button" id="bcancel">Cancelar</button></div>
+  <div class="actions"><button class="primary" type="submit" id="bsave">Guardar</button><button class="ghost" type="button" id="bcancel">Cancelar</button></div>
 </form></dialog>
 <dialog id="ndlg"><form id="nxf">
   <h3>Próxima consulta</h3>
@@ -170,6 +172,7 @@
   <button type="button" class="srow" id="dates">Datas especiais</button>
   <button type="button" class="srow" id="catname">Nome do gato</button>
   <button type="button" class="srow" id="backup">Guardar cópia</button>
+  <button type="button" class="srow" id="restore">Repor cópia</button>
   <button type="button" class="srow" id="out">Sair da conta</button>
   <button class="srow mut" value="x">Cancelar</button>
 </form></dialog>
@@ -223,6 +226,16 @@
 <dialog id="cdlg"><h3>Guardar cópia</h3>
   <p class="note" id="ctext" role="status"></p>
   <div class="actions"><button class="primary" type="button" id="csave" disabled>Guardar ficheiro</button><button class="ghost" type="button" id="cclose">Fechar</button></div>
+</dialog>
+<input type="file" id="rsin" accept=".json,application/json" hidden>
+<dialog id="rsdlg"><h3 id="rstitle" tabindex="-1" autofocus>Repor cópia</h3>
+  <p class="note" id="rsnote" role="status"></p>
+  <ul class="list dlist" id="rslist"></ul>
+  <div class="actions"><button class="primary" type="button" id="rsgo" hidden>Juntar o que falta</button><button class="ghost" type="button" id="rsclose">Fechar</button></div>
+</dialog>
+<dialog id="mkdlg" class="full">
+  <div class="pbar"><b id="mkcount" role="status"></b><button class="ghost sm" type="button" id="mkclose">Sair</button></div>
+  <div class="mklist" id="mklist"></div>
 </dialog>
 <div id="undo" role="status" hidden><span id="undot"></span><button type="button" id="undob">Desfazer</button></div>
 <dialog id="mdlg"><form method="dialog">

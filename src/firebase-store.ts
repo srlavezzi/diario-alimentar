@@ -58,13 +58,16 @@ export function firebaseStore(): Store {
     putBody: (b: Body) => setDoc(doc(body, `${b.date}_${b.p}`), clean(b)),
     delBody: (date, p) => deleteDoc(doc(body, `${date}_${p}`)),
     watchHealth: (from, cb) => onSnapshot(query(health, where(documentId(), ">=", from)), s => cb(s.docs.map(d => ({ date: d.id.slice(0, 10), p: per(d.data().p), raw: String(d.data().raw ?? "") }))), console.error),
+    healthRange: async (from, to) => (await getDocs(query(health, where(documentId(), ">=", from), where(documentId(), "<", to)))).docs.map(d => ({ date: d.id.slice(0, 10), p: per(d.data().p), raw: String(d.data().raw ?? "") })),
     getHealthKey: async () => (await getDoc(doc(db, "config", "healthkey"))).data() ?? {},
     watchShop: cb => onSnapshot(shop, s => cb(s.docs.map(d => { const x = d.data(); return { id: d.id, text: String(x.text ?? ""), done: !!x.done, at: Number(x.at) || 0, note: String(x.note ?? "") } as ShopItem; })), () => {}),
-    addShop: async text => { await addDoc(shop, { text, done: false, at: Date.now() }); },
+    addShop: async (text, at) => { await addDoc(shop, { text, done: false, at }); },
     setShopDone: (id, done) => updateDoc(doc(shop, id), { done }),
+    setShopText: (id, text) => updateDoc(doc(shop, id), { text }),
     setShopNote: (id, note) => updateDoc(doc(shop, id), { note }),
     delShop: id => deleteDoc(doc(shop, id)),
     putShop: ({ id, ...x }) => setDoc(doc(shop, id), clean(x)),
+    addMissing: (col, id, data) => setDoc(doc(db, col, id), data),
     exportAll: async () => {
       const out: Record<string, Record<string, unknown>> = { config: {} };
       for (const [k, c] of Object.entries({ log, water, body, shop, photo, react })) out[k] = Object.fromEntries((await getDocsFromServer(c)).docs.map(d => [d.id, d.data()]));

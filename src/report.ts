@@ -34,6 +34,15 @@ export function initReport() {
     pick = b.dataset.d!; drawCal();
     if (!$<Hora24>("ntime").value) $<Hora24>("ntime").focus();
   });
+  $("nics").addEventListener("click", () => {
+    const at = new Date(`${next.date}T${next.time || "09:00"}`), z = (d: Date) => d.toISOString().replace(/[-:]|\.\d+/g, "");
+    // aviso na véspera e uma hora antes; o iPhone abre o ficheiro no Calendário
+    const alarm = (t: string) => ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Consulta de nutrição", `TRIGGER:${t}`, "END:VALARM"];
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Diario alimentar//PT", "METHOD:PUBLISH", "BEGIN:VEVENT", `UID:consulta-${next.date}@diario-alimentar`, `DTSTAMP:${z(new Date())}`,
+      `DTSTART:${z(at)}`, `DTEND:${z(new Date(+at + 3600_000))}`, "SUMMARY:Consulta de nutrição", ...alarm("-P1D"), ...alarm("-PT1H"), "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); a.download = "consulta.ics";
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+  });
   $("nxcancel").addEventListener("click", () => dlg.close());
   $("nclear").addEventListener("click", () => { dlg.close(); setNext({ date: "", time: "" }); });
   $("nxf").addEventListener("submit", e => {
@@ -80,6 +89,7 @@ export async function drawNext() {
   $("rlast").hidden = !last;
   clearInterval(tick);
   const when = next.date ? new Date(`${next.date}T${next.time || "23:59"}`) : null;
+  $("nics").hidden = !when || +when < Date.now();
   if (!when || +when < Date.now()) {
     $("nbig").textContent = "Sem data";
     $("nsub").textContent = "Toca em \"Marcar\" e escolhe o dia e a hora.";

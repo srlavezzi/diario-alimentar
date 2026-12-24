@@ -46,10 +46,13 @@ export async function sendFile(blob: Blob, name: string) {
 let undoT = 0;
 export function undoToast(text: string, undo: () => void) {
   const box = $("undo"), b = $<HTMLButtonElement>("undob");
-  $("undot").textContent = text; box.hidden = false;
+  $("undot").textContent = text; box.hidden = false; b.hidden = false;
   b.onclick = () => { clearTimeout(undoT); box.hidden = true; undo(); };
   clearTimeout(undoT); undoT = window.setTimeout(() => (box.hidden = true), 6000);
 }
+
+// O mesmo aviso, sem nada para desfazer.
+export function toast(text: string) { undoToast(text, () => {}); $("undob").hidden = true; }
 
 // Estado partilhado entre separadores.
 type Listener = () => void;
