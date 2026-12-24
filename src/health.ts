@@ -89,7 +89,7 @@ function drawStale() {
   try { if (last) localStorage.setItem(key, last); else last = localStorage.getItem(key) ?? ""; } catch {}
   const n = last ? Math.round((+parse(today()) - +parse(last)) / 86400_000) : 0;
   box.hidden = n < STALE || ctx.day !== today();
-  if (!box.hidden) box.textContent = `Há ${n} dias sem dados novos do relógio. Abre a app ${WAPP[p]}, espera que sincronize, e depois abre o TikTok.`;
+  if (!box.hidden) box.textContent = `Há ${n} dias sem dados novos do relógio. Abre a app ${WAPP[p]} e espera que sincronize.`;
 }
 export function watchHealthData() { return ctx.store.watchHealth(addDays(today(), -30), l => { merge(l); loaded = true; changed(); }); }
 
