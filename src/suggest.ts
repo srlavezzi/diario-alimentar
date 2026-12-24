@@ -28,6 +28,7 @@ export const lastBefore: Record<Person, string> = { a: "", b: "" };
 // Refeições dos últimos 120 dias, em memória, para a procura.
 export const RANGE = 120;
 export const recent = new Map<string, Entry>();
+export let recentReady = false; // antes disto, um dia sem refeições aqui pode só ainda não ter chegado
 // O que se vê de um dia aberto também atualiza as sugestões e a procura (ex.: o que o outro acabou de escrever).
 export function noteDay(date: string, list: Entry[]) {
   const now = new Set(list.map(ekey));
@@ -41,6 +42,7 @@ export async function loadSuggest() {
     idx.clear(); byEntry.clear(); recent.clear();
     for (const p of ["a", "b"] as const) lastBefore[p] = list.filter(e => e.p === p && e.date < today()).map(e => e.date).sort().at(-1) ?? "";
     for (const e of list) add(e);
+    recentReady = true; document.dispatchEvent(new Event("recent"));
   } catch (e) { console.error(e); }
 }
 

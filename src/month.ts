@@ -43,7 +43,7 @@ export function initMonth(onOpen: (d: string) => void) {
     scrollBy(0, $("msum").getBoundingClientRect().top - y); // meses com mais ou menos semanas: as setas não fogem do dedo
     $("msum").querySelector<HTMLElement>(`button[data-n="${n}"]`)?.focus({ preventScroll: true });
   });
-  onCtx(draw);
+  onCtx(draw); document.addEventListener("recent", draw);
 }
 // passos e sono com mais de um mês só se leem quando é preciso
 const older = () => { if (ym < addDays(today(), -29).slice(0, 7) || +today().slice(8) < 30) loadOlder().then(draw).catch(console.error); };

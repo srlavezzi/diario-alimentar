@@ -638,9 +638,10 @@ dialog h3:focus{outline:none}
 
 /* abertura: dois arcos fecham o prato, a colher e o garfo tocam-se, formam o logótipo e a app abre-se a partir do meio */
 @property --spr{syntax:"<length>";inherits:false;initial-value:-30px}
-#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;--spr:-30px;
-  background:radial-gradient(circle at 50% 50%,transparent var(--spr),var(--ca) var(--spr) calc(var(--spr) + 12px),var(--cb) calc(var(--spr) + 12px) calc(var(--spr) + 24px),var(--bg) calc(var(--spr) + 24px));animation:spx .3s 9s forwards}
-.spl{position:relative;width:148px;height:148px}
+/* --off: quanto sobe para o conjunto (logótipo e nome) ficar no meio do ecrã. --sy vem do index.html: no iPhone a app começa por baixo da barra das horas */
+#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;overflow:hidden;--spr:-30px;--off:calc(36px + var(--sy,0px));
+  background:radial-gradient(circle at 50% calc(50% - var(--off)),transparent var(--spr),var(--ca) var(--spr) calc(var(--spr) + 12px),var(--cb) calc(var(--spr) + 12px) calc(var(--spr) + 24px),var(--bg) calc(var(--spr) + 24px));animation:spx .3s 9s forwards}
+.spl{position:relative;top:calc(-1*var(--off));width:148px;height:148px}
 .spl svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;stroke:none}
 .spbox{position:absolute;inset:0;border-radius:23%;background:var(--inv);animation:spbox .5s 1s cubic-bezier(.3,1.5,.5,1) backwards}
 .spring{fill:none;stroke-width:30;stroke-linecap:round;transform-origin:center;animation:spring .55s .92s ease-out forwards}
@@ -650,7 +651,7 @@ dialog h3:focus{outline:none}
 .spoon{--c:var(--ca);--s:-1;animation:sput .85s .12s backwards,spink .3s 1s backwards}
 .spork{--c:var(--cb);--s:1;animation:sput .85s .12s backwards,spink .3s 1s backwards}
 .spspark{fill:none;stroke:var(--mut);stroke-width:24;stroke-linecap:round;transform-origin:512px 230px;opacity:0;animation:spark .4s .74s ease-out}
-#hello{position:absolute;left:16px;right:16px;top:calc(50% + 116px);margin:0;text-align:center;font:600 24px/1.25 var(--disp);letter-spacing:-.01em;color:var(--ink);animation:sphi .45s .95s ease-out backwards}
+#hello{position:absolute;left:16px;right:16px;top:calc(50% + 116px - var(--off));margin:0;text-align:center;font:600 24px/1.25 var(--disp);letter-spacing:-.01em;color:var(--ink);animation:sphi .45s .95s ease-out backwards}
 @keyframes spdraw{from{stroke-dashoffset:100;opacity:0}15%{opacity:1}}
 @keyframes spring{to{transform:scale(1.5);opacity:0;stroke-width:4}}
 @keyframes spbox{from{transform:scale(.1);border-radius:50%;opacity:0}30%{opacity:1}}
@@ -672,12 +673,12 @@ dialog h3:focus{outline:none}
 /* de vez em quando abre o gato (data-cat vem do index.html): vem a trote com uma corda presa à coleira, ela estica, e ele puxa a app atrás dele */
 .spcat{display:none}
 #splash[data-cat] .spl{display:none}
-#splash[data-cat] .spcat{display:block;position:absolute;inset:0;--fur:light-dark(#141414,#f0f0f0);--far:light-dark(#474747,#a9a9a9)}
+#splash[data-cat] .spcat{display:block;position:absolute;inset:calc(-1*var(--off)) 0 var(--off);--fur:light-dark(#141414,#f0f0f0);--far:light-dark(#474747,#a9a9a9)}
 .spcat svg{position:absolute;stroke:none;overflow:visible}
 .cdisc{position:absolute;left:50%;top:50%;width:270px;height:270px;margin:-196px 0 0 -135px;border-radius:50%;background:light-dark(#fff,#2c2c2c);box-shadow:0 0 0 26px light-dark(rgba(255,255,255,.5),rgba(44,44,44,.45)),0 0 0 56px light-dark(rgba(255,255,255,.35),rgba(44,44,44,.25));animation:cdisc .9s cubic-bezier(.2,1.2,.4,1) backwards}
-#splash[data-cat]{background:light-dark(#e4e4e4,#171717);inset:0 -4px} /* passa dos lados do ecrã: nenhuma borda fica à vista */
+#splash[data-cat]{--off:calc(var(--sy,0px) - 21px);background:light-dark(#e4e4e4,#171717);inset:0 -4px} /* passa dos lados do ecrã: nenhuma borda fica à vista */
 html:has(#splash){overflow:hidden} /* sem isto o iPhone mostra a barrinha de deslizar por cima da abertura */
-.chill{left:0;top:calc(50% + 24px);width:100%;height:calc(50% - 24px)}
+.chill{left:0;top:calc(50% + 24px);width:100%;height:calc(50% - 24px + max(0px,var(--off)))}
 .ch1{fill:light-dark(#d3d3d3,#222)}.ch2{fill:light-dark(#f6f6f6,#111)}
 .cgo{position:absolute;left:50%;top:50%;width:208px;height:130px;margin:-51px 0 0 -112px;animation:cgo 2s linear backwards}
 .ccat{inset:0;width:100%;height:100%;fill:var(--fur)}
@@ -704,7 +705,7 @@ html:has(#splash){overflow:hidden} /* sem isto o iPhone mostra a barrinha de des
 .crope{right:154px;top:54px;width:110vmax;height:40px;fill:none}
 .spcat .crope path{stroke:var(--mut);stroke-width:2.500;vector-effect:non-scaling-stroke;opacity:0;animation:cton .01s 1.92s forwards}
 .spcat .crope .sag{opacity:1;transform-origin:0 4px;animation:csag .3s 1.64s cubic-bezier(.5,0,.8,.5) forwards}
-#splash[data-cat] #hello{top:calc(50% + 124px)}
+#splash[data-cat] #hello{top:calc(50% + 124px - var(--off))}
 #splash[data-cat].bye{animation:cspull 1.2s cubic-bezier(.45,.12,.75,.7) forwards;box-shadow:0 0 44px rgba(0,0,0,.35)}
 #splash[data-cat].bye #hello{animation:none}
 #splash[data-cat].bye .ccat{animation:clean .25s ease-out forwards;transform-origin:50% 90%}

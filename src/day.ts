@@ -5,7 +5,7 @@ import "./time24";
 import { shrink } from "./photo";
 import { openPhoto } from "./viewer";
 import { $, M, P, avatar, other, ctx, changed, hiddenMeals, setHiddenMeals, hm, localOk, msg, parse, iso, today, undoToast, onCtx, fullDay } from "./util";
-import { suggestions, applySuggestion, noteDay, noteSaved, lastBefore, recent, RANGE } from "./suggest";
+import { suggestions, applySuggestion, noteDay, noteSaved, lastBefore, recent, recentReady, RANGE } from "./suggest";
 import { moveReact, openReact, watchReactDay } from "./react";
 import { openTools } from "./mealtools";
 import { noteState } from "./notify";
@@ -80,7 +80,7 @@ export function initDay() {
   $("todono").addEventListener("click", skipYesterday);
   $("restno").addEventListener("click", skipRest);
   $("week").addEventListener("click", e => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-d]"); if (b && b.dataset.d !== ctx.day) goTo(b.dataset.d!); });
-  onCtx(drawWeek);
+  onCtx(drawWeek); document.addEventListener("recent", drawWeek);
   $("todogo").addEventListener("click", () => {
     const m = $("todoy").dataset.m!.split(",")[0]; goTo(addDayFrom(today(), -1));
     setTimeout(() => document.querySelector(`.mrow[data-m="${m}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
@@ -440,7 +440,7 @@ function drawWeek() {
   const t = today(), p = ctx.show === "both" ? ctx.me : ctx.show, mon = addDayFrom(ctx.day, -((parse(ctx.day).getDay() + 6) % 7)), old = addDayFrom(t, -RANGE);
   $("week").innerHTML = ["S", "T", "Q", "Q", "S", "S", "D"].map((l, i) => {
     const d = addDayFrom(mon, i), n = M.filter(([m]) => recent.has(`${d}_${p}_${m}`)).length, miss = fullDay() - n;
-    const s = d > t || d < old ? "" : miss <= 0 ? "Feito" : d === t ? "Hoje" : n ? `Falta${miss > 1 ? "m" : ""} ${miss}` : "Vazio";
+    const s = d > t || d < old ? "" : miss <= 0 ? "Feito" : d === t ? "Hoje" : !recentReady ? "" : n ? `Falta${miss > 1 ? "m" : ""} ${miss}` : "Vazio";
     return `<button type="button" data-d="${d}" class="${d > t ? "fut" : ""}${d === t ? "now" : ""}" aria-pressed="${d === ctx.day}" aria-label="${parse(d).toLocaleDateString("pt-PT", { weekday: "long", day: "numeric", month: "long" })}${s ? ", " + s : ""}">${l}<b>${parse(d).getDate()}</b><span>${s || "&nbsp;"}</span></button>`;
   }).join("");
 }

@@ -44,12 +44,13 @@ function piece(x: number, y: number, dir: number, speed: number, color: string, 
 function start() {
   if (!splash || !kind) return;
   const W = innerWidth, H = innerHeight, k = Math.min(1.35, H / 852), up = -Math.PI / 2, t = since();
+  const l = splash.querySelector(".spl")!.getBoundingClientRect(), Y = l.height ? l.top + l.height / 2 : H / 2; // meio do logótipo
   box = document.createElement("div"); box.id = "confetti";
   // do logótipo para todos os lados, a sair da borda dele
   const N = kind === "n" ? 46 : 60;
   for (let i = 0; i < N; i++) {
     const a = (i + rnd(-1.2, 1.2)) / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), e = 62 / Math.max(Math.abs(c), Math.abs(s));
-    piece(W / 2 + c * e, H / 2 + s * e, a, rnd(240, 1300) * k * (s > .3 ? .75 : 1), i % 5 === 4 ? "mut" : c < 0 ? "ca" : "cb", 0);
+    piece(W / 2 + c * e, Y + s * e, a, rnd(240, 1300) * k * (s > .3 ? .75 : 1), i % 5 === 4 ? "mut" : c < 0 ? "ca" : "cb", 0);
   }
   // e dos dois cantos de baixo: cada um atira os seus
   const M = kind === "n" ? 20 : 26;
