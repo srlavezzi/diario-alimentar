@@ -112,3 +112,18 @@ hora-24,hora-24 .h24v{min-height:44px}
 .mtodo .two button{padding:0 6px;font-size:15px;white-space:nowrap}
 .mxgo button:last-child:nth-child(odd){grid-column:1/-1}
 @media(max-width:480px){body[data-show=both] .meal.open .mbtns{gap:6px}body[data-show=both] .meal.open .mbtns .outb{padding:0 9px}}
+/* notificações */
+.sgo[hidden]{display:none}
+#ntbody fieldset{border:0;margin:0;padding:0;min-width:0}#ntbody fieldset:disabled{opacity:.45}
+#ntbody .sec{margin:22px 0 8px}#ntbody .ntmain{margin-top:0;font-weight:600}
+.ntprev{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);box-shadow:0 6px 20px var(--shade)}
+.ntprev img{border-radius:9px;flex:none}.ntprev div{flex:1;min-width:0}.ntprev b{font-weight:600;font-size:16px;line-height:1.3}.ntprev p{margin:1px 0 0;font-size:15px;line-height:1.35;overflow-wrap:anywhere}.ntprev time{color:var(--mut);font-size:13px;line-height:21px;font-variant-numeric:tabular-nums}
+#ntbody>.chips{margin:12px 0}#ntbody .chip{min-height:44px}
+.ntsub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px 14px;margin-top:6px}
+.ntsub.one{display:flex;align-items:center;justify-content:space-between}.ntsub.bare{padding:0;margin:0}
+.ntsub label{margin:0!important}.ntsub select{font:16px var(--font);color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:10px;min-height:44px;width:100%;padding:0 6px}
+.ntown{padding:0 0 0 14px}.ntown li{gap:0}.ntown .mtog{flex:1;border:0!important;background:none;padding:0;margin:0!important;border-radius:0}
+.ntdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.ntdays button{min-height:44px;border-radius:50%;border:1px solid var(--line);font-weight:600;padding:0}.ntdays [aria-pressed=true]{background:var(--inv);color:var(--invink);border-color:var(--inv)}
+#ownf{display:grid;gap:12px}#ownf .note:empty{display:none}#ownf .note{margin:0}
+.ntinfo{padding:14px}.ntinfo p{margin:4px 0 0;color:var(--mut);line-height:1.45}.ntbad{color:var(--ink);font-weight:600}
+.ntown{margin-bottom:10px}

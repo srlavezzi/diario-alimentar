@@ -2,6 +2,7 @@
 import type { ShopItem } from "./store";
 import { $, ctx, other, share, toast, today, undoToast } from "./util";
 import { drawMarket } from "./market";
+import { tell } from "./notify";
 import "./css/motion.css";
 
 let items: ShopItem[] = [], editing = "", wasEditing = "";
@@ -56,15 +57,16 @@ function clearOld() {
 
 // O que já está na lista não se repete; se estava riscado, volta a ficar por comprar.
 function addAll(l: string[]) {
-  const setText = (it: ShopItem, t: string) => { it.text = t; ctx.store.setShopText(it.id, t).catch(console.error); }, more: string[] = [];
+  const setText = (it: ShopItem, t: string) => { it.text = t; ctx.store.setShopText(it.id, t).catch(console.error); }, more: string[] = [], added: string[] = [];
   const have = new Map(items.map(x => [norm(qty(x.text).name), x])), dup: string[] = [], back: string[] = [], twice = new Set<string>(); let at = Date.now();
   for (const t of l) {
     const k = norm(qty(t).name), it = have.get(k); if (twice.has(k)) continue; twice.add(k);
-    if (!it) { mineAt.add(at); ctx.store.addShop(t, at++).catch(err => { console.error(err); toast(`Não foi possível juntar "${t}"`); }); }
+    if (!it) { mineAt.add(at); added.push(qty(t).name); ctx.store.addShop(t, at++).catch(err => { console.error(err); toast(`Não foi possível juntar "${t}"`); }); }
     else if (it.done) { back.push(qty(it.text).name); ctx.store.setShopDone(it.id, false).catch(console.error); if (qty(t).n > 1) setText(it, t); }
     else if (qty(t).n > 1 && qty(t).n !== qty(it.text).n) { setText(it, withQty(qty(it.text).name, qty(t).n)); more.push(it.text); }
     else dup.push(qty(it.text).name);
   }
+  if (added.length) tell("shop", `${ctx.names[ctx.me]} juntou às compras`, added.join(", "));
   if (dup.length) toast(dup.length === 1 ? `${dup[0]} já está na lista` : `${dup.length} já estavam na lista`);
   else if (more.length) toast(more.length === 1 ? `Quantidade mudada: ${qty(more[0]).name}, ${qty(more[0]).n}` : `${more.length} quantidades mudadas`);
   else if (back.length) toast(back.length === 1 ? `${back[0]} voltou à lista` : `${back.length} voltaram à lista`);

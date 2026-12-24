@@ -13,7 +13,7 @@ function go(page: string, dir = 0) {
   });
   $("setb").scrollTop = 0; $("setback").hidden = !page; $("settitle").textContent = TITLE[page];
   $("setwho").textContent = `Entraste como ${ctx.names[ctx.me]}.`;
-  if (page) document.dispatchEvent(new CustomEvent("setpage", { detail: page }));
+  document.dispatchEvent(new CustomEvent("setpage", { detail: page }));
 }
 export function initSettings() {
   $("more").addEventListener("click", () => openSettings());

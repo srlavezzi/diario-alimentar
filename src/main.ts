@@ -26,6 +26,7 @@ import { initFeel } from "./feel";
 import { initSky } from "./sky";
 import { initSettings } from "./settings";
 import { initTools } from "./mealtools";
+import { initNotify, noteState, startNotify, stopNotify } from "./notify";
 
 const store: Store = new URLSearchParams(location.search).has("demo") ? demoStore() : firebaseStore();
 ctx.store = store;
@@ -51,6 +52,7 @@ initPull();
 initFeel();
 initSettings();
 initTools();
+initNotify();
 
 function route() {
   const v = location.hash.slice(1) in VIEWS ? location.hash.slice(1) : "dia";
@@ -68,6 +70,9 @@ function route() {
 addEventListener("hashchange", route);
 // Ao abrir, sempre no Dia. Só um recarregar a meio (versão nova, puxar) fica onde estava.
 if (location.hash && (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type !== "reload") history.replaceState(null, "", location.pathname + location.search);
+// Tocar numa notificação com a app fechada abre logo o separador dela.
+const ir = new URLSearchParams(location.search).get("ir");
+if (ir !== null) { const q = new URLSearchParams(location.search); q.delete("ir"); history.replaceState(null, "", location.pathname + (q.size ? "?" + q : "") + (ir in VIEWS ? "#" + ir : "")); }
 // O iPhone deixa a app parada em vez de a fechar: ao fim de 15 minutos fora conta como aberta de novo. Menos do que isso não, para não sair das compras a meio.
 let leftAt = 0;
 document.addEventListener("visibilitychange", () => {
@@ -88,7 +93,7 @@ $("nf").addEventListener("submit", e => {
 });
 
 $("gin").addEventListener("click", () => store.signIn().catch(e => { console.error(e); msg("Não foi possível entrar. Tenta outra vez."); }));
-$("out").addEventListener("click", () => { $<HTMLDialogElement>("odlg").close(); try { localStorage.removeItem("hello"); } catch {} helloOk = false; forgetFest(); clearHist(); store.signOut(); });
+$("out").addEventListener("click", async () => { $<HTMLDialogElement>("odlg").close(); try { localStorage.removeItem("hello"); } catch {} helloOk = false; forgetFest(); clearHist(); await stopNotify(); store.signOut(); });
 
 // Cópia de segurança: junta tudo num ficheiro e só depois se escolhe onde o guardar.
 let copyFile: Blob | null = null;
@@ -139,7 +144,8 @@ store.onUser(email => {
     store.watchGoals(g => { ctx.goals = g; changed(); });
     subscribe();
     stops = [watchBodyData(), watchShopData(), watchAvatars(), watchHealthData()];
-    loadSuggest().then(() => { yesterday(); drawRings(); });
+    loadSuggest().then(() => { yesterday(); drawRings(); noteState(); });
+    startNotify();
   }
   if (!email && started) { stops.forEach(f => f()); started = false; }
 });

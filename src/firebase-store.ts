@@ -26,6 +26,7 @@ export function firebaseStore(): Store {
     onUser: cb => onAuthStateChanged(auth, u => cb(u?.email ?? null)),
     signIn: async () => { await signInWithPopup(auth, new GoogleAuthProvider()); },
     signOut: () => signOut(auth),
+    idToken: async () => await auth.currentUser?.getIdToken() ?? null,
     watchDay: (date, cb, err) =>
       onSnapshot(query(log, where("date", "==", date)), { includeMetadataChanges: true },
         s => cb(s.docs.map(d => entry(d.data())), s.metadata.fromCache), err),

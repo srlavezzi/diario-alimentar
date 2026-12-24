@@ -46,6 +46,10 @@ export async function sendFile(blob: Blob, name: string) {
 let undoT = 0;
 export function undoToast(text: string, undo: () => void) {
   const box = $("undo"), b = $<HTMLButtonElement>("undob");
+  // com uma janela aberta o aviso tem de ir para dentro dela, senão fica tapado e não se consegue tocar
+  const dlg = [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")].at(-1);
+  if (box.parentElement !== (dlg ?? document.body)) (dlg ?? document.body).append(box);
+  dlg?.addEventListener("close", () => { if (box.parentElement === dlg) document.body.append(box); }, { once: true });
   $("undot").textContent = text; box.hidden = false; b.hidden = false;
   b.onclick = () => { clearTimeout(undoT); box.hidden = true; undo(); };
   clearTimeout(undoT); undoT = window.setTimeout(() => (box.hidden = true), 6000);

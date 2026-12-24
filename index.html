@@ -180,6 +180,7 @@
   <div id="setb">
     <section data-page="">
       <div class="card slist">
+        <button type="button" class="sgo" id="ntgo" data-go="notif" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 1.500h-15z"/><path d="M10 21h4"/></svg><span>Notificações<small>Água, refeições, consulta, lembretes</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <button type="button" class="sgo" data-go="look"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M12 8h6.500M12 12h8M12 16h6.500"/></svg><span>Aspeto e som<small>Claro ou escuro, sons, vibração, céu</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <button type="button" class="sgo" data-go="food"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v5a3 3 0 0 0 6 0V3M8 3v18"/><path d="M17 21V3c-2.500 1.500-3.500 5-3.500 10H17"/></svg><span>Refeições e compras<small>O que aparece no Dia e na lista</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
         <button type="button" class="sgo" data-go="us"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.500"/><circle cx="16.500" cy="10" r="2.700"/><path d="M3 19c.5-3.500 3-5 6-5s5.500 1.500 6 5M16 14.500c2.700 0 4.500 1.300 5 4"/></svg><span>Nomes e datas<small>Os vossos nomes, aniversários, o gato</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -187,6 +188,7 @@
       </div>
       <p class="note" id="setwho"></p>
     </section>
+    <section data-page="notif" id="ntpage" hidden><div id="ntbody"></div></section>
     <section data-page="look" hidden>
       <div class="seg" id="thseg" role="group" aria-label="Tema"><button type="button" data-t="auto">Automático</button><button type="button" data-t="light">Claro</button><button type="button" data-t="dark">Escuro</button></div>
       <button type="button" class="mtog" id="sndtog"><span>Sons</span><i></i></button>

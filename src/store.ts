@@ -20,6 +20,7 @@ export interface Store {
   onUser(cb: (email: string | null) => void): void;
   signIn(): Promise<void>;
   signOut(): Promise<void>;
+  idToken(): Promise<string | null>; // prova de quem está a usar a app, para o programa das notificações
   // refeições
   watchDay(date: string, cb: (list: Entry[], fromCache: boolean) => void, err: (e: unknown) => void): Unsub;
   put(e: Entry): Promise<void>;

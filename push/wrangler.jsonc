@@ -1,0 +1,11 @@
+{
+  // Programa que envia as notificações. Os emails e a chave de envio são segredos (wrangler secret put): nunca ficam aqui.
+  "name": "diario-avisos",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "triggers": { "crons": ["* * * * *"] },
+  "durable_objects": { "bindings": [{ "name": "AVISOS", "class_name": "Avisos" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Avisos"] }],
+  "vars": { "PROJECT": "diario-alimentar-aedd2", "APP_URL": "https://srlavezzi.github.io/diario-alimentar/", "VAPID_PUBLIC": "BFvLpP76B6NuAx7UHyg0m_jAB5pY8sQPMjmcy-9IO710L_y0LD-6cg4GO2fnoykSeQuBU6ImgEQ4U6C9BkHPkmQ" }
+}

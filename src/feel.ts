@@ -50,7 +50,7 @@ const pressed = (b: HTMLElement) => b.getAttribute("aria-pressed") === "true";
 const SOUNDS: [string, (b: HTMLElement) => void][] = [
   [".wb, .wmore button, #sndtog, #cat", () => {}], // têm som próprio
   ["#tabs a", b => SFX.tab([...b.parentElement!.children].indexOf(b))],
-  [".fbtn, .outb:not(.clrb), .mtog, .chk", b => (pressed(b) ? SFX.off() : SFX.on())],
+  [".fbtn, .outb:not(.clrb):not(.morb), .mtog, .chk", b => (pressed(b) ? SFX.off() : SFX.on())],
   ["#rxpop button", () => SFX.pop()],
   [".cp, #rcopy, [data-a=copy]", () => SFX.copy()],
   [".clrb, .x, .phx, #sclear, #pfdel, #h24x, #nclear, .skipb", () => SFX.del()],

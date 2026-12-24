@@ -35,7 +35,7 @@ export function demoStore(): Store {
   const inRange = <T extends { date: string }>(m: Map<string, T>, from: string, to: string) => [...m.values()].filter(e => e.date >= from && e.date <= to);
   return {
     onUser: cb => setTimeout(() => cb("demo@local"), 0),
-    signIn: async () => {}, signOut: async () => {},
+    signIn: async () => {}, signOut: async () => {}, idToken: async () => null,
     watchDay: (date, cb) => sub(() => cb([...log.values()].filter(e => e.date === date), false)),
     put: async e => { log.set(docId(e.date, e.p, e.m), e); fire(); },
     del: async (d, p, m) => { log.delete(docId(d, p, m)); fire(); },

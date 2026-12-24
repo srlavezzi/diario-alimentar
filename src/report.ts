@@ -85,8 +85,8 @@ export function initReport() {
 }
 
 // Próxima consulta: dias que faltam e como está o diário desde a última.
-let next: Next = { date: "", time: "" }, pick = "", cm = new Date();
-export function watchNextData() { ctx.store.watchNext(n => { next = n; drawNext(); }); }
+let known = false, next: Next = { date: "", time: "" }, pick = "", cm = new Date();
+export function watchNextData() { ctx.store.watchNext(n => { next = n; known = true; drawNext(); }); }
 function setNext(n: Next) { next = n; drawNext(); ctx.store.setNext(n).catch(e => { console.error(e); msg("Não foi possível guardar a consulta."); }); }
 
 const dayText = () => { $<HTMLInputElement>("nday").value = pick ? `${pick.slice(8)}/${pick.slice(5, 7)}` : ""; };
@@ -105,6 +105,7 @@ function drawCal() {
   $<HTMLButtonElement>("nsave").disabled = !pick;
 }
 export const nextDate = () => next.date;
+export const nextVisit = () => known ? next : undefined;
 const lastVisit = () => bodyList().filter(b => !b.home).map(b => b.date).filter(d => d <= today()).sort().at(-1) ?? "";
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const daysBetween = (a: string, b: string) => Math.round((+parse(b) - +parse(a)) / 864e5);

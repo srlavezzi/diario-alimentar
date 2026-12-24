@@ -1,0 +1,50 @@
+// O que há para avisar num certo minuto. Só contas: não envia nada, para se poder testar.
+const pad = n => String(n).padStart(2, "0");
+const L = ml => (ml / 1000).toLocaleString("pt-PT", { maximumFractionDigits: 2 }) + " L";
+const list = l => l.length > 1 ? l.slice(0, -1).join(", ") + " e " + l.at(-1) : l[0];
+const mins = t => +t.slice(0, 2) * 60 + +t.slice(3);
+const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+// Hora de Lisboa, com a mudança da hora incluída. "day" é o dia do diário, que só muda às 05:00.
+const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+export function clock(ms) {
+  const g = x => Object.fromEntries(fmt.formatToParts(x).map(p => [p.type, p.value])), n = g(ms), d = g(ms - 5 * 3600e3);
+  return { date: `${n.year}-${n.month}-${n.day}`, time: `${n.hour}:${n.minute}`, day: `${d.year}-${d.month}-${d.day}` };
+}
+const addDays = (s, n) => { const d = new Date(s + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+
+export const DEFAULTS = { water: { on: false, from: 10, to: 20, every: 2 }, meals: { on: false, at: "21:30" }, visit: true, react: true, shop: false, own: [] };
+// Nunca confiar no que chega: só passam os campos conhecidos, com tamanhos e horas válidos.
+export function cleanPrefs(x) {
+  const h = (v, d) => Number.isInteger(v) && v >= 0 && v <= 23 ? v : d, w = x?.water ?? {}, m = x?.meals ?? {};
+  return {
+    water: { on: w.on === true, from: h(w.from, 10), to: h(w.to, 20), every: [1, 2, 3, 4].includes(w.every) ? w.every : 2 },
+    meals: { on: m.on === true, at: HM.test(m.at) ? m.at : "21:30" }, visit: x?.visit !== false, react: x?.react !== false, shop: x?.shop === true,
+    own: (Array.isArray(x?.own) ? x.own : []).filter(r => typeof r?.t === "string" && r.t.trim() && HM.test(r.at) && Array.isArray(r.days)).slice(0, 12)
+      .map(r => ({ t: r.t.trim().slice(0, 80), at: r.at, days: [...new Set(r.days.filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort(), on: r.on !== false })).filter(r => r.days.length),
+  };
+}
+
+export function waterMsg(w) { const ml = w?.ml ?? 0, goal = w?.goal ?? 2000; return { t: "Beber água", b: ml ? `Já bebeste ${L(ml)}. Faltam ${L(goal - ml)} para a meta.` : `Ainda não marcaste água hoje. A meta é ${L(goal)}.`, tag: "agua", v: "dia" }; }
+export function due(ms, p, prefs, state) {
+  const { date, time, day } = clock(ms), now = mins(time), out = [], st = state.day === day ? state[p] ?? {} : {};
+  const w = prefs.water, goal = state[p]?.goal; // a meta de ontem serve enquanto a de hoje não chega
+  if (w.on && now % 60 === 0) {
+    const h = now / 60;
+    const full = { ml: st.ml ?? 0, goal: st.goal ?? goal ?? 2000 };
+    if (h >= w.from && h <= w.to && (h - w.from) % w.every === 0 && full.ml < full.goal && !(st.at && ms - st.at < 30 * 60e3)) out.push(waterMsg(full)); // quem bebeu há menos de meia hora não precisa
+  }
+  if (prefs.meals.on && time === prefs.meals.at) {
+    const miss = st.miss; // sem notícias de hoje: ninguém escreveu nada
+    if (!miss) out.push({ t: "Refeições por escrever", b: "Ainda não escreveste nada hoje.", tag: "refeicoes", v: "dia" });
+    else if (miss.length) out.push({ t: "Refeições por escrever", b: `Falta ${list(miss)}.`.replace("Falta ", miss.length > 1 ? "Faltam " : "Falta "), tag: "refeicoes", v: "dia" });
+  }
+  const n = state.next;
+  if (prefs.visit && n?.date) {
+    if (n.date === addDays(date, 1) && time === "19:00") out.push({ t: "Consulta amanhã", b: n.time ? `Às ${n.time}.` : "Vê a hora na app.", tag: "consulta", v: "consulta" });
+    if (n.date === date && n.time && mins(n.time) - now === 60) out.push({ t: "Consulta daqui a 1 hora", b: `Às ${n.time}.`, tag: "consulta", v: "consulta" });
+  }
+  const wd = (new Date(date + "T12:00:00Z").getUTCDay() + 6) % 7; // 0 = segunda
+  prefs.own.forEach((r, i) => { if (r.on && r.at === time && r.days.includes(wd)) out.push({ t: r.t, b: "O teu lembrete", tag: "meu" + i, v: "dia" }); });
+  return out;
+}

@@ -29,3 +29,16 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || !e.request.url.startsWith(self.registration.scope)) return;
   e.respondWith(e.request.mode === "navigate" ? page(e.request) : file(e.request));
 });
+
+// Notificações: mostra o aviso; ao tocar, abre a app no separador certo.
+self.addEventListener("push", e => {
+  let m = {}; try { m = e.data.json(); } catch {}
+  e.waitUntil(self.registration.showNotification(m.t || "Diário", { body: m.b || "", tag: m.tag || "diario", renotify: true, icon: "icon-192.png", badge: "icon-192.png", lang: "pt-PT", data: { v: /^(dia|mes|compras|consulta|perfil)$/.test(m.v) ? m.v : "dia" } }));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close(); const v = e.notification.data?.v ?? "dia";
+  e.waitUntil((async () => {
+    const w = (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).find(c => c.url.startsWith(self.registration.scope));
+    if (w) { await w.focus(); w.postMessage({ ir: v }); } else await self.clients.openWindow("./?ir=" + v);
+  })());
+});

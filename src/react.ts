@@ -1,7 +1,8 @@
 // Reagir à refeição do outro: carregar sem largar no cartão (ou "Reagir" com ele aberto).
 import type { Person } from "./store";
-import { $, ctx, msg } from "./util";
+import { $, M, ctx, msg } from "./util";
 import { buzz } from "./feel";
+import { tell } from "./notify";
 
 const FACES: [string, string][] = [["❤️", "Adoro"], ["👏", "Boa"], ["😋", "Que bom aspeto"], ["💪", "Força"]];
 let reacts: Record<string, string> = {}, unsub: (() => void) | null = null, open: { p: Person; m: string; day: string } | null = null;
@@ -58,7 +59,7 @@ export function initReact() {
   $("rxpop").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("button[data-e]"), o = open; if (!b || !o) return;
     const k = o.p + "_" + o.m, f = b.dataset.e!, off = reacts[k] === f; close();
-    if (off) delete reacts[k]; else reacts[k] = f;
+    if (off) delete reacts[k]; else { reacts[k] = f; const l = M.find(x => x[0] === o.m)![1].toLowerCase(); tell("react", `${ctx.names[ctx.me]} reagiu ${l === "ceia" ? "à tua" : "ao teu"} ${l}`, f); }
     draw();
     (off ? ctx.store.delReact(o.day, o.p, o.m) : ctx.store.putReact({ date: o.day, p: o.p, m: o.m, e: f, at: Date.now() })).catch(err => { console.error(err); msg("Não foi possível guardar a reação."); });
   });

@@ -60,7 +60,7 @@ export function initWater() {
 }
 
 // A água de hoje, mesmo com outro dia aberto (para a frase do Perfil).
-const day0: Record<Person, { date: string; ml: number; goal: number } | null> = { a: null, b: null };
+const day0: Record<Person, { date: string; ml: number; goal: number; at: number } | null> = { a: null, b: null };
 export const waterToday = (p: Person) => (day0[p]?.date === today() ? day0[p]! : { ml: 0, goal: ctx.goals[p] });
 const goalOf = (p: Person) => cur[p]?.goal ?? ctx.goals[p];
 
@@ -106,7 +106,7 @@ function render() {
   document.dispatchEvent(new Event("water"));
   for (const p of P) {
     const ml = cur[p]?.ml ?? 0, goal = goalOf(p), met = ml >= goal;
-    if (ctx.day === today()) day0[p] = { date: ctx.day, ml, goal };
+    if (ctx.day === today()) day0[p] = { date: ctx.day, ml, goal, at: cur[p]?.at ?? 0 };
     $(`wn-${p}`).textContent = ctx.names[p];
     $(`wv-${p}`).textContent = liters(ml);
     $(`wg-${p}`).textContent = (met ? "✓ " : "") + "meta " + liters(goal);

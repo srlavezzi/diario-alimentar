@@ -8,6 +8,7 @@ import { $, M, P, avatar, other, ctx, changed, hiddenMeals, setHiddenMeals, hm, 
 import { suggestions, applySuggestion, noteDay, noteSaved, lastBefore, recent, RANGE } from "./suggest";
 import { moveReact, openReact, watchReactDay } from "./react";
 import { openTools } from "./mealtools";
+import { noteState } from "./notify";
 import { after, drawRings, progress } from "./ring";
 import { initWater, watchWaterDay } from "./water";
 import { SFX } from "./sound";
@@ -347,7 +348,7 @@ function save(p: Person, m: string, date: string, text: string, time: string, no
   const my = (seq[k] = (seq[k] ?? 0) + 1), mine = () => date === ctx.day && seq[k] === my && !timers[k];
   if (has && !sk && text.trim() && !recent.get(k1(date, p, m))?.text?.trim()) catDo("eat"); // refeição acabada de escrever: o gato também come
   const was = progress(p);
-  noteSaved(has ? e : { date, p, m }); after(p, was); drawWeek();
+  noteSaved(has ? e : { date, p, m }); after(p, was); drawWeek(); noteState();
   const w = has ? ctx.store.put(e) : ctx.store.del(date, p, m);
   const show = (t: string) => { if (!mine()) return; delete dirty[k]; const s = st(p, m); s.className = has ? "ok" : ""; s.textContent = has ? `${t} ${hm(Date.now())}` : ""; };
   localOk(w).then(ok => { if (!ok) show("guardado no telemóvel"); }, () => {});
