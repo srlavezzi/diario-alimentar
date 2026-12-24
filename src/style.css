@@ -393,6 +393,7 @@ dialog{overscroll-behavior:contain}
 #pbody.swap{animation:pswap .22s ease-out}
 @keyframes pswap{from{opacity:.2}}
 .pgoal{display:flex;align-items:center;gap:8px;width:100%;min-height:54px;padding:0 14px;margin-top:16px;text-align:start}
+.pgoal[hidden]{display:none}
 .pgoal span{flex:1}
 .pgoal b{font-weight:600;font-variant-numeric:tabular-nums}
 .ball{display:block;margin:8px auto 0;min-height:44px}

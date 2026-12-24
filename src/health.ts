@@ -78,7 +78,10 @@ export const healthSeries = (p: Person, f: HealthField) => {
   return [...days[p]].filter(([d, v]) => get(v) !== undefined && d <= today()).map(([date, v]) => ({ date, v: get(v)! })).sort((x, y) => x.date.localeCompare(y.date));
 };
 
-export function watchHealthData() { return ctx.store.watchHealth(addDays(today(), -30), l => { merge(l); changed(); }); }
+// "Ligar o relógio" só aparece a quem não tem dados nos últimos 30 dias (e só depois de se saber, para não piscar ao abrir).
+let loaded = false;
+export const needsWatch = (p: Person) => loaded && !days[p].size;
+export function watchHealthData() { return ctx.store.watchHealth(addDays(today(), -30), l => { merge(l); loaded = true; changed(); }); }
 
 const TEMPLATE = "#passos\nINICIO\n#\nVALOR\n#sono\nINICIO\n#\nFIM\n#\nVALOR\n#calorias\nINICIO\n#\nVALOR\n#repouso\nINICIO\n#\nVALOR";
 export function initHealth() {
