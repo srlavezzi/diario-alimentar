@@ -12,10 +12,12 @@
 #restno{margin:0 0 18px;font-size:16px}
 #restno[hidden]{display:none}
 /* zonas de toque de 44 */
-.jbtn,.fbtn{min-height:44px;padding:0 14px;font-size:14px}
-.jbtn:not([hidden]),.jbtn:not([hidden])+.fbtn{order:10;flex:1 1 40%;margin:0;border:1px solid var(--line);background:var(--card);border-radius:12px;color:var(--ink)}
-.jbtn:not([hidden])+.fbtn[aria-pressed=true]{background:var(--inv);color:var(--invink)}
-.mrow h3{gap:6px}
+/* nome da refeição em cima e, em todas, a linha de botões por baixo (o ::after obriga a mudar de linha) */
+.mrow h3{gap:0 8px;min-height:0;margin:0 0 8px}
+.meal.empty:not(.open) textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow h3::after{content:"";order:8;flex-basis:100%}
+.jbtn,.jbtn[hidden]+.fbtn,.fbtn{order:10;flex:1 1 40%;min-height:44px;margin:8px 0 0;padding:0 14px;font-size:14px;color:var(--ink);border:1px solid var(--line);background:var(--card);border-radius:12px}
+.fbtn[aria-pressed=true]{background:var(--inv);color:var(--invink);border-color:var(--inv)}
 .mrow h3 label.hx{inset:0}
 .skipb,.phb,.outb,.rxb,.cp,.x,.nb,.chk{min-height:44px}
 hora-24,hora-24 .h24v{min-height:44px}
