@@ -46,7 +46,7 @@ function series(f: Metric): Point[] {
   return [...by].map(([k, a]) => ({ date: k + "-01", v: mean(a.map(x => x.v)), move: a[0].move === undefined ? undefined : mean(a.map(x => x.move ?? 0)) }));
 }
 
-let list: Body[] = [], metric: Metric = "kg", who: Person = "a", chose = false, openRow = "", allRows = false;
+let list: Body[] = [], metric: Metric | null = null, who: Person = "a", chose = false, openRow = "", allRows = false;
 export const bodyList = () => list;
 
 export const fmt = (f: BodyField, v: number) =>
@@ -91,14 +91,15 @@ export function initBody() {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-f]"); if (!b) return;
     // o gráfico muda de linha: a página acerta-se para o número tocado não fugir do dedo
     const f = b.dataset.f as Metric, y = b.getBoundingClientRect().top;
-    metric = f; draw();
+    metric = metric === f ? null : f; draw(); // tocar outra vez no mesmo número fecha o gráfico
     scrollBy(0, $("bstats").querySelector(`[data-f=${f}]`)!.getBoundingClientRect().top - y);
     // e, se mesmo assim o gráfico ficar tapado pela barra de baixo, sobe até caber
+    if (!metric) return;
     const over = ch.getBoundingClientRect().bottom - (innerHeight - $("tabs").offsetHeight - 8);
     if (over > 0) scrollBy({ top: over, behavior: calm.matches ? "auto" : "smooth" });
   });
   $("bper").addEventListener("click", e => {
-    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-n]"); if (!b) return;
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-n]"); if (!b || !metric) return;
     const v = Number(b.dataset.n);
     if (!isH(metric)) { perB = v; draw(); return; }
     perH = v; draw();
@@ -142,7 +143,7 @@ export function initBody() {
 
   const ro = new ResizeObserver(() => drawChart()); ro.observe($("bchart"));
   dlg.addEventListener("close", () => drawChart()); // a medição nova só entra no gráfico quando a janela sai da frente
-  onCtx(draw); addEventListener("hashchange", () => { if (location.hash === "#perfil") draw(); });
+  onCtx(draw); addEventListener("hashchange", () => { if (location.hash === "#perfil") { metric = null; draw(); } }); // abre sempre sem nada escolhido, para se lerem os números todos
 }
 
 export function watchBodyData() { return ctx.store.watchBody(l => { list = l.sort((x, y) => x.date.localeCompare(y.date)); changed(); }); } // changed() redesenha o Peso e a próxima consulta
@@ -205,7 +206,7 @@ function draw() {
   $("pgoalv").textContent = liters(ctx.goals[who]);
 
   const hs = HEALTH_FIELDS.map(f => ({ f, x: healthSeries(who, f).at(-1) })).filter(h => h.x);
-  if (isH(metric) && !hs.some(h => h.f === metric)) metric = "kg";
+  if (metric && isH(metric) && !hs.some(h => h.f === metric)) metric = null;
   const day = (d: string) => d === today() ? "hoje" : d === addDays(today(), -1) ? "ontem" : short(d);
   const watch = hs.map(({ f, x }) => `<button class="stat${f === metric ? " on" : ""}" data-f="${f}" aria-pressed="${f === metric}"><span class="lbl">${HEALTH[f].l}</span>` +
     `<span class="big">${numM(f, x!.v)}<small>${HEALTH[f].u}</small></span><span class="sub">${day(x!.date)}</span></button>`).join("");
@@ -221,9 +222,10 @@ function draw() {
   // só os números se redesenham; o gráfico fica no mesmo sítio da página e muda de linha com "order"
   $("bstats").querySelectorAll(".stat").forEach(b => b.remove());
   $("bchartw").insertAdjacentHTML("beforebegin", watch + TILES.map(tile).join(""));
-  $("bchartw").style.order = String(isH(metric) ? 1 : 3 + 2 * Math.floor(TILES.indexOf(metric) / 3));
-  const per = isH(metric) ? perH : perB;
-  $("bper").innerHTML = (isH(metric) ? PER_H : PER_B).map(([v, l]) => `<button type="button" data-n="${v}" aria-pressed="${v === per}">${l}</button>`).join("");
+  $("bchartw").hidden = !metric;
+  const hm = !!metric && isH(metric), per = hm ? perH : perB;
+  $("bchartw").style.order = String(hm ? 1 : 3 + 2 * Math.floor(TILES.indexOf(metric as BodyField) / 3));
+  $("bper").innerHTML = (hm ? PER_H : PER_B).map(([v, l]) => `<button type="button" data-n="${v}" aria-pressed="${v === per}">${l}</button>`).join("");
   $("bsleep").hidden = metric !== "sleep" || perH > 30;
   if (metric === "sleep") drawSleep(who);
   $("bnote").hidden = rec.length < 2;
@@ -281,7 +283,7 @@ function on(ps: Pt[], t: number) {
 
 function drawChart() {
   const box = $("bchart"), f = metric, W = box.clientWidth;
-  if (!W) { anim?.stop(); shown = null; return; } // separador escondido: ao abrir, desenha-se de novo
+  if (!W || !f) { anim?.stop(); shown = null; return; } // separador escondido: ao abrir, desenha-se de novo
   const pts = series(f), was = shown?.who === who && shown.f === f ? shown : null;
   if (was && $<HTMLDialogElement>("bdlg").open) return;
   const w = Math.max(260, W - 2), h = 210, sig = [who, f, w, isH(f) ? perH : perB, ...pts.map(b => `${b.date}=${b.v}=${b.move}=${b.home}`)].join("|");
