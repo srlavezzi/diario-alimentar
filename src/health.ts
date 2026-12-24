@@ -3,9 +3,10 @@ import type { HealthDoc, Person } from "./store";
 import { $, addDays, changed, copy, ctx, iso, pad, today } from "./util";
 import { firebaseConfig } from "./firebase-config";
 
-export const HEALTH_FIELDS = ["steps", "sleep", "kcal"] as const; // sleep em minutos; kcal = energia ativa
+export const HEALTH_FIELDS = ["steps", "sleep", "kcal"] as const; // sleep em minutos; kcal = ativas + repouso
 export type HealthField = (typeof HEALTH_FIELDS)[number];
-type Day = Partial<Record<HealthField, number>>;
+type Raw = HealthField | "rest"; // aqui kcal são só as ativas; a soma faz-se em healthSeries
+type Day = Partial<Record<Raw, number>>;
 let days: Record<Person, Map<string, Day>> = { a: new Map(), b: new Map() };
 
 const MON = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"], EN: Record<string, number> = { feb: 1, apr: 3, may: 4, aug: 7, sep: 8, oct: 9, dec: 11 };
@@ -29,22 +30,23 @@ function value(s: string, hi: number) {
   return i < 0 ? parseFloat(t) : parseFloat(t.slice(0, i).replace(/\D/g, "") + "." + t.slice(i + 1));
 }
 
-// raw = "#passos|datas|#|valores|#sono|inícios|#|fins|#|fases|#calorias|datas|#|valores", com uma linha por amostra
+// raw = "#passos|datas|#|valores|#sono|inícios|#|fins|#|fases|#calorias|datas|#|valores|#repouso|datas|#|valores", com uma linha por amostra
 export function parseRaw(raw: string): Map<string, Day> {
-  const out = new Map<string, Day>(), put = (d: string, f: HealthField, v: number) => out.set(d, { ...out.get(d), [f]: v });
+  const out = new Map<string, Day>(), put = (d: string, f: Raw, v: number) => out.set(d, { ...out.get(d), [f]: v });
   const cut = (name: string) => {
     const l = raw.split(/[|\n]/).map(x => x.trim()), i = l.indexOf("#" + name), cols: string[][] = [[]];
     if (i < 0) return cols;
     for (const x of l.slice(i + 1)) { if (x === "#") cols.push([]); else if (x.startsWith("#")) break; else if (x) cols.at(-1)!.push(x); }
     return cols;
   };
-  const daily = (name: string, f: HealthField, lo: number, hi: number) => {
+  const daily = (name: string, f: Raw, lo: number, hi: number) => {
     const [ds, vs = []] = cut(name);
     if (ds.length !== vs.length) return; // desencontrados: mais vale nada do que valores no dia errado
     ds.forEach((d, i) => { const t = when(d), v = value(vs[i], hi); if (t && v >= lo && v <= hi) put(iso(t), f, Math.round(v)); });
   };
   daily("passos", "steps", 1, 200_000);
   daily("calorias", "kcal", 1, 20_000);
+  daily("repouso", "rest", 1, 20_000);
   // sono: junta os bocados a dormir (dois aparelhos ao mesmo tempo contam uma vez); a noite pertence ao dia em que se acorda
   const [st, en = [], ph = []] = cut("sono"), seg: [number, number][] = [];
   if (st.length === en.length && st.length === ph.length) st.forEach((s, i) => {
@@ -64,17 +66,21 @@ function merge(l: HealthDoc[]) {
   for (const h of l.sort((x, y) => x.date.localeCompare(y.date))) parseRaw(h.raw).forEach((v, d) => {
     const o = days[h.p].get(d) ?? {}, n: Day = { ...o, ...v };
     // o primeiro dia de cada envio vem cortado: fica o maior
-    for (const f of HEALTH_FIELDS) if (o[f] !== undefined && v[f] !== undefined) n[f] = Math.max(o[f]!, v[f]!);
+    for (const f of [...HEALTH_FIELDS, "rest"] as const) if (o[f] !== undefined && v[f] !== undefined) n[f] = Math.max(o[f]!, v[f]!);
     days[h.p].set(d, n);
   });
 }
 // depois da meia-noite e até às 05:00 ainda é o dia anterior, como no resto do diário
-export const healthSeries = (p: Person, f: HealthField) =>
-  [...days[p]].filter(([d, v]) => v[f] !== undefined && d <= today()).map(([date, v]) => ({ date, v: v[f]! })).sort((x, y) => x.date.localeCompare(y.date));
+// calorias: com repouso, só entram os dias que têm as duas, para não misturar totais com metades; sem repouso, ficam as ativas
+export const kcalTotal = (p: Person) => [...days[p].values()].some(v => v.rest !== undefined && v.kcal !== undefined);
+export const healthSeries = (p: Person, f: HealthField) => {
+  const sum = f === "kcal" && kcalTotal(p), get = (v: Day) => (sum ? (v.kcal !== undefined && v.rest !== undefined ? v.kcal + v.rest : undefined) : v[f]);
+  return [...days[p]].filter(([d, v]) => get(v) !== undefined && d <= today()).map(([date, v]) => ({ date, v: get(v)! })).sort((x, y) => x.date.localeCompare(y.date));
+};
 
 export function watchHealthData() { return ctx.store.watchHealth(addDays(today(), -30), l => { merge(l); changed(); }); }
 
-const TEMPLATE = "#passos\nINICIO\n#\nVALOR\n#sono\nINICIO\n#\nFIM\n#\nVALOR\n#calorias\nINICIO\n#\nVALOR";
+const TEMPLATE = "#passos\nINICIO\n#\nVALOR\n#sono\nINICIO\n#\nFIM\n#\nVALOR\n#calorias\nINICIO\n#\nVALOR\n#repouso\nINICIO\n#\nVALOR";
 export function initHealth() {
   const dlg = $<HTMLDialogElement>("wdlg"), get = { url: "", body: "", tpl: TEMPLATE };
   $("wlink").addEventListener("click", async () => {

@@ -5,7 +5,7 @@ import { nextDate } from "./report";
 import { editProfile } from "./profile";
 import { drawRings, ring, todayText } from "./ring";
 import { openGoal } from "./water";
-import { HEALTH_FIELDS, healthSeries, hhmm, type HealthField } from "./health";
+import { HEALTH_FIELDS, healthSeries, hhmm, kcalTotal, type HealthField } from "./health";
 
 type Meta = { l: string; s: string; u: string; lo: number; hi: number; ph: string };
 export const FIELD: Record<BodyField, Meta> = {
@@ -26,7 +26,7 @@ const TILES: BodyField[] = ["kg", "fat", "muscle", "waist", "belly", "hip", "che
 type Metric = BodyField | HealthField;
 const HEALTH: Record<HealthField, { l: string; u: string }> = { steps: { l: "Passos", u: "" }, sleep: { l: "Sono", u: "" }, kcal: { l: "Calorias", u: "kcal" } };
 const isH = (f: Metric): f is HealthField => f in HEALTH;
-const name = (f: Metric) => isH(f) ? (f === "kcal" ? "Calorias gastas a mexer" : HEALTH[f].l) : FIELD[f].l;
+const name = (f: Metric) => isH(f) ? (f === "kcal" ? (kcalTotal(who) ? "Calorias do dia" : "Calorias gastas a mexer") : HEALTH[f].l) : FIELD[f].l;
 const numM = (f: Metric, v: number) => isH(f) ? (f === "sleep" ? hhmm(v) : v.toLocaleString("pt-PT")) : num(f, v);
 const fmtM = (f: Metric, v: number) => isH(f) ? numM(f, v) + (HEALTH[f].u ? " " + HEALTH[f].u : "") : fmt(f, v);
 const series = (f: Metric): { date: string; v: number }[] => isH(f) ? healthSeries(who, f)

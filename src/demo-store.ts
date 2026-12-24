@@ -69,7 +69,7 @@ export function demoStore(): Store {
       const n = [...Array(14).keys()], k = p === "a" ? 0 : 3;
       return { date: ago(0), p, raw: ["#passos", ...n.map(ago), "#", ...n.map(i => String(i ? 6200 + ((i + k) * 1733) % 6100 : 4312)),
         "#sono", ...n.map(i => ago(i + 1) + "T23:40"), "#", ...n.map(i => ago(i) + "T0" + (6 + (i + k) % 3) + ":" + (10 + (i * 7) % 40)), "#", ...n.map(() => "Principal"),
-        ...(p === "a" ? ["#calorias", ...n.map(ago), "#", ...n.map(i => String(i ? 380 + (i * 173) % 420 : 214) + ",4")] : [])].join("|") };
+        ...(p === "a" ? ["#calorias", ...n.map(ago), "#", ...n.map(i => String(i ? 380 + (i * 173) % 420 : 214) + ",4"), "#repouso", ...n.map(ago), "#", ...n.map(i => String(i ? 1810 + (i * 7) % 30 : 1240))] : [])].join("|") };
     }))),
     getHealthKey: async () => ({ a: "demo", b: "demo" }),
     watchShop: cb => sub(() => cb([...shop.values()])),
