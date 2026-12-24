@@ -71,6 +71,7 @@
 
   <section class="view" id="v-dia">
     <button class="todo" id="todoy" type="button" hidden></button>
+    <p class="todo" id="wstale" role="status" hidden></p>
     <div class="wgrid" id="water"></div>
     <div id="grid"></div>
     <p class="tip">Para ter como app: no iPhone, no Safari, toca em Partilhar e depois em <b>Adicionar ao ecrã principal</b>.</p>
@@ -98,7 +99,8 @@
       <ul class="card list cons" id="blist"></ul>
       <button class="link ball" id="ball" type="button" hidden></button>
       <button class="card pgoal" id="pgoal" type="button"><span>Meta de água por dia</span><b id="pgoalv"></b><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
-      <button class="card pgoal" id="wlink" type="button"><span>Ligar o relógio</span><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <!-- escondido a pedido: os dois já têm o atalho. Tirar o hidden para voltar a ligar um iPhone. -->
+      <button class="card pgoal" id="wlink" type="button" hidden><span>Ligar o relógio</span><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
   </section>
 

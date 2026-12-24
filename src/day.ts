@@ -489,4 +489,4 @@ function swipeTo(n: number) {
   g.classList.remove("swl", "swr"); void g.offsetWidth; g.classList.add(n > 0 ? "swl" : "swr");
   goTo(addDayFrom(ctx.day, n));
 }
-export function goTo(d: string) { flush(); setOpen(null); for (const k in dirty) delete dirty[k]; ctx.day = d; label(); subscribe(); }
+export function goTo(d: string) { flush(); setOpen(null); for (const k in dirty) delete dirty[k]; ctx.day = d; label(); subscribe(); changed(); }

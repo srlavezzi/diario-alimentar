@@ -5,7 +5,7 @@ import { nextDate } from "./report";
 import { editProfile } from "./profile";
 import { drawRings, ring, todayText } from "./ring";
 import { openGoal } from "./water";
-import { HEALTH_FIELDS, healthSeries, hhmm, kcalTotal, needsWatch, type HealthField } from "./health";
+import { HEALTH_FIELDS, healthSeries, hhmm, kcalTotal, type HealthField } from "./health";
 
 type Meta = { l: string; s: string; u: string; lo: number; hi: number; ph: string };
 export const FIELD: Record<BodyField, Meta> = {
@@ -154,7 +154,7 @@ function draw() {
 
   const hs = HEALTH_FIELDS.map(f => ({ f, x: healthSeries(who, f).at(-1) })).filter(h => h.x);
   if (isH(metric) && !hs.some(h => h.f === metric)) metric = "kg";
-  $("hstats").hidden = !hs.length; $("wlink").hidden = who !== ctx.me || !needsWatch(who);
+  $("hstats").hidden = !hs.length;
   const day = (d: string) => d === today() ? "hoje" : d === addDays(today(), -1) ? "ontem" : short(d);
   $("hstats").innerHTML = hs.map(({ f, x }) => `<button class="stat${f === metric ? " on" : ""}" data-f="${f}" aria-pressed="${f === metric}"><span class="lbl">${HEALTH[f].l}</span>` +
     `<span class="big">${numM(f, x!.v)}<small>${HEALTH[f].u}</small></span><span class="sub">${day(x!.date)}</span></button>`).join("");

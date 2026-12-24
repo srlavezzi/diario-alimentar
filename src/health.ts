@@ -1,6 +1,6 @@
 // Dados do relógio: um atalho no iPhone lê a app Saúde e manda o texto em bruto para health/{dia}_{pessoa}. Aqui é que se interpreta.
 import type { HealthDoc, Person } from "./store";
-import { $, addDays, changed, copy, ctx, iso, pad, today } from "./util";
+import { $, addDays, changed, copy, ctx, iso, onCtx, pad, parse, today } from "./util";
 import { firebaseConfig } from "./firebase-config";
 
 export const HEALTH_FIELDS = ["steps", "sleep", "kcal"] as const; // sleep em minutos; kcal = ativas + repouso
@@ -78,13 +78,24 @@ export const healthSeries = (p: Person, f: HealthField) => {
   return [...days[p]].filter(([d, v]) => get(v) !== undefined && d <= today()).map(([date, v]) => ({ date, v: get(v)! })).sort((x, y) => x.date.localeCompare(y.date));
 };
 
-// "Ligar o relógio" só aparece a quem não tem dados nos últimos 30 dias (e só depois de se saber, para não piscar ao abrir).
+// Aviso no Dia: 5 dias sem novidades nos passos ou no sono (os passos também vêm do telemóvel, o sono só do relógio).
+const STALE = 5, WAPP: Record<Person, string> = { a: "Garmin Connect", b: "Huawei Health" };
 let loaded = false;
-export const needsWatch = (p: Person) => loaded && !days[p].size;
+function drawStale() {
+  const box = $("wstale"), p = ctx.me, key = "watch:" + p;
+  if (!loaded) return;
+  let last = (["steps", "sleep"] as const).map(f => healthSeries(p, f).at(-1)?.date ?? "").filter(Boolean).sort()[0] ?? "";
+  // o último dia fica no telemóvel, para o aviso não desaparecer quando os dados passam dos 30 dias
+  try { if (last) localStorage.setItem(key, last); else last = localStorage.getItem(key) ?? ""; } catch {}
+  const n = last ? Math.round((+parse(today()) - +parse(last)) / 86400_000) : 0;
+  box.hidden = n < STALE || ctx.day !== today();
+  if (!box.hidden) box.textContent = `Há ${n} dias sem dados novos do relógio. Abre a app ${WAPP[p]}, espera que sincronize, e depois abre o TikTok.`;
+}
 export function watchHealthData() { return ctx.store.watchHealth(addDays(today(), -30), l => { merge(l); loaded = true; changed(); }); }
 
 const TEMPLATE = "#passos\nINICIO\n#\nVALOR\n#sono\nINICIO\n#\nFIM\n#\nVALOR\n#calorias\nINICIO\n#\nVALOR\n#repouso\nINICIO\n#\nVALOR";
 export function initHealth() {
+  onCtx(drawStale); document.addEventListener("visibilitychange", drawStale);
   const dlg = $<HTMLDialogElement>("wdlg"), get = { url: "", body: "", tpl: TEMPLATE };
   $("wlink").addEventListener("click", async () => {
     $("wmsg").textContent = "A preparar…"; get.url = get.body = ""; dlg.showModal();
