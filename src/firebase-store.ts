@@ -2,7 +2,7 @@ import { initializeApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from "firebase/auth";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, setDoc, deleteDoc, updateDoc, addDoc, onSnapshot, query, where, getDocs, getDoc, getDocsFromServer, getDocFromServer, documentId,
+  collection, doc, setDoc, deleteDoc, updateDoc, writeBatch, addDoc, onSnapshot, query, where, getDocs, getDoc, getDocsFromServer, getDocFromServer, documentId,
 } from "firebase/firestore";
 import { firebaseConfig } from "./firebase-config";
 import { BODY_FIELDS, docId, type Body, type Entry, type Goals, type Photo, type Names, type Person, type ShopItem, type Store, type Water } from "./store";
@@ -66,6 +66,7 @@ export function firebaseStore(): Store {
     setShopDone: (id, done) => updateDoc(doc(shop, id), { done }),
     setShopText: (id, text) => updateDoc(doc(shop, id), { text }),
     setShopNote: (id, note) => updateDoc(doc(shop, id), { note }),
+    setShopOrder: l => { const b = writeBatch(db); for (const { id, at } of l) b.update(doc(shop, id), { at }); return b.commit(); }, // tudo de uma vez: a lista nunca aparece meio arrumada
     delShop: id => deleteDoc(doc(shop, id)),
     putShop: ({ id, ...x }) => setDoc(doc(shop, id), clean(x)),
     addMissing: (col, id, data) => setDoc(doc(db, col, id), data),

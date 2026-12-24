@@ -65,6 +65,7 @@ export interface Store {
   setShopDone(id: string, done: boolean): Promise<void>;
   setShopText(id: string, text: string): Promise<void>;
   setShopNote(id: string, note: string): Promise<void>;
+  setShopOrder(l: { id: string; at: number }[]): Promise<void>; // "at" é também o lugar na lista
   delShop(id: string): Promise<void>;
   putShop(it: ShopItem): Promise<void>; // repor um item apagado
   // cópia de segurança: tudo, lido do servidor (falha sem internet, para nunca sair incompleta)

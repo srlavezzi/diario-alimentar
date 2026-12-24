@@ -84,6 +84,7 @@ export function demoStore(): Store {
     setShopDone: async (id, done) => { const s = shop.get(id); if (s) shop.set(id, { ...s, done }); fire(); },
     setShopText: async (id, text) => { const s = shop.get(id); if (s) shop.set(id, { ...s, text }); fire(); },
     setShopNote: async (id, note) => { const s = shop.get(id); if (s) shop.set(id, { ...s, note }); fire(); },
+    setShopOrder: async l => { for (const { id, at } of l) { const s = shop.get(id); if (s) shop.set(id, { ...s, at }); } fire(); },
     delShop: async id => { shop.delete(id); fire(); },
     putShop: async it => { shop.set(it.id, it); fire(); },
     addMissing: async (col, id, data) => { (({ log, water, body, photo, react }) as Record<string, Map<string, any>>)[col]?.set(id, data); fire(); },

@@ -127,3 +127,11 @@ hora-24,hora-24 .h24v{min-height:44px}
 #ownf{display:grid;gap:12px}#ownf .note:empty{display:none}#ownf .note{margin:0}
 .ntinfo{padding:14px}.ntinfo p{margin:4px 0 0;color:var(--mut);line-height:1.45}.ntbad{color:var(--ink);font-weight:600}
 .ntown{margin-bottom:10px}
+
+/* compras: arrumar pela ordem da loja */
+#market{grid-column:1/-1}#ssort[aria-pressed=true]{background:var(--inv);color:var(--invink);border-color:var(--inv)}#ssorth{margin:0 0 10px}#ssorth[hidden]{display:none}
+#slist .grip{display:none}#slist.sorting .grip{display:grid;place-items:center;flex:none;width:56px;height:48px;margin-right:-10px;color:var(--mut);cursor:grab;touch-action:none;-webkit-touch-callout:none}
+#slist .grip svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#slist.sorting{-webkit-user-select:none;user-select:none}#slist.sorting li.done,#slist.sorting .chk,#slist.sorting .qs,#slist.sorting .nb,#slist.sorting .x{display:none}#slist.sorting .t{cursor:default}
+#slist.moving li:not(.drag){transition:transform .2s cubic-bezier(.3,.85,.25,1)}#slist li.drag{z-index:3;background:var(--lift);border-radius:12px;box-shadow:0 0 0 7px var(--lift),0 6px 22px 8px var(--shade)}#slist.moving .grip{cursor:grabbing}
+@media(prefers-reduced-motion:reduce){#slist.moving li:not(.drag){transition:none}}

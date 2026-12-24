@@ -109,7 +109,8 @@
   <section class="view" id="v-compras">
     <form class="addrow" id="sform"><input id="sin" aria-label="Adicionar à lista" placeholder="Adicionar à lista" autocomplete="off" enterkeyhint="done" maxlength="1500"><button class="primary" type="submit">Adicionar</button></form>
     <div class="todo" id="snew" role="status" hidden><span id="snewt"></span><div class="tbtns"><button type="button" id="snewb">Já vi</button></div></div>
-    <div class="sbtns" id="sbtns" hidden><button class="ghost" id="market" type="button">Modo supermercado</button><button class="ghost" id="ssend" type="button">Mandar lista</button></div>
+    <div class="sbtns" id="sbtns" hidden><button class="ghost" id="market" type="button">Modo supermercado</button><button class="ghost" id="ssort" type="button" aria-pressed="false">Arrumar</button><button class="ghost" id="ssend" type="button">Mandar lista</button></div>
+    <p class="note" id="ssorth" hidden>Arrasta pela pega até ficar pela ordem da loja. Fica igual para os dois.</p>
     <ul class="card list shop" id="slist"></ul>
     <div class="actions"><span class="note" id="scount"></span><button class="ghost" id="sclear">Limpar riscados</button></div>
   </section>

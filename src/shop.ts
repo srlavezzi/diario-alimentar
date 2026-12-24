@@ -3,6 +3,8 @@ import type { ShopItem } from "./store";
 import { $, ctx, other, share, toast, today, undoToast } from "./util";
 import { drawMarket } from "./market";
 import { tell } from "./notify";
+import { buzz } from "./feel";
+import { SFX } from "./sound";
 import "./css/motion.css";
 
 let items: ShopItem[] = [], editing = "", wasEditing = "";
@@ -79,8 +81,82 @@ function remove(list: ShopItem[], text: string) {
   undoToast(text, () => { for (const it of list) ctx.store.putShop(it).catch(console.error); });
 }
 
+// ---- Arrumar pela ordem da loja: cada compra arrasta-se pela pega. O lugar é o "at", o mesmo para os dois.
+let sorting = false;
+type Drag = { id: string; li: HTMLElement; ptr: number; y: number; cy: number; scroll: number; from: number; to: number; rows: { li: HTMLElement; id: string; y: number; h: number }[]; raf: number };
+let drag: Drag | null = null;
+const open = () => items.filter(x => !x.done).sort((a, b) => a.at - b.at);
+function setSorting(on: boolean) {
+  if (on === sorting) return;
+  if (on) saveEdit(); else endDrag(false);
+  sorting = on; draw();
+}
+// Põe a compra logo a seguir a "after" (ou em primeiro). Só ela muda de número; se já não houver espaço entre as vizinhas, numeram-se todas de novo.
+function moveAfter(id: string, after: string | null) {
+  const it = items.find(x => x.id === id); if (!it || it.done) return;
+  const l = open().filter(x => x !== it), i = after === null ? 0 : l.findIndex(x => x.id === after) + 1; if (after !== null && !i) return;
+  const a = l[i - 1]?.at, b = l[i]?.at; let put = [it];
+  if (a === undefined && b === undefined) return;
+  if (a === undefined) it.at = b! - 1000; else if (b === undefined) it.at = Math.max(a + 1, Math.min(Date.now(), a + 1000));
+  else if (b - a > .01) it.at = (a + b) / 2;
+  else { l.splice(i, 0, it); const t = Date.now(); l.forEach((x, n) => { x.at = t - (l.length - n) * 1000; }); put = l; }
+  ctx.store.setShopOrder(put.map(x => ({ id: x.id, at: x.at }))).catch(e => { console.error(e); toast("Não foi possível guardar a ordem."); });
+}
+function dragTo() {
+  const d = drag!, me = d.rows[d.from], top = d.rows[0].y, end = d.rows.at(-1)!;
+  const dy = Math.min(end.y + end.h - me.h - me.y, Math.max(top - me.y, d.cy - d.y + scrollY - d.scroll));
+  d.li.style.transform = `translateY(${dy}px) scale(1.02)`;
+  const head = me.y + dy, foot = head + me.h; let to = d.from; // troca quando a borda passa o meio da vizinha
+  while (to < d.rows.length - 1 && foot > d.rows[to + 1].y + d.rows[to + 1].h / 2) to++;
+  while (to > 0 && head < d.rows[to - 1].y + d.rows[to - 1].h / 2) to--;
+  if (to === d.to) return;
+  SFX.step(to > d.to ? 1 : -1); buzz(6); d.to = to;
+  d.rows.forEach((r, i) => { if (i !== d.from) r.li.style.transform = i > d.from && i <= to ? `translateY(${-me.h}px)` : i < d.from && i >= to ? `translateY(${me.h}px)` : ""; });
+}
+// Perto do topo ou do fundo do ecrã, a página anda sozinha.
+function edge() {
+  const d = drag; if (!d) return;
+  const hi = 110, lo = innerHeight - 130, v = d.cy < hi ? (d.cy - hi) / 7 : d.cy > lo ? (d.cy - lo) / 7 : 0, was = scrollY;
+  if (v) { scrollBy(0, Math.max(-14, Math.min(14, v))); if (scrollY !== was) dragTo(); }
+  d.raf = requestAnimationFrame(edge);
+}
+function endDrag(keep: boolean) {
+  const d = drag; if (!d) return; drag = null; cancelAnimationFrame(d.raf);
+  const ul = $("slist"), y0 = d.li.getBoundingClientRect().top;
+  ul.classList.remove("moving"); d.rows.forEach(r => { r.li.style.transform = ""; });
+  if (keep && d.to !== d.from) {
+    const ids = d.rows.map(r => r.id).filter(x => x !== d.id);
+    moveAfter(d.id, d.to ? ids[d.to - 1] : null);
+  }
+  place(false); draw(); // as outras já estão no sítio à vista: só a que vinha no dedo é que assenta
+  if (d.li.isConnected && !calm.matches) {
+    const y = y0 - d.li.getBoundingClientRect().top, up = { zIndex: 3, backgroundColor: "var(--lift)", borderRadius: "12px" };
+    d.li.animate([{ ...up, transform: `translateY(${y}px) scale(1.02)`, boxShadow: "0 0 0 7px var(--lift), 0 6px 22px 8px var(--shade)" }, { ...up, transform: "none", boxShadow: "0 0 0 0 var(--lift), 0 0 0 0 transparent" }], { duration: 200, easing: EASE }).onfinish = () => d.li.classList.remove("drag");
+  } else d.li.classList.remove("drag");
+}
+function initSort() {
+  const ul = $("slist");
+  $("ssort").addEventListener("click", () => setSorting(!sorting));
+  ul.addEventListener("pointerdown", e => {
+    const g = (e.target as HTMLElement).closest<HTMLElement>(".grip"), li = g?.closest<HTMLElement>("li[data-id]"); if (!sorting || drag || !g || !li || (e.pointerType === "mouse" && e.button)) return;
+    e.preventDefault(); try { g.setPointerCapture(e.pointerId); } catch {}
+    ul.querySelectorAll("li").forEach(x => x.getAnimations().forEach(a => a.finish()));
+    const rs = open().map(x => rows.get(x.id)!).map(x => ({ li: x as HTMLElement, id: x.dataset.id!, y: x.offsetTop, h: x.offsetHeight })), from = rs.findIndex(r => r.li === li); if (from < 0) return;
+    drag = { id: li.dataset.id!, li, ptr: e.pointerId, y: e.clientY, cy: e.clientY, scroll: scrollY, from, to: from, rows: rs, raf: 0 };
+    ul.classList.add("moving"); li.classList.add("drag"); buzz(); dragTo(); drag.raf = requestAnimationFrame(edge);
+  });
+  ul.addEventListener("pointermove", e => { if (drag?.ptr === e.pointerId) { drag.cy = e.clientY; dragTo(); } });
+  ul.addEventListener("pointerup", e => { if (drag?.ptr === e.pointerId) endDrag(true); });
+  for (const ev of ["pointercancel", "lostpointercapture"] as const) ul.addEventListener(ev, e => { if (drag?.ptr === e.pointerId) endDrag(false); });
+  ul.addEventListener("keydown", e => {
+    const g = (e.target as HTMLElement).closest<HTMLElement>(".grip"), k = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0; if (!sorting || drag || !g || !k) return;
+    e.preventDefault(); const id = g.closest("li")!.dataset.id!, l = open(), i = l.findIndex(x => x.id === id), j = i + k; if (j < 0 || j >= l.length) return;
+    moveAfter(id, k > 0 ? l[j].id : l[j - 1]?.id ?? null); draw(); g.focus();
+  });
+}
+
 export function initShop() {
-  loadSeen();
+  loadSeen(); initSort();
   $("ssend").addEventListener("click", () => {
     const l = items.filter(x => !x.done).sort((a, b) => a.at - b.at).map(x => { const q = qty(x.text); return `- ${q.name}${q.n > 1 ? ` (${q.n})` : ""}${x.note ? `, ${x.note}` : ""}`; });
     share("Compras", "Compras:\n" + l.join("\n"), $<HTMLButtonElement>("ssend"));
@@ -88,7 +164,7 @@ export function initShop() {
   $("snewb").addEventListener("click", () => { markSeen(); draw(); });
   // sair das compras (ou da app) com elas à vista: o que lá estava já foi visto
   let here = location.hash === "#compras";
-  addEventListener("hashchange", () => { const v = location.hash === "#compras"; if (here && !v) { markSeen(); draw(); } here = v; if (v) clearOld(); });
+  addEventListener("hashchange", () => { const v = location.hash === "#compras"; if (here && !v) { setSorting(false); markSeen(); draw(); } here = v; if (v) clearOld(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) { if (here) markSeen(); } else if (loaded) { clearOld(); draw(); } });
   $("sform").addEventListener("submit", e => {
     e.preventDefault();
@@ -105,6 +181,7 @@ export function initShop() {
   // carregar no lápis com a nota aberta fecha-a primeiro (perde o foco): o clique que vem a seguir não a pode abrir outra vez
   $("slist").addEventListener("pointerdown", () => { wasEditing = editing; });
   $("slist").addEventListener("click", e => {
+    if (sorting) return; // a arrumar, um toque ao lado da pega não risca nada
     const li = (e.target as HTMLElement).closest<HTMLElement>("li[data-id]"); if (!li) return;
     const id = li.dataset.id!, it = items.find(x => x.id === id); if (!it) return;
     const t = e.target as HTMLElement;
@@ -146,7 +223,7 @@ let loaded = false, settleT = 0, layout = "", grow: Animation | undefined;
 function newRow(it: ShopItem) {
   const li = document.createElement("li"); li.dataset.id = it.id;
   li.innerHTML = `<button class="chk"></button><span class="t"><span><span class="tx"></span></span></span><span class="qs"><button type="button" class="qm" aria-label="Menos">−</button><b></b><button type="button" class="qp" aria-label="Mais">+</button></span>` +
-    `<button class="nb"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="x">×</button>`;
+    `<button class="nb"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="x">×</button><span class="grip" role="button" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg></span>`;
   return li;
 }
 function paint(li: HTMLLIElement, it: ShopItem, anim: boolean) {
@@ -178,10 +255,15 @@ function paint(li: HTMLLIElement, it: ShopItem, anim: boolean) {
   }
   li.classList.toggle("edit", edit);
   nb.className = "nb" + (it.note ? " has" : ""); nb.setAttribute("aria-label", "Editar " + it.text);
-  q(".x")!.setAttribute("aria-label", "Apagar " + it.text);
+  q(".x")!.setAttribute("aria-label", "Apagar " + it.text); q(".grip")!.setAttribute("aria-label", `Mover ${name}, com as setas para cima e para baixo`);
 }
 
 function draw() {
+  if (drag) return; // com uma compra no dedo nada se mexe; ao largar desenha-se tudo
+  if (sorting && items.filter(x => !x.done).length < 2) sorting = false;
+  $("slist").classList.toggle("sorting", sorting); $("ssorth").hidden = !sorting;
+  const sb = $<HTMLButtonElement>("ssort"), st = sorting ? "Pronto" : "Arrumar"; if (sb.textContent !== st) sb.textContent = st;
+  sb.setAttribute("aria-pressed", String(sorting)); sb.disabled = items.filter(x => !x.done).length < 2;
   const ul = $("slist"), ids = new Set(items.map(x => x.id));
   // sem animação ao abrir a app, com o separador escondido, ou quando a lista chega toda de uma vez
   const anim = loaded && !calm.matches && !document.hidden && ul.offsetWidth > 0 && (rank.size > 0 || items.filter(x => !gone.has(x.id)).length < 2);
@@ -200,6 +282,7 @@ function draw() {
 }
 // Acabou de riscar: as linhas marcadas vão para o seu lugar.
 function settle() {
+  if (drag) { settleT = window.setTimeout(settle, SETTLE); return; }
   const mv = new Set(items.filter(it => rank.get(it.id) !== it.done).map(it => it.id));
   for (const it of items) rank.set(it.id, it.done);
   rows.forEach(li => li.classList.remove("tk")); // senão o salto do círculo repetia-se ao voltar ao separador
