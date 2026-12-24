@@ -24,13 +24,12 @@ const TILES: BodyField[] = ["kg", "fat", "muscle", "waist", "belly", "hip", "che
 
 // O gráfico serve as medidas e os dados do relógio.
 type Metric = BodyField | HealthField;
-const HEALTH: Record<HealthField, { l: string; u: string }> = { steps: { l: "Passos", u: "" }, sleep: { l: "Sono", u: "" }, rhr: { l: "Pulsação", u: "bpm" } };
+const HEALTH: Record<HealthField, { l: string; u: string }> = { steps: { l: "Passos", u: "" }, sleep: { l: "Sono", u: "" }, kcal: { l: "Calorias", u: "kcal" } };
 const isH = (f: Metric): f is HealthField => f in HEALTH;
-const name = (f: Metric) => isH(f) ? (f === "rhr" ? "Pulsação em repouso" : HEALTH[f].l) : FIELD[f].l;
+const name = (f: Metric) => isH(f) ? (f === "kcal" ? "Calorias gastas a mexer" : HEALTH[f].l) : FIELD[f].l;
 const numM = (f: Metric, v: number) => isH(f) ? (f === "sleep" ? hhmm(v) : v.toLocaleString("pt-PT")) : num(f, v);
 const fmtM = (f: Metric, v: number) => isH(f) ? numM(f, v) + (HEALTH[f].u ? " " + HEALTH[f].u : "") : fmt(f, v);
-// os passos de hoje ainda vão a meio: não entram no gráfico
-const series = (f: Metric): { date: string; v: number }[] => isH(f) ? healthSeries(who, f).filter(x => f !== "steps" || x.date < today())
+const series = (f: Metric): { date: string; v: number }[] => isH(f) ? healthSeries(who, f)
   : mine().filter(b => b[f] !== undefined).map(b => ({ date: b.date, v: b[f]! }));
 
 let list: Body[] = [], metric: Metric = "kg", who: Person = "a", chose = false, openRow = "", allRows = false;

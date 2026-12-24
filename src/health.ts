@@ -3,7 +3,7 @@ import type { HealthDoc, Person } from "./store";
 import { $, addDays, changed, copy, ctx, iso, pad, today } from "./util";
 import { firebaseConfig } from "./firebase-config";
 
-export const HEALTH_FIELDS = ["steps", "sleep", "rhr"] as const; // sleep em minutos
+export const HEALTH_FIELDS = ["steps", "sleep", "kcal"] as const; // sleep em minutos; kcal = energia ativa
 export type HealthField = (typeof HEALTH_FIELDS)[number];
 type Day = Partial<Record<HealthField, number>>;
 let days: Record<Person, Map<string, Day>> = { a: new Map(), b: new Map() };
@@ -21,12 +21,15 @@ export function when(s: string): Date | null {
   const k = r[2].toLowerCase(), mo = MON.indexOf(k) >= 0 ? MON.indexOf(k) : EN[k];
   return mo === undefined ? null : new Date(+r[3], mo, +r[1], H, m);
 }
-function value(s: string) {
-  const t = /\d[\d.,\s]*/.exec(s)?.[0].trim() ?? "";
-  return /^\d{1,3}([.,\s]\d{3})+$/.test(t) ? +t.replace(/\D/g, "") : parseFloat(t.replace(/\s/g, "").replace(",", "."));
+// 8.432 são milhares, 543,218 com um máximo de 20000 são casas decimais, 1.234,5 tem as duas coisas
+function value(s: string, hi: number) {
+  const t = (/\d[\d.,\s]*/.exec(s)?.[0] ?? "").replace(/\s/g, "");
+  if (/^\d{1,3}([.,]\d{3})+$/.test(t) && +t.replace(/\D/g, "") <= hi) return +t.replace(/\D/g, "");
+  const i = Math.max(t.lastIndexOf("."), t.lastIndexOf(","));
+  return i < 0 ? parseFloat(t) : parseFloat(t.slice(0, i).replace(/\D/g, "") + "." + t.slice(i + 1));
 }
 
-// raw = "#passos|datas|#|valores|#sono|inícios|#|fins|#|fases|#pulso|datas|#|valores", com uma linha por amostra
+// raw = "#passos|datas|#|valores|#sono|inícios|#|fins|#|fases|#calorias|datas|#|valores", com uma linha por amostra
 export function parseRaw(raw: string): Map<string, Day> {
   const out = new Map<string, Day>(), put = (d: string, f: HealthField, v: number) => out.set(d, { ...out.get(d), [f]: v });
   const cut = (name: string) => {
@@ -38,10 +41,10 @@ export function parseRaw(raw: string): Map<string, Day> {
   const daily = (name: string, f: HealthField, lo: number, hi: number) => {
     const [ds, vs = []] = cut(name);
     if (ds.length !== vs.length) return; // desencontrados: mais vale nada do que valores no dia errado
-    ds.forEach((d, i) => { const t = when(d), v = value(vs[i]); if (t && v >= lo && v <= hi) put(iso(t), f, Math.round(v)); });
+    ds.forEach((d, i) => { const t = when(d), v = value(vs[i], hi); if (t && v >= lo && v <= hi) put(iso(t), f, Math.round(v)); });
   };
   daily("passos", "steps", 1, 200_000);
-  daily("pulso", "rhr", 25, 220);
+  daily("calorias", "kcal", 1, 20_000);
   // sono: junta os bocados a dormir (dois aparelhos ao mesmo tempo contam uma vez); a noite pertence ao dia em que se acorda
   const [st, en = [], ph = []] = cut("sono"), seg: [number, number][] = [];
   if (st.length === en.length && st.length === ph.length) st.forEach((s, i) => {
@@ -61,16 +64,17 @@ function merge(l: HealthDoc[]) {
   for (const h of l.sort((x, y) => x.date.localeCompare(y.date))) parseRaw(h.raw).forEach((v, d) => {
     const o = days[h.p].get(d) ?? {}, n: Day = { ...o, ...v };
     // o primeiro dia de cada envio vem cortado: fica o maior
-    for (const f of ["steps", "sleep"] as const) if (o[f] !== undefined && v[f] !== undefined) n[f] = Math.max(o[f]!, v[f]!);
+    for (const f of HEALTH_FIELDS) if (o[f] !== undefined && v[f] !== undefined) n[f] = Math.max(o[f]!, v[f]!);
     days[h.p].set(d, n);
   });
 }
+// depois da meia-noite e até às 05:00 ainda é o dia anterior, como no resto do diário
 export const healthSeries = (p: Person, f: HealthField) =>
-  [...days[p]].filter(([, v]) => v[f] !== undefined).map(([date, v]) => ({ date, v: v[f]! })).sort((x, y) => x.date.localeCompare(y.date));
+  [...days[p]].filter(([d, v]) => v[f] !== undefined && d <= today()).map(([date, v]) => ({ date, v: v[f]! })).sort((x, y) => x.date.localeCompare(y.date));
 
 export function watchHealthData() { return ctx.store.watchHealth(addDays(today(), -30), l => { merge(l); changed(); }); }
 
-const TEMPLATE = "#passos\nINICIO\n#\nVALOR\n#sono\nINICIO\n#\nFIM\n#\nVALOR\n#pulso\nINICIO\n#\nVALOR";
+const TEMPLATE = "#passos\nINICIO\n#\nVALOR\n#sono\nINICIO\n#\nFIM\n#\nVALOR\n#calorias\nINICIO\n#\nVALOR";
 export function initHealth() {
   const dlg = $<HTMLDialogElement>("wdlg"), get = { url: "", body: "", tpl: TEMPLATE };
   $("wlink").addEventListener("click", async () => {
