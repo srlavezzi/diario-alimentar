@@ -65,6 +65,13 @@ export function demoStore(): Store {
     watchBody: cb => sub(() => cb([...body.values()])),
     putBody: async b => { body.set(`${b.date}_${b.p}`, b); fire(); },
     delBody: async (d, p) => { body.delete(`${d}_${p}`); fire(); },
+    watchHealth: (_f, cb) => sub(() => cb((["a", "b"] as const).map(p => {
+      const n = [...Array(14).keys()], k = p === "a" ? 0 : 3;
+      return { date: ago(0), p, raw: ["#passos", ...n.map(ago), "#", ...n.map(i => String(i ? 6200 + ((i + k) * 1733) % 6100 : 4312)),
+        "#sono", ...n.map(i => ago(i + 1) + "T23:40"), "#", ...n.map(i => ago(i) + "T0" + (6 + (i + k) % 3) + ":" + (10 + (i * 7) % 40)), "#", ...n.map(() => "Principal"),
+        ...(p === "a" ? ["#pulso", ...n.map(ago), "#", ...n.map(i => String(52 + (i * 5) % 7))] : [])].join("|") };
+    }))),
+    getHealthKey: async () => ({ a: "demo", b: "demo" }),
     watchShop: cb => sub(() => cb([...shop.values()])),
     addShop: async text => { const id = "s" + Date.now(); shop.set(id, { id, text, done: false, at: Date.now() }); fire(); },
     setShopDone: async (id, done) => { const s = shop.get(id); if (s) shop.set(id, { ...s, done }); fire(); },

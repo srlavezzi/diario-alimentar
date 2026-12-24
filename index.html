@@ -89,6 +89,7 @@
     <p class="ptoday" id="ptoday"></p>
     <p class="together" id="together" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.500 2 12 2 8a5.300 5.300 0 0 1 10-2.500Z"/><path d="M12 5.500A5.300 5.300 0 0 1 22 8c0 4-3 7.500-10 13Z"/></svg><span></span></p>
     <div id="pbody">
+      <div class="stats" id="hstats" hidden></div>
       <div class="stats" id="bstats"></div>
       <p class="note" id="bnote" hidden>Por baixo de cada valor: a diferença desde a primeira medição.</p>
       <div class="card chart" id="bchart"></div>
@@ -97,6 +98,7 @@
       <ul class="card list cons" id="blist"></ul>
       <button class="link ball" id="ball" type="button" hidden></button>
       <button class="card pgoal" id="pgoal" type="button"><span>Meta de água por dia</span><b id="pgoalv"></b><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="card pgoal" id="wlink" type="button"><span>Ligar o relógio</span><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
   </section>
 
@@ -207,6 +209,14 @@
 <dialog id="qdlg" class="full">
   <div class="pbar qbar"><input id="qin" type="search" placeholder="Procurar um alimento" aria-label="Procurar um alimento" autocomplete="off" enterkeyhint="search"><button class="ghost sm" type="button" id="qclose">Fechar</button></div>
   <div class="qres" id="qres"></div>
+</dialog>
+<dialog id="wdlg"><h3 tabindex="-1" autofocus>Ligar o relógio</h3>
+  <p class="note" id="wmsg" role="status"></p>
+  <p class="note">Três textos para colar no atalho do iPhone:</p>
+  <button class="ghost wide" type="button" data-c="tpl">Copiar texto dos dados</button>
+  <button class="ghost wide" type="button" data-c="url">Copiar endereço</button>
+  <button class="ghost wide" type="button" data-c="body">Copiar pedido</button>
+  <div class="actions"><button class="primary" type="button" id="wclose">Fechar</button></div>
 </dialog>
 <dialog id="cdlg"><h3>Guardar cópia</h3>
   <p class="note" id="ctext" role="status"></p>

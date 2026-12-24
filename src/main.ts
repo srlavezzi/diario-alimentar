@@ -6,6 +6,7 @@ import { $, changed, ctx, msg, onCtx, sendFile, today } from "./util";
 import { initDay, label, subscribe, goTo, flush, growAll, yesterday } from "./day";
 import { initMonth, loadMonth } from "./month";
 import { initBody, watchBodyData } from "./body";
+import { initHealth, watchHealthData } from "./health";
 import { initShop, watchShopData } from "./shop";
 import { initReport, watchNextData, drawNext } from "./report";
 import { loadSuggest } from "./suggest";
@@ -32,6 +33,7 @@ initReact();
 initDates();
 initMonth(d => { location.hash = "#dia"; goTo(d); });
 initBody();
+initHealth();
 initShop();
 initReport();
 initProfile(); onCtx(drawTab);
@@ -118,7 +120,7 @@ store.onUser(email => {
     store.watchLook(l => { applyLook(l); changed(); });
     store.watchGoals(g => { ctx.goals = g; changed(); });
     subscribe();
-    stops = [watchBodyData(), watchShopData(), watchAvatars()];
+    stops = [watchBodyData(), watchShopData(), watchAvatars(), watchHealthData()];
     loadSuggest().then(() => { yesterday(); drawRings(); });
   }
   if (!email && started) { stops.forEach(f => f()); started = false; }

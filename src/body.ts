@@ -1,10 +1,11 @@
 // Separador Perfil: uma pessoa de cada vez, escolhida pela foto. Números grandes que escolhem o gráfico, lista de consultas.
 import { BODY_FIELDS, type Body, type BodyField, type Person } from "./store";
-import { $, P, avatar, order, changed, ctx, esc, fmtDay, liters, localOk, onCtx, today } from "./util";
+import { $, P, addDays, avatar, order, changed, ctx, esc, fmtDay, liters, localOk, onCtx, today } from "./util";
 import { nextDate } from "./report";
 import { editProfile } from "./profile";
 import { drawRings, ring, todayText } from "./ring";
 import { openGoal } from "./water";
+import { HEALTH_FIELDS, healthSeries, hhmm, type HealthField } from "./health";
 
 type Meta = { l: string; s: string; u: string; lo: number; hi: number; ph: string };
 export const FIELD: Record<BodyField, Meta> = {
@@ -21,7 +22,18 @@ export const FIELD: Record<BodyField, Meta> = {
 // Todas à vista, três por linha: composição, medidas de baixo, e o resto.
 const TILES: BodyField[] = ["kg", "fat", "muscle", "waist", "belly", "hip", "chest", "bmi", "visceral"];
 
-let list: Body[] = [], metric: BodyField = "kg", who: Person = "a", chose = false, openRow = "", allRows = false;
+// O gráfico serve as medidas e os dados do relógio.
+type Metric = BodyField | HealthField;
+const HEALTH: Record<HealthField, { l: string; u: string }> = { steps: { l: "Passos", u: "" }, sleep: { l: "Sono", u: "" }, rhr: { l: "Pulsação", u: "bpm" } };
+const isH = (f: Metric): f is HealthField => f in HEALTH;
+const name = (f: Metric) => isH(f) ? (f === "rhr" ? "Pulsação em repouso" : HEALTH[f].l) : FIELD[f].l;
+const numM = (f: Metric, v: number) => isH(f) ? (f === "sleep" ? hhmm(v) : v.toLocaleString("pt-PT")) : num(f, v);
+const fmtM = (f: Metric, v: number) => isH(f) ? numM(f, v) + (HEALTH[f].u ? " " + HEALTH[f].u : "") : fmt(f, v);
+// os passos de hoje ainda vão a meio: não entram no gráfico
+const series = (f: Metric): { date: string; v: number }[] => isH(f) ? healthSeries(who, f).filter(x => f !== "steps" || x.date < today())
+  : mine().filter(b => b[f] !== undefined).map(b => ({ date: b.date, v: b[f]! }));
+
+let list: Body[] = [], metric: Metric = "kg", who: Person = "a", chose = false, openRow = "", allRows = false;
 export const bodyList = () => list;
 
 export const fmt = (f: BodyField, v: number) =>
@@ -65,6 +77,10 @@ export function initBody() {
   $("bstats").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-f]"); if (!b) return;
     metric = b.dataset.f as BodyField; draw();
+  });
+  $("hstats").addEventListener("click", e => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-f]"); if (!b) return;
+    metric = b.dataset.f as HealthField; draw();
   });
   $("blist").addEventListener("click", e => {
     const t = e.target as HTMLElement;
@@ -137,6 +153,13 @@ function draw() {
   $("ptoday").textContent = todayText(who); drawRings();
   $("pgoalv").textContent = liters(ctx.goals[who]);
 
+  const hs = HEALTH_FIELDS.map(f => ({ f, x: healthSeries(who, f).at(-1) })).filter(h => h.x);
+  if (isH(metric) && !hs.some(h => h.f === metric)) metric = "kg";
+  $("hstats").hidden = !hs.length; $("wlink").hidden = who !== ctx.me;
+  const day = (d: string) => d === today() ? "hoje" : d === addDays(today(), -1) ? "ontem" : short(d);
+  $("hstats").innerHTML = hs.map(({ f, x }) => `<button class="stat${f === metric ? " on" : ""}" data-f="${f}" aria-pressed="${f === metric}"><span class="lbl">${HEALTH[f].l}</span>` +
+    `<span class="big">${numM(f, x!.v)}<small>${HEALTH[f].u}</small></span><span class="sub">${day(x!.date)}</span></button>`).join("");
+
   const rec = mine();
   const tile = (f: BodyField) => {
     const ps = rec.filter(b => b[f] !== undefined), last = ps.at(-1), first = ps[0];
@@ -181,7 +204,7 @@ function probe(x: number | null) {
 
 // ---- desenho do gráfico ----
 type Pt = { t: number; x: number; y: number };
-type Shown = { who: Person; f: BodyField; w: number; sig: string; pts: Pt[] };
+type Shown = { who: Person; f: Metric; w: number; sig: string; pts: Pt[] };
 let shown: Shown | null = null, anim: { mode: "trace" | "morph"; t0: number; end(): void; stop(): void } | null = null;
 const calm = matchMedia("(prefers-reduced-motion:reduce)");
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -199,32 +222,32 @@ function on(ps: Pt[], t: number) {
 function drawChart() {
   const box = $("bchart"), f = metric, W = box.clientWidth;
   if (!W) { anim?.stop(); shown = null; return; } // separador escondido: ao abrir, desenha-se de novo
-  const pts = mine().filter(b => b[f] !== undefined), was = shown?.who === who && shown.f === f ? shown : null;
+  const pts = series(f), was = shown?.who === who && shown.f === f ? shown : null;
   if (was && $<HTMLDialogElement>("bdlg").open) return;
-  const w = Math.max(260, W - 2), h = 210, sig = [who, f, w, ...pts.map(b => b.date + "=" + b[f])].join("|");
-  box.querySelector("svg")?.setAttribute("aria-label", `Evolução de ${FIELD[f].l.toLowerCase()} de ${ctx.names[who]}`);
+  const w = Math.max(260, W - 2), h = 210, sig = [who, f, w, ...pts.map(b => b.date + "=" + b.v)].join("|");
+  box.querySelector("svg")?.setAttribute("aria-label", `Evolução de ${name(f).toLowerCase()} de ${ctx.names[who]}`);
   if (shown?.sig === sig) return; // nada mudou aqui: não repete a animação nem tira o dedo do gráfico
   const prev = shown, run = anim; run?.stop();
   spots = []; box.classList.remove("probing");
   shown = { who, f, w, sig, pts: [] };
-  if (pts.length < 2) { box.innerHTML = `<p class="note pad">${pts.length ? "Com mais uma medição aparece aqui o gráfico." : "Ainda não há dados para esta medida."}</p>`; return; }
-  const ys = pts.map(b => b[f]!), mn = Math.min(...ys), mx = Math.max(...ys), span = Math.max(0.5, mx - mn);
+  if (pts.length < 2) { box.innerHTML = `<p class="note pad">${pts.length ? `Com mais ${isH(f) ? "um dia" : "uma medição"} aparece aqui o gráfico.` : "Ainda não há dados para esta medida."}</p>`; return; }
+  const ys = pts.map(b => b.v), mn = Math.min(...ys), mx = Math.max(...ys), span = Math.max(0.5, mx - mn);
   const lo = mn - span * 0.2, hi = mx + span * 0.2, L = 44, R = 16, T = 30, B = 28;
   const t0 = +new Date(pts[0].date), t1 = +new Date(pts.at(-1)!.date);
-  const X = (b: Body) => L + ((+new Date(b.date) - t0) / Math.max(1, t1 - t0)) * (w - L - R);
+  const X = (b: { date: string }) => L + ((+new Date(b.date) - t0) / Math.max(1, t1 - t0)) * (w - L - R);
   const Y = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (h - T - B);
-  spots = pts.map(b => ({ x: X(b), y: Y(b[f]!), v: fmt(f, b[f]!), d: fmtDay(b.date, { day: "numeric", month: "long", year: "numeric" }) })); rest = FIELD[f].l;
+  spots = pts.map(b => ({ x: X(b), y: Y(b.v), v: fmtM(f, b.v), d: fmtDay(b.date, { day: "numeric", month: "long", year: "numeric" }) })); rest = name(f);
   const ps: Pt[] = shown.pts = pts.map((b, i) => ({ t: +new Date(b.date), x: spots[i].x, y: spots[i].y }));
   const last = pts.at(-1)!, lx = ps.at(-1)!.x, ly = ps.at(-1)!.y;
-  const grid = [mx, mn].map(v => `<line x1="${L}" x2="${w - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="gl"/><text class="yv" x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${esc(num(f, v))}</text>`).join("");
-  box.innerHTML = `<div class="chd"><span class="lbl cht">${esc(rest)}</span><span class="lbl">${pts.length} medições</span></div>` +
-    `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Evolução de ${esc(FIELD[f].l.toLowerCase())} de ${esc(ctx.names[who])}">${grid}` +
+  const grid = [mx, mn].map(v => `<line x1="${L}" x2="${w - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="gl"/><text class="yv" x="${L - 6}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${esc(numM(f, v))}</text>`).join("");
+  box.innerHTML = `<div class="chd"><span class="lbl cht">${esc(rest)}</span><span class="lbl">${pts.length} ${isH(f) ? "dias" : "medições"}</span></div>` +
+    `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Evolução de ${esc(name(f).toLowerCase())} de ${esc(ctx.names[who])}">${grid}` +
     `<path class="gh" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" opacity="0"/>` +
     `<path class="ln" d="${line(ps)}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>` +
     ps.slice(0, -1).map(p => `<circle class="pt" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="currentColor" stroke="none"/>`).join("") +
     `<circle class="wv" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="6" fill="none" stroke="currentColor" opacity="0"/>` +
     `<circle class="pen" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="6" fill="var(--card)" stroke="currentColor" stroke-width="3"/>` +
-    `<text x="${Math.min(lx, w - R).toFixed(1)}" y="${(pts.at(-2)![f]! > last[f]! ? ly + 22 : ly - 14).toFixed(1)}" text-anchor="end" class="lv">${esc(fmt(f, last[f]!))}</text>` +
+    `<text x="${Math.min(lx, w - R).toFixed(1)}" y="${(pts.at(-2)!.v > last.v ? ly + 22 : ly - 14).toFixed(1)}" text-anchor="end" class="lv">${esc(fmtM(f, last.v))}</text>` +
     `<text x="${L}" y="${h - 6}">${esc(short(pts[0].date))}</text><text x="${w - R}" y="${h - 6}" text-anchor="end">${esc(short(last.date))}</text><g class="cur"><line y1="${T}" y2="${h - B}"/><circle r="6"/></g></svg>`;
 
   if (calm.matches || document.hidden) return;

@@ -12,6 +12,7 @@ export const BODY_FIELDS = ["kg", "waist", "bmi", "fat", "muscle", "visceral", "
 export type BodyField = (typeof BODY_FIELDS)[number];
 export type Body = { date: string; p: Person; at: number; home?: boolean } & Partial<Record<BodyField, number>>;
 export type Photo = { date: string; p: Person; m: string; data: string; at: number }; // data = JPEG pequeno em data URL
+export type HealthDoc = { date: string; p: Person; raw: string }; // date = dia em que o atalho correu
 export type ShopItem = { id: string; text: string; done: boolean; at: number; note?: string };
 type Unsub = () => void;
 
@@ -53,6 +54,9 @@ export interface Store {
   watchBody(cb: (list: Body[]) => void): Unsub;
   putBody(b: Body): Promise<void>;
   delBody(date: string, p: Person): Promise<void>;
+  // relógio (escrito pelo atalho do iPhone)
+  watchHealth(from: string, cb: (list: HealthDoc[]) => void): Unsub;
+  getHealthKey(): Promise<{ a?: string; b?: string }>;
   // compras
   watchShop(cb: (list: ShopItem[]) => void): Unsub;
   addShop(text: string): Promise<void>;
