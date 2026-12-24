@@ -57,7 +57,7 @@ export function initCat(hd: HTMLElement, ground: (u: number) => number) {
     if (go) stop();
     if (pose !== a) set(a); talk(SAYS[a]); later(a === "drink" ? 4 : 6);
   };
-  $("catname").addEventListener("click", () => { $<HTMLDialogElement>("odlg").close(); nameCat(); });
+  $("catname").addEventListener("click", nameCat);
   $("catx").addEventListener("click", () => $<HTMLDialogElement>("catdlg").close());
   $("catf").addEventListener("submit", e => {
     e.preventDefault(); const n = $<HTMLInputElement>("catn").value.trim().slice(0, 16);

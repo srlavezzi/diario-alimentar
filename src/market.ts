@@ -1,6 +1,7 @@
 // Modo supermercado: a lista em grande, sem o ecrã se apagar. O que já está no carrinho passa para o fundo.
 import type { ShopItem } from "./store";
 import { $, ctx, esc } from "./util";
+import { qty } from "./shop";
 
 let items: ShopItem[] = [], lock: { release(): Promise<void> } | null = null;
 const dlg = () => $<HTMLDialogElement>("mkdlg");
@@ -19,9 +20,9 @@ export function initMarket() {
     setTimeout(() => ctx.store.setShopDone(it.id, !it.done).catch(console.error), 260);
   });
 }
-export function drawMarket(l: ShopItem[]) { items = l; $<HTMLButtonElement>("market").hidden = !l.some(x => !x.done); if (dlg().open) draw(); }
+export function drawMarket(l: ShopItem[]) { items = l; if (dlg().open) draw(); }
 function draw() {
-  const row = (x: ShopItem) => `<button type="button" class="mkrow" data-id="${esc(x.id)}" aria-pressed="${x.done}"><i></i><span>${esc(x.text)}${x.note ? `<small>${esc(x.note)}</small>` : ""}</span></button>`;
+  const row = (x: ShopItem) => { const q = qty(x.text); return `<button type="button" class="mkrow" data-id="${esc(x.id)}" aria-pressed="${x.done}"><i></i><span>${esc(q.name)}${x.note ? `<small>${esc(x.note)}</small>` : ""}</span>${q.n > 1 ? `<em>${q.n}</em>` : ""}</button>`; };
   const by = [...items].sort((a, b) => a.at - b.at), left = by.filter(x => !x.done), done = by.filter(x => x.done);
   $("mkcount").textContent = left.length ? `Faltam ${left.length}`.replace(/^Faltam 1$/, "Falta 1") : "Está tudo";
   $("mklist").innerHTML = (left.map(row).join("") || `<p class="note pad">Já tens tudo no carrinho.</p>`) + (done.length ? `<h3 class="sec">No carrinho</h3>` + done.map(row).join("") : "");

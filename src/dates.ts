@@ -56,7 +56,7 @@ function save(l: Special[]) { list = l; draw(); ctx.store.setDates(l).catch(e =>
 
 export function initDates() {
   const dlg = $<HTMLDialogElement>("ddlg");
-  $("dates").addEventListener("click", () => { $<HTMLDialogElement>("odlg").close(); draw(); dlg.showModal(); });
+  $("dates").addEventListener("click", () => { draw(); dlg.showModal(); });
   for (const k of FIXED) {
     const i = $<HTMLInputElement>("df-" + k); i.max = today();
     i.addEventListener("change", () => {

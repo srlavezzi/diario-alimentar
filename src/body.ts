@@ -4,7 +4,8 @@ import { $, P, addDays, avatar, order, changed, ctx, esc, fmtDay, liters, msg, l
 import { nextDate } from "./report";
 import { editProfile } from "./profile";
 import { drawRings, ring, todayText } from "./ring";
-import { openGoal } from "./water";
+import { openGoal, waterToday } from "./water";
+import { parsePaste } from "./paste";
 import { drawSleep } from "./sleep";
 import { HEALTH_FIELDS, healthSeries, loadOlder, hhmm, kcalTotal, type HealthField } from "./health";
 
@@ -24,26 +25,39 @@ export const FIELD: Record<BodyField, Meta> = {
 const TILES: BodyField[] = ["kg", "fat", "muscle", "waist", "belly", "hip", "chest", "bmi", "visceral"];
 
 // O gráfico serve as medidas e os dados do relógio.
-type Metric = BodyField | HealthField;
-const HEALTH: Record<HealthField, { l: string; u: string }> = { steps: { l: "Passos", u: "" }, sleep: { l: "Sono", u: "" }, kcal: { l: "Calorias", u: "kcal" } };
-const isH = (f: Metric): f is HealthField => f in HEALTH;
+type Daily = HealthField | "water"; // dados de todos os dias, em barras
+type Metric = BodyField | Daily;
+const HEALTH: Record<Daily, { l: string; u: string }> = { water: { l: "Água", u: "" }, steps: { l: "Passos", u: "" }, sleep: { l: "Sono", u: "" }, kcal: { l: "Calorias", u: "kcal" } };
+const isH = (f: Metric): f is Daily => f in HEALTH;
 const name = (f: Metric) => isH(f) ? (f === "kcal" ? (kcalTotal(who) ? "Calorias do dia" : "Calorias gastas a mexer") : HEALTH[f].l) : FIELD[f].l;
-const numM = (f: Metric, v: number) => isH(f) ? (f === "sleep" ? hhmm(v) : v.toLocaleString("pt-PT")) : num(f, v);
+const numM = (f: Metric, v: number) => isH(f) ? (f === "sleep" ? hhmm(v) : f === "water" ? liters(v) : v.toLocaleString("pt-PT")) : num(f, v);
 const fmtM = (f: Metric, v: number) => isH(f) ? numM(f, v) + (HEALTH[f].u ? " " + HEALTH[f].u : "") : fmt(f, v);
-type Point = { date: string; v: number; move?: number; home?: boolean };
+type Point = { date: string; v: number; move?: number; home?: boolean; goal?: number };
+// Água: lê-se só quando se abre o gráfico; o dia de hoje vem do cartão da água.
+let wat: { p: Person; date: string; ml: number; goal: number }[] = [], watFrom = "";
+async function loadWater() {
+  const from = addDays(today(), -(perH === 30 ? 29 : perH + 31));
+  if (watFrom && watFrom <= from) return;
+  wat = await ctx.store.waterRange(from, today()); watFrom = from; draw();
+}
+function waterSeries(p: Person): Point[] {
+  const t = waterToday(p), l = wat.filter(w => w.p === p && w.date !== today() && w.ml > 0).map(w => ({ date: w.date, v: w.ml, goal: w.goal }));
+  if (t.ml > 0) l.push({ date: today(), v: t.ml, goal: t.goal });
+  return l.sort((a, b) => a.date.localeCompare(b.date));
+}
 // Período do gráfico, em dias: um para o relógio, outro para as medições (0 = tudo).
 const PER_H: [number, string][] = [[30, "30 dias"], [180, "6 meses"], [365, "1 ano"]], PER_B: [number, string][] = [[90, "3 meses"], [180, "6 meses"], [0, "Tudo"]];
 let perH = 30, perB = 0;
 const monthly = (f: Metric) => isH(f) && perH > 30;
 function series(f: Metric): Point[] {
   if (!isH(f)) return mine().filter(b => b[f] !== undefined && (!perB || b.date > addDays(today(), -perB))).map(b => ({ date: b.date, v: b[f]!, home: b.home }));
-  const l = healthSeries(who, f);
+  const l: Point[] = f === "water" ? waterSeries(who) : healthSeries(who, f);
   if (!monthly(f)) return l.filter(x => x.date > addDays(today(), -30));
   // 6 meses e 1 ano: a média de cada mês, sem contar o dia de hoje, que ainda vai a meio
   const by = new Map<string, Point[]>(), [y, m] = today().split("-").map(Number), from = new Date(y, m - (perH === 180 ? 6 : 12), 1), k0 = `${from.getFullYear()}-${pad(from.getMonth() + 1)}`;
   for (const x of l) if (x.date.slice(0, 7) >= k0 && (x.date !== today() || f === "sleep")) by.set(x.date.slice(0, 7), [...(by.get(x.date.slice(0, 7)) ?? []), x]);
   const mean = (a: number[]) => Math.round(a.reduce((s, v) => s + v, 0) / a.length);
-  return [...by].map(([k, a]) => ({ date: k + "-01", v: mean(a.map(x => x.v)), move: a[0].move === undefined ? undefined : mean(a.map(x => x.move ?? 0)) }));
+  return [...by].map(([k, a]) => ({ date: k + "-01", v: mean(a.map(x => x.v)), move: a[0].move === undefined ? undefined : mean(a.map(x => x.move ?? 0)), goal: a[0].goal === undefined ? undefined : mean(a.map(x => x.goal!)) }));
 }
 
 let list: Body[] = [], metric: Metric | null = null, who: Person = "a", chose = false, openRow = "", allRows = false;
@@ -61,7 +75,7 @@ function delta(f: BodyField, a: number, b: number) {
 
 export function initBody() {
   
-  const inp = (f: BodyField) => `<label>${FIELD[f].l}${unit(f) ? ` (${unit(f)})` : ""}<input id="b-${f}" inputmode="decimal" autocomplete="off" placeholder="Ex.: ${FIELD[f].ph}"></label>`;
+  const inp = (f: BodyField) => `<label>${FIELD[f].l}${unit(f) ? ` (${unit(f)})` : ""}<input id="b-${f}" inputmode="decimal" autocomplete="off" placeholder="Ex.: ${FIELD[f].ph}"><small id="bl-${f}"></small></label>`;
   $("bform").innerHTML = `<div class="mgrid">${TILES.map(inp).join("")}</div>`;
 
   $("bwho").addEventListener("click", e => {
@@ -91,20 +105,24 @@ export function initBody() {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-f]"); if (!b) return;
     // o gráfico muda de linha: a página acerta-se para o número tocado não fugir do dedo
     const f = b.dataset.f as Metric, y = b.getBoundingClientRect().top;
-    metric = metric === f ? null : f; draw(); // tocar outra vez no mesmo número fecha o gráfico
+    metric = metric === f ? null : f; draw(); if (metric === "water") readWater(); // tocar outra vez no mesmo número fecha o gráfico
     scrollBy(0, $("bstats").querySelector(`[data-f=${f}]`)!.getBoundingClientRect().top - y);
     // e, se mesmo assim o gráfico ficar tapado pela barra de baixo, sobe até caber
-    if (!metric) return;
+    if (metric) reveal();
+  });
+  const reveal = () => {
     const over = ch.getBoundingClientRect().bottom - (innerHeight - $("tabs").offsetHeight - 8);
     if (over > 0) scrollBy({ top: over, behavior: calm.matches ? "auto" : "smooth" });
-  });
+  };
   $("bper").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-n]"); if (!b || !metric) return;
     const v = Number(b.dataset.n);
     if (!isH(metric)) { perB = v; draw(); return; }
     perH = v; draw();
+    if (metric === "water") { readWater(); return; }
     if (v > 30) loadOlder().catch(err => { console.error(err); msg("Não foi possível ler os meses anteriores."); });
   });
+  const readWater = () => { loadWater().then(() => requestAnimationFrame(() => { if (metric === "water") reveal(); })).catch(err => { console.error(err); msg("Não foi possível ler a água dos outros dias."); }); };
   $("blist").addEventListener("click", e => {
     const t = e.target as HTMLElement;
     const del = t.closest<HTMLButtonElement>("button.del");
@@ -127,7 +145,8 @@ export function initBody() {
     for (const f of BODY_FIELDS) $<HTMLInputElement>(`b-${f}`).value = b?.[f] === undefined ? "" : String(b[f]).replace(".", ",");
     $("bmsg").textContent = "";
     if (b) place(!!b.home);
-    dlg.showModal();
+    $("bpastew").hidden = !!b; $<HTMLTextAreaElement>("bpaste").value = ""; $("bpmsg").textContent = "No portal da nutricionista, copia a linha da consulta e cola aqui.";
+    lasts(); dlg.showModal();
   };
   $("bnew").addEventListener("click", () => openForm(null));
   // mexer num valor depois do aviso volta a pedir confirmação
@@ -136,7 +155,17 @@ export function initBody() {
   // no dia da consulta marcada já vem "Na consulta"
   const guess = () => place($<HTMLInputElement>("bdate").value !== nextDate());
   $("bnew").addEventListener("click", guess);
-  $("bdate").addEventListener("change", () => { if (!fixing) guess(); });
+  $("bdate").addEventListener("change", () => { if (!fixing) guess(); lasts(); });
+  $("bf").addEventListener("input", e => { if ((e.target as HTMLElement).id.startsWith("b-")) lasts(); });
+  $("bpaste").addEventListener("input", () => {
+    const raw = $<HTMLTextAreaElement>("bpaste").value; if (!raw.trim()) return;
+    const r = parsePaste(raw), say = $("bpmsg");
+    if (!r.vals) { say.textContent = `Encontrei ${r.found === 1 ? "1 valor" : `${r.found} valores`} e a linha tem nove. Copia a linha inteira da consulta.`; return; }
+    for (const f of BODY_FIELDS) $<HTMLInputElement>(`b-${f}`).value = r.vals[f] === undefined ? "" : String(r.vals[f]).replace(".", ",");
+    if (r.date && r.date <= today()) $<HTMLInputElement>("bdate").value = r.date;
+    place(false); lasts(); $("bpaste").blur();
+    say.textContent = `Nove valores no sítio${r.date && r.date <= today() ? `, com a data de ${short(r.date)}` : ""}. Confirma e guarda.`;
+  });
   $("bplace").addEventListener("click", e => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-h]"); if (b) place(b.dataset.h === "1"); });
   $("bcancel").addEventListener("click", () => dlg.close());
   $("bf").addEventListener("submit", e => { e.preventDefault(); save(); });
@@ -152,6 +181,14 @@ const n = (s: string) => { const v = parseFloat(s.replace(",", ".")); return isF
 // Quanto é que cada medida pode mudar desde a última vez sem parecer engano.
 const JUMP: Record<BodyField, number> = { kg: 6, waist: 10, bmi: 3, fat: 6, muscle: 6, visceral: 4, chest: 10, belly: 10, hip: 10 };
 let fixing: Body | null = null, warned = "";
+// Por baixo de cada caixa: o valor da última vez e, ao escrever, a diferença.
+function lasts() {
+  const date = $<HTMLInputElement>("bdate").value || today();
+  for (const f of BODY_FIELDS) {
+    const l = mine().filter(b => b[f] !== undefined && b !== fixing && b.date < date).at(-1), v = n($<HTMLInputElement>(`b-${f}`).value), ok = v !== undefined && v >= FIELD[f].lo && v <= FIELD[f].hi;
+    $(`bl-${f}`).innerHTML = l ? `Antes: ${esc(fmt(f, l[f]!))}${ok ? ` <b>${esc(delta(f, l[f]!, v))}</b>` : ""}` : "&nbsp;";
+  }
+}
 function odd(vals: Partial<Record<BodyField, number>>, date: string) {
   for (const f of TILES) {
     if (vals[f] === undefined) continue;
@@ -206,11 +243,12 @@ function draw() {
   $("pgoalv").textContent = liters(ctx.goals[who]);
 
   const hs = HEALTH_FIELDS.map(f => ({ f, x: healthSeries(who, f).at(-1) })).filter(h => h.x);
-  if (metric && isH(metric) && !hs.some(h => h.f === metric)) metric = null;
+  if (metric && isH(metric) && metric !== "water" && !hs.some(h => h.f === metric)) metric = null;
   const day = (d: string) => d === today() ? "hoje" : d === addDays(today(), -1) ? "ontem" : short(d);
   const watch = hs.map(({ f, x }) => `<button class="stat${f === metric ? " on" : ""}" data-f="${f}" aria-pressed="${f === metric}"><span class="lbl">${HEALTH[f].l}</span>` +
     `<span class="big">${numM(f, x!.v)}<small>${HEALTH[f].u}</small></span><span class="sub">${day(x!.date)}</span></button>`).join("");
 
+  const wt = waterToday(who), wtile = `<button class="stat wat${metric === "water" ? " on" : ""}" data-f="water" aria-pressed="${metric === "water"}"><span class="lbl">Água</span><span class="big">${liters(wt.ml)}</span><span class="sub">hoje, meta ${liters(wt.goal)}</span></button>`;
   const rec = mine();
   const tile = (f: BodyField, i: number) => {
     const ps = rec.filter(b => b[f] !== undefined), last = ps.at(-1), first = ps[0];
@@ -221,7 +259,7 @@ function draw() {
   };
   // só os números se redesenham; o gráfico fica no mesmo sítio da página e muda de linha com "order"
   $("bstats").querySelectorAll(".stat").forEach(b => b.remove());
-  $("bchartw").insertAdjacentHTML("beforebegin", watch + TILES.map(tile).join(""));
+  $("bchartw").insertAdjacentHTML("beforebegin", watch + wtile + TILES.map(tile).join(""));
   $("bchartw").hidden = !metric;
   const hm = !!metric && isH(metric), per = hm ? perH : perB;
   $("bchartw").style.order = String(hm ? 1 : 3 + 2 * Math.floor(TILES.indexOf(metric as BodyField) / 3));
@@ -325,27 +363,28 @@ function drawChart() {
 }
 
 // Passos e calorias são totais de um dia: barras, com a média a tracejado. 6 meses e 1 ano: uma barra por mês.
-function drawBars(box: HTMLElement, f: HealthField, pts: Point[], w: number, h: number) {
+function drawBars(box: HTMLElement, f: Daily, pts: Point[], w: number, h: number) {
   const L = 44, R = 12, T = 30, B = 28, H = h - T - B, mon = monthly(f), t = today();
   const slot = (d: string) => mon ? +d.slice(0, 4) * 12 + +d.slice(5, 7) : Math.round(+new Date(d) / 864e5);
   const s0 = slot(pts[0].date), n = Math.max(mon ? 6 : 7, slot(pts.at(-1)!.date) - s0 + 1), sw = (w - L - R) / n, bw = Math.min(34, sw * .68);
   const split = f === "kcal" && pts.every(p => p.move !== undefined);
   // o repouso é enorme e quase igual todos os dias: encolhe para um terço da altura, senão não se via o resto
-  const mx = Math.max(...pts.map(p => p.v)), rest0 = split ? Math.max(...pts.map(p => p.v - p.move!)) : 0, mv = split ? Math.max(1, ...pts.map(p => p.move!)) : 0;
+  const goal = f === "water" ? pts.at(-1)!.goal! : 0, met = (p: Point) => !!p.goal && p.v >= p.goal;
+  const mx = Math.max(goal, ...pts.map(p => p.v)), rest0 = split ? Math.max(...pts.map(p => p.v - p.move!)) : 0, mv = split ? Math.max(1, ...pts.map(p => p.move!)) : 0;
   const RY = split ? H * .34 : 0, y0 = h - B, hR = (p: Point) => (p.v - p.move!) / rest0 * RY, hM = (p: Point) => split ? p.move! / mv * (H - RY) : p.v / mx * H;
   const done = pts.filter(p => mon || p.date !== t || f === "sleep"), base = done.length ? done : pts, avg = base.reduce((s, p) => s + p.v, 0) / base.length;
   const X = (p: Point) => L + (slot(p.date) - s0 + .5) * sw;
   spots = pts.map(p => ({ x: X(p), y: y0 - hM(p) - (split ? hR(p) : 0), v: fmtM(f, p.v) + (split ? `, ${p.move!.toLocaleString("pt-PT")} a mexer` : ""), d: fmtDay(p.date, mon ? { month: "long", year: "numeric" } : { day: "numeric", month: "long" }) }));
   rest = name(f);
   const rect = (c: string, x: number, y: number, hh: number) => `<rect class="${c}" x="${(x - bw / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, hh).toFixed(1)}" rx="${Math.min(3, bw / 3).toFixed(1)}"/>`;
-  const bars = pts.map((p, i) => `<g class="bg" style="animation-delay:${i * 12}ms">` + (split ? rect("bar2", X(p), y0 - hR(p), hR(p)) + rect("barm", X(p), y0 - hR(p) - hM(p), hM(p)) : rect(`bar1${i === pts.length - 1 ? " now" : ""}`, X(p), y0 - hM(p), hM(p))) + `</g>`).join("");
-  const ya = y0 - avg / mx * H, lab = (p: Point) => mon ? fmtDay(p.date, { month: "short" }).replace(".", "") : short(p.date);
+  const bars = pts.map((p, i) => `<g class="bg" style="animation-delay:${i * 12}ms">` + (split ? rect("bar2", X(p), y0 - hR(p), hR(p)) + rect("barm", X(p), y0 - hR(p) - hM(p), hM(p)) : rect(`bar1${(goal ? met(p) : i === pts.length - 1) ? " now" : ""}`, X(p), y0 - hM(p), hM(p))) + `</g>`).join("");
+  const ya = y0 - (goal || avg) / mx * H, lab = (p: Point) => mon ? fmtDay(p.date, { month: "short" }).replace(".", "") : short(p.date);
   box.innerHTML = `<div class="chd"><span class="lbl cht">${esc(rest)}</span><span class="lbl">média ${esc(fmtM(f, Math.round(avg)))}</span></div>` +
     `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(name(f))} de ${esc(ctx.names[who])}, média ${esc(fmtM(f, Math.round(avg)))}">` +
     (split ? "" : `<line x1="${L}" x2="${w - R}" y1="${T}" y2="${T}" class="gl"/><text x="${L - 6}" y="${T + 4}" text-anchor="end">${esc(numM(f, mx))}</text>`) + bars +
     (split ? "" : `<line class="av" x1="${L}" x2="${w - R}" y1="${ya.toFixed(1)}" y2="${ya.toFixed(1)}"/>`) +
     (mon ? pts.map(p => `<text x="${X(p).toFixed(1)}" y="${h - 8}" text-anchor="middle">${esc(lab(p))}</text>`).join("") : `<text x="${L}" y="${h - 8}">${esc(lab(pts[0]))}</text><text x="${(X(pts.at(-1)!) + bw / 2).toFixed(1)}" y="${h - 8}" text-anchor="end">${esc(lab(pts.at(-1)!))}</text>`) +
-    `<g class="cur"><line y1="${T}" y2="${y0}"/><circle r="5"/></g></svg>` + (split ? `<div class="cleg"><span><i></i>A mexer</span><span><i class="r"></i>Repouso, encurtado para caber</span></div>` : "");
+    `<g class="cur"><line y1="${T}" y2="${y0}"/><circle r="5"/></g></svg>` + (split ? `<div class="cleg"><span><i></i>A mexer</span><span><i class="r"></i>Repouso, encurtado para caber</span></div>` : goal ? `<div class="cleg">Barra forte: meta cumprida, ${mon ? "em média" : `${pts.filter(met).length} de ${pts.length} dias`}</div>` : "");
 }
 
 // Partes do gráfico que as animações mexem. land(k): a última bola abre, sai uma onda e o valor aparece.

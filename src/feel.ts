@@ -52,7 +52,7 @@ const SOUNDS: [string, (b: HTMLElement) => void][] = [
   ["#tabs a", b => SFX.tab([...b.parentElement!.children].indexOf(b))],
   [".fbtn, .outb:not(.clrb), .mtog, .chk", b => (pressed(b) ? SFX.off() : SFX.on())],
   ["#rxpop button", () => SFX.pop()],
-  [".cp, #rcopy", () => SFX.copy()],
+  [".cp, #rcopy, [data-a=copy]", () => SFX.copy()],
   [".clrb, .x, .phx, #sclear, #pfdel, #h24x, #nclear, .skipb", () => SFX.del()],
   [".undo, #undob", () => SFX.undo()],
   [".jbtn", () => SFX.both()],
@@ -60,8 +60,9 @@ const SOUNDS: [string, (b: HTMLElement) => void][] = [
   ["#h24ok, #mclose, #crok, form:not([method=dialog]) button[type=submit]", () => SFX.ok()],
   ["#prev, #mprev, #nprev", () => SFX.step(-1)],
   ["#next, #mnext, #nnext", () => SFX.step(1)],
-  ["#more, #find, .h24v, .phimg, #look, #dates, #catname, #mpick, #bnew, #nedit, .rxb", () => SFX.open()],
-  [".fold, .mut, .pvx, #qclose, #pclose, #dclose, #cclose, #ncancel, #bcancel, #nxcancel, #gcancel, #crno, #catx", () => SFX.close()],
+  ["#more, #find, .h24v, .phimg, .sgo, .morb, #market, #mpick, #bnew, #nedit, .rxb", () => SFX.open()],
+  ["#setback", () => {}],
+  [".fold, .mut, #setx, #mxclose, #mkclose, .pvx, #qclose, #pclose, #dclose, #cclose, #ncancel, #bcancel, #nxcancel, #gcancel, #crno, #catx", () => SFX.close()],
 ];
 
 export function initFeel() {

@@ -19,6 +19,17 @@ export function watchReactDay(keep = false) {
   const day = ctx.day;
   unsub = ctx.store.watchReacts(day, l => { if (day !== ctx.day) return; reacts = Object.fromEntries(l.map(r => [r.p + "_" + r.m, r.e])); draw(); });
 }
+// A refeição mudou de sítio: a reação vai com ela. Se passou para a outra pessoa sai, para ninguém ficar com uma reação sua na própria refeição.
+export function moveReact(p: Person, m: string, q: Person, n: string): () => void {
+  const day = ctx.day, a = p + "_" + m, b = q + "_" + n, was: [Person, string, string][] = [[p, m, reacts[a] ?? ""], [q, n, reacts[b] ?? ""]];
+  const put = (x: Person, y: string, e: string) => {
+    if (day === ctx.day) { if (e) reacts[x + "_" + y] = e; else delete reacts[x + "_" + y]; }
+    (e ? ctx.store.putReact({ date: day, p: x, m: y, e, at: Date.now() }) : ctx.store.delReact(day, x, y)).catch(console.error);
+  };
+  if (!was[0][2] && !was[1][2]) return () => {};
+  put(p, m, p === q ? was[1][2] : ""); put(q, n, p === q ? was[0][2] : ""); draw();
+  return () => { for (const w of was) put(...w); draw(); };
+}
 function close() { open = null; $("rxpop").hidden = true; }
 export function openReact(p: Person, m: string, card: HTMLElement) {
   open = { p, m, day: ctx.day };

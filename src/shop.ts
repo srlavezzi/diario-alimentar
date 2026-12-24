@@ -1,6 +1,6 @@
 // Separador Compras: lista partilhada em tempo real.
 import type { ShopItem } from "./store";
-import { $, ctx, toast, undoToast } from "./util";
+import { $, ctx, other, share, toast, today, undoToast } from "./util";
 import { drawMarket } from "./market";
 import "./css/motion.css";
 
@@ -18,16 +18,55 @@ function saveEdit() {
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
 // "Leite, ovos, pão" são três compras; a vírgula de "1,5 L de leite" não separa.
 export const split = (t: string) => t.replace(/(\d),(\d)/g, "$1\u0001$2").split(/[,;\n]+/).map(x => x.replace(/\u0001/g, ",").replace(/^\s*[-•*]\s+/, "").trim().slice(0, 190)).filter(Boolean);
+// A quantidade vive no fim do nome ("Iogurtes x6"), para a lista continuar igual em telemóveis com a versão antiga. "6 iogurtes" também se percebe.
+const UNIT = "kg|g|gr|grs|gramas?|l|lt|ml|cl|dl|litros?|quilos?|em|x|%";
+export function qty(t: string): { name: string; n: number } {
+  const b = t.match(/^(.*\S)\s*[x×]\s?(\d{1,2})$/i); if (b && +b[2]) return { name: b[1], n: +b[2] };
+  const a = t.match(new RegExp(`^(\\d{1,2})\\s+(?!(?:${UNIT})(?:[\\s.]|$))(\\p{L}.*)$`, "iu")); if (a && +a[1]) return { name: a[2][0].toUpperCase() + a[2].slice(1), n: +a[1] };
+  return { name: t, n: 1 };
+}
+const withQty = (name: string, n: number) => n > 1 ? `${name} x${n}` : name;
+function step(it: ShopItem, d: number) {
+  const q = qty(it.text), n = Math.min(99, Math.max(1, q.n + d)); if (n === q.n) return;
+  it.text = withQty(q.name, n); ctx.store.setShopText(it.id, it.text).catch(console.error); draw();
+}
+
+// Novo na lista: o que o outro juntou desde a última vez que vi as compras (guardado só neste telemóvel).
+const SEEN = "shopseen", mineAt = new Set<number>();
+let seen: Set<string> | null = null;
+const loadSeen = () => { try { const s = localStorage.getItem(SEEN); seen = s ? new Set(JSON.parse(s)) : null; } catch { seen = null; } };
+const isNew = (it: ShopItem) => !!seen && !it.done && !seen.has(it.id);
+function markSeen() {
+  if (!loaded) return;
+  seen = new Set(items.map(x => x.id)); try { localStorage.setItem(SEEN, JSON.stringify([...seen])); } catch {}
+}
+
+// Riscados limpam-se sozinhos: cada telemóvel aponta o dia em que viu a compra riscada; no dia seguinte sai.
+const DONE = "shopdone";
+export const autoClear = () => { try { return localStorage.getItem("shopauto") !== "off"; } catch { return true; } };
+export const setAutoClear = (on: boolean) => { try { localStorage.setItem("shopauto", on ? "on" : "off"); } catch {} };
+function clearOld() {
+  let was: Record<string, string> = {}; try { was = JSON.parse(localStorage.getItem(DONE) || "{}"); } catch {}
+  const t = today(), now = Object.fromEntries(items.filter(x => x.done).map(x => [x.id, was[x.id] ?? t]));
+  const old = autoClear() && document.body.dataset.view === "compras" && !document.hidden ? items.filter(x => x.done && now[x.id] < t) : [];
+  for (const x of old) now[x.id] = t; // se carregar em Desfazer, ficam até amanhã
+  try { localStorage.setItem(DONE, JSON.stringify(now)); } catch {}
+  if (old.length) remove(old, old.length === 1 ? "1 riscado saiu da lista" : `${old.length} riscados saíram da lista`);
+}
+
 // O que já está na lista não se repete; se estava riscado, volta a ficar por comprar.
 function addAll(l: string[]) {
-  const have = new Map(items.map(x => [norm(x.text), x])), dup: string[] = [], back: string[] = [], seen = new Set<string>(); let at = Date.now();
+  const setText = (it: ShopItem, t: string) => { it.text = t; ctx.store.setShopText(it.id, t).catch(console.error); }, more: string[] = [];
+  const have = new Map(items.map(x => [norm(qty(x.text).name), x])), dup: string[] = [], back: string[] = [], twice = new Set<string>(); let at = Date.now();
   for (const t of l) {
-    const k = norm(t), it = have.get(k); if (seen.has(k)) continue; seen.add(k);
-    if (!it) ctx.store.addShop(t, at++).catch(err => { console.error(err); toast(`Não foi possível juntar "${t}"`); });
-    else if (it.done) { back.push(it.text); ctx.store.setShopDone(it.id, false).catch(console.error); }
-    else dup.push(it.text);
+    const k = norm(qty(t).name), it = have.get(k); if (twice.has(k)) continue; twice.add(k);
+    if (!it) { mineAt.add(at); ctx.store.addShop(t, at++).catch(err => { console.error(err); toast(`Não foi possível juntar "${t}"`); }); }
+    else if (it.done) { back.push(qty(it.text).name); ctx.store.setShopDone(it.id, false).catch(console.error); if (qty(t).n > 1) setText(it, t); }
+    else if (qty(t).n > 1 && qty(t).n !== qty(it.text).n) { setText(it, withQty(qty(it.text).name, qty(t).n)); more.push(it.text); }
+    else dup.push(qty(it.text).name);
   }
   if (dup.length) toast(dup.length === 1 ? `${dup[0]} já está na lista` : `${dup.length} já estavam na lista`);
+  else if (more.length) toast(more.length === 1 ? `Quantidade mudada: ${qty(more[0]).name}, ${qty(more[0]).n}` : `${more.length} quantidades mudadas`);
   else if (back.length) toast(back.length === 1 ? `${back[0]} voltou à lista` : `${back.length} voltaram à lista`);
 }
 
@@ -39,6 +78,16 @@ function remove(list: ShopItem[], text: string) {
 }
 
 export function initShop() {
+  loadSeen();
+  $("ssend").addEventListener("click", () => {
+    const l = items.filter(x => !x.done).sort((a, b) => a.at - b.at).map(x => { const q = qty(x.text); return `- ${q.name}${q.n > 1 ? ` (${q.n})` : ""}${x.note ? `, ${x.note}` : ""}`; });
+    share("Compras", "Compras:\n" + l.join("\n"), $<HTMLButtonElement>("ssend"));
+  });
+  $("snewb").addEventListener("click", () => { markSeen(); draw(); });
+  // sair das compras (ou da app) com elas à vista: o que lá estava já foi visto
+  let here = location.hash === "#compras";
+  addEventListener("hashchange", () => { const v = location.hash === "#compras"; if (here && !v) { markSeen(); draw(); } here = v; if (v) clearOld(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { if (here) markSeen(); } else if (loaded) { clearOld(); draw(); } });
   $("sform").addEventListener("submit", e => {
     e.preventDefault();
     const i = $<HTMLInputElement>("sin"), l = split(i.value);
@@ -58,7 +107,9 @@ export function initShop() {
     const id = li.dataset.id!, it = items.find(x => x.id === id); if (!it) return;
     const t = e.target as HTMLElement;
     if (t.closest(".ned")) return;
-    if (t.closest(".x")) remove([it], `"${it.text}" apagado`);
+    const qb = t.closest<HTMLElement>(".qs button"); if (qb) { step(it, qb.classList.contains("qm") ? -1 : 1); return; }
+    if (t.closest(".qs")) return;
+    if (t.closest(".x")) remove([it], `"${qty(it.text).name}" apagado`);
     else if (t.closest(".nb")) {
       const same = editing === id || wasEditing === id;
       saveEdit();
@@ -74,7 +125,12 @@ export function initShop() {
 
 export function watchShopData() {
   loaded = false;
-  return ctx.store.watchShop(l => { items = l; draw(); loaded = true; });
+  return ctx.store.watchShop(l => {
+    items = l;
+    if (!seen) { seen = new Set(l.map(x => x.id)); try { localStorage.setItem(SEEN, JSON.stringify([...seen])); } catch {} } // primeira vez: nada é novo
+    for (const x of l) if (mineAt.has(x.at)) seen.add(x.id);
+    draw(); loaded = true; clearOld();
+  });
 }
 
 // A lista guarda as linhas por id e só mexe no que mudou, para um aviso da base de dados a meio não cortar as animações.
@@ -87,7 +143,7 @@ let loaded = false, settleT = 0, layout = "", grow: Animation | undefined;
 
 function newRow(it: ShopItem) {
   const li = document.createElement("li"); li.dataset.id = it.id;
-  li.innerHTML = `<button class="chk"></button><span class="t"><span><span class="tx"></span></span></span>` +
+  li.innerHTML = `<button class="chk"></button><span class="t"><span><span class="tx"></span></span></span><span class="qs"><button type="button" class="qm" aria-label="Menos">−</button><b></b><button type="button" class="qp" aria-label="Mais">+</button></span>` +
     `<button class="nb"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button><button class="x">×</button>`;
   return li;
 }
@@ -99,8 +155,13 @@ function paint(li: HTMLLIElement, it: ShopItem, anim: boolean) {
     if (anim) { void li.offsetWidth; li.classList.add("tk"); }
   }
   chk.setAttribute("aria-label", it.done ? "Desmarcar" : "Marcar como comprado"); chk.setAttribute("aria-pressed", String(it.done));
-  if (tx.textContent !== it.text) tx.textContent = it.text;
-  const edit = editing === it.id, inp = q(".ned"), note = edit ? "" : it.note ?? "", sn = q(".sn");
+  const { name, n } = qty(it.text), qb = q(".qs b")!;
+  if (tx.textContent !== name) tx.textContent = name;
+  if (qb.textContent !== String(n)) qb.textContent = String(n);
+  q(".qs")!.classList.toggle("one", n < 2); q<HTMLButtonElement>(".qm")!.disabled = n < 2; q(".qm")!.setAttribute("aria-label", "Menos " + name); q(".qp")!.setAttribute("aria-label", "Mais " + name);
+  const edit = editing === it.id, inp = q(".ned"), nw = isNew(it), nt = q(".newt");
+  if (!nw) nt?.remove(); else if (!nt) { const s = document.createElement("small"); s.className = "newt"; s.textContent = "Novo"; sp.prepend(s); }
+  const note = edit ? "" : it.note ?? "", sn = q(".sn");
   if (!note) sn?.remove();
   else if (sn) { if (sn.textContent !== note) sn.textContent = note; }
   else { const n = document.createElement("small"); n.className = "sn"; n.textContent = note; sp.append(n); }
@@ -131,6 +192,8 @@ function draw() {
   const done = items.filter(x => x.done).length;
   $("scount").textContent = items.length ? `${items.length - done} por comprar${done ? ` · ${done} riscado${done > 1 ? "s" : ""}` : ""}` : "";
   $<HTMLButtonElement>("sclear").disabled = !done;
+  const nw = items.filter(isNew).length; $("snew").hidden = !nw; $("snewt").textContent = `${ctx.names[other(ctx.me)]} juntou ${nw === 1 ? "1 compra" : `${nw} compras`}`;
+  $("sbtns").hidden = !items.some(x => !x.done);
   drawMarket(items);
 }
 // Acabou de riscar: as linhas marcadas vão para o seu lugar.
@@ -144,7 +207,7 @@ function settle() {
 function place(anim: boolean, movers = new Set<string>()) {
   const ul = $("slist");
   const sorted = [...items].sort((a, b) => Number(rank.get(a.id)) - Number(rank.get(b.id)) || a.at - b.at);
-  const now = JSON.stringify([editing, sorted.map(it => [it.id, it.text, it.note ?? ""])]);
+  const now = JSON.stringify([editing, sorted.map(it => [it.id, qty(it.text).name, it.note ?? "", isNew(it)])]);
   if (now === layout) { for (const it of sorted) paint(rows.get(it.id)!, it, anim); return; } // nada muda de sítio
   layout = now;
 

@@ -8,7 +8,7 @@ let todo: Row[] = [];
 
 export function initRestore() {
   const inp = $<HTMLInputElement>("rsin"), dlg = $<HTMLDialogElement>("rsdlg"), go = $<HTMLButtonElement>("rsgo"), note = $("rsnote"), list = $("rslist");
-  $("restore").addEventListener("click", () => { $<HTMLDialogElement>("odlg").close(); inp.value = ""; inp.click(); });
+  $("restore").addEventListener("click", () => { inp.value = ""; inp.click(); });
   $("rsclose").addEventListener("click", () => dlg.close());
   inp.addEventListener("change", async () => {
     const f = inp.files?.[0]; if (!f) return;

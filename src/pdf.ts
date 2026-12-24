@@ -1,10 +1,10 @@
 // Resumo em PDF para a nutricionista: capa com o logótipo, um cartão por dia com as refeições
 // dos dois lado a lado (eu | o outro), hora em etiqueta, fotos e água em barra.
 import { jsPDF } from "jspdf";
-import type { Entry, Photo, Water } from "./store";
-import { M, ctx, fmtDay, liters, order } from "./util";
+import type { Entry, Person, Photo, Water } from "./store";
+import { M, ctx, fmtDay, liters } from "./util";
 
-export type Data = { from: string; to: string; days: string[]; L: Map<string, Entry>; W: Map<string, Water>; F: Map<string, Photo>; next?: string };
+export type Data = { from: string; to: string; days: string[]; L: Map<string, Entry>; W: Map<string, Water>; F: Map<string, Photo>; who: Person[]; next?: string };
 
 // As letras do PDF só têm o alfabeto latino (acentos e ç incluídos); emojis e afins saem.
 const safe = (s: string) => s.replace(/[\u2028\u2029]/g, "\n").replace(/[→⇒➜]/g, "-").replace(/[^\n\x20-\x7E\xA0-\xFF€–—‘’“”•…]/g, "")
@@ -18,12 +18,12 @@ const INK: RGB = [17, 17, 17], MUT: RGB = [118, 118, 118], LINE: RGB = [228, 228
 export function makePdf(d: Data): Blob {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const PW = 210, PH = 297, MX = 14, CW = PW - MX * 2, PAD = 5, bottom = PH - 16;
-  const who = order(), labelW = 30, gap = 6, colW = (CW - PAD * 2 - labelW - gap) / 2, lh = 4.5, maxPh = 34;
+  const who = d.who, labelW = 30, gap = 6, colW = (CW - PAD * 2 - labelW - gap * (who.length - 1)) / who.length, lh = 4.5, maxPh = 34;
   const colX = (i: number) => MX + PAD + labelW + i * (colW + gap);
   const fill = (c: RGB) => doc.setFillColor(...c), draw = (c: RGB) => doc.setDrawColor(...c), color = (c: RGB) => doc.setTextColor(...c);
   const font = (style: "normal" | "bold", size: number, c: RGB = INK) => { doc.setFont("helvetica", style); doc.setFontSize(size); color(c); };
   const period = `${fmtDay(d.from, { day: "numeric", month: "long" })} a ${fmtDay(d.to, { day: "numeric", month: "long", year: "numeric" })}`;
-  const names = `${ctx.names[who[0]]} e ${ctx.names[who[1]]}`;
+  const names = who.map(p => ctx.names[p]).join(" e ");
 
   // logótipo: colher e garfo brancos num quadrado preto arredondado (igual ao ícone da app)
   const logo = (x: number, y: number, s: number) => {
@@ -142,7 +142,7 @@ export function makePdf(d: Data): Blob {
       water.forEach((w, i) => {
         const x = colX(i);
         if (!w || w.ml <= 0) { font("normal", 10, [190, 190, 190]); doc.text("—", x, y + 3.6); return; }
-        const bw = colW * 0.5, k = Math.min(1, w.ml / Math.max(1, w.goal));
+        const bw = Math.min(55, colW * 0.5), k = Math.min(1, w.ml / Math.max(1, w.goal));
         fill(SOFT); doc.roundedRect(x, y + 1.6, bw, 2.6, 1.3, 1.3, "F");
         if (k > 0) { fill(INK); doc.roundedRect(x, y + 1.6, Math.max(2.6, bw * k), 2.6, 1.3, 1.3, "F"); }
         font("normal", 9.5); doc.text(safe(`${liters(w.ml)} de ${liters(w.goal)}`), x + bw + 3, y + 3.9);

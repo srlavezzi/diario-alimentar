@@ -38,7 +38,7 @@ function drawSheet() {
 }
 export function initLook() {
   applyTheme();
-  $("look").addEventListener("click", () => { $<HTMLDialogElement>("odlg").close(); drawSheet(); $<HTMLDialogElement>("lkdlg").showModal(); });
+  document.addEventListener("setpage", e => { if ((e as CustomEvent).detail === "look") drawSheet(); });
   $("thseg").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLElement>("button[data-t]"); if (!b) return;
     try { localStorage.setItem("theme", b.dataset.t!); } catch {}

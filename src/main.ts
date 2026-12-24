@@ -24,6 +24,8 @@ import { initRestore } from "./backup";
 import { initMarket } from "./market";
 import { initFeel } from "./feel";
 import { initSky } from "./sky";
+import { initSettings } from "./settings";
+import { initTools } from "./mealtools";
 
 const store: Store = new URLSearchParams(location.search).has("demo") ? demoStore() : firebaseStore();
 ctx.store = store;
@@ -47,6 +49,8 @@ initProfile(); onCtx(drawTab);
 initSearch(d => { location.hash = "#dia"; goTo(d); });
 initPull();
 initFeel();
+initSettings();
+initTools();
 
 function route() {
   const v = location.hash.slice(1) in VIEWS ? location.hash.slice(1) : "dia";
@@ -59,15 +63,22 @@ function route() {
   if (v === "mes") loadMonth();
   if (v === "consulta") drawNext();
   if (v === "dia") { label(); growAll(); }
-  try { localStorage.setItem("view", v); } catch {}
   scrollTo(0, 0);
 }
 addEventListener("hashchange", route);
-if (!location.hash) { let v: string | null = null; try { v = localStorage.getItem("view"); } catch {} if (v && v in VIEWS) history.replaceState(null, "", location.pathname + location.search + "#" + v); }
+// Ao abrir, sempre no Dia. Só um recarregar a meio (versão nova, puxar) fica onde estava.
+if (location.hash && (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type !== "reload") history.replaceState(null, "", location.pathname + location.search);
+// O iPhone deixa a app parada em vez de a fechar: ao fim de 15 minutos fora conta como aberta de novo. Menos do que isso não, para não sair das compras a meio.
+let leftAt = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { leftAt = Date.now(); return; }
+  if (!started || !leftAt || Date.now() - leftAt < 15 * 60e3 || document.querySelector("dialog[open]")) return;
+  if (document.body.dataset.view !== "dia") location.hash = "#dia";
+  if (ctx.day !== today()) goTo(today());
+});
 
 const dlg = $<HTMLDialogElement>("dlg");
-$("more").addEventListener("click", () => $<HTMLDialogElement>("odlg").showModal());
-$("names").addEventListener("click", () => { $<HTMLDialogElement>("pfdlg").close(); $<HTMLInputElement>("na").value = ctx.names.a; $<HTMLInputElement>("nb").value = ctx.names.b; dlg.showModal(); });
+for (const id of ["names", "names2"]) $(id).addEventListener("click", () => { $<HTMLDialogElement>("pfdlg").close(); $<HTMLInputElement>("na").value = ctx.names.a; $<HTMLInputElement>("nb").value = ctx.names.b; dlg.showModal(); });
 $("ncancel").addEventListener("click", () => dlg.close());
 $("nf").addEventListener("submit", e => {
   e.preventDefault();
@@ -82,7 +93,7 @@ $("out").addEventListener("click", () => { $<HTMLDialogElement>("odlg").close();
 // Cópia de segurança: junta tudo num ficheiro e só depois se escolhe onde o guardar.
 let copyFile: Blob | null = null;
 $("backup").addEventListener("click", async () => {
-  $<HTMLDialogElement>("odlg").close(); $<HTMLDialogElement>("cdlg").showModal();
+  $<HTMLDialogElement>("cdlg").showModal();
   const t = $("ctext"), b = $<HTMLButtonElement>("csave");
   copyFile = null; b.disabled = true; t.textContent = "A juntar tudo…";
   try {
@@ -150,7 +161,7 @@ for (const ev of ["gesturestart", "gesturechange", "gestureend"]) document.addEv
 
 // Com uma janela aberta, a página de trás não desliza: só se deixa deslizar o que tem scroll dentro da janela.
 document.addEventListener("touchmove", e => {
-  const d = document.querySelector("dialog[open]"); if (!d || !e.cancelable) return;
+  const d = document.querySelector("dialog[open]") && ((e.target as Element).closest?.("dialog[open]") ?? document.querySelector("dialog[open]")); if (!d || !e.cancelable) return;
   for (let el = e.target as Element | null; el && d.contains(el); el = el.parentElement)
     if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) return;
   e.preventDefault();

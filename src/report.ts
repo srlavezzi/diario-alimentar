@@ -3,13 +3,33 @@ import { $, M, P, order, fullDay, addDays, copy, ctx, fmtDay, liters, msg, sendF
 import { bodyList } from "./body";
 import type { Next } from "./store";
 import type { Data } from "./pdf";
-import type { Hora24 } from "./time24";
-import "./time24";
 
 let text = "";
+// O que vai no resumo (fica guardado neste telemóvel).
+type Opt = { who: "both" | "a" | "b"; photos: boolean; water: boolean; times: boolean };
+let opt: Opt = { who: "both", photos: true, water: true, times: true };
+try { opt = { ...opt, ...JSON.parse(localStorage.getItem("ropt") || "{}") }; } catch {}
+const people = () => order().filter(p => opt.who === "both" || opt.who === p);
+function drawOpt() {
+  $("rwho").innerHTML = (["both", ...order()] as const).map(k => `<button type="button" data-w="${k}" aria-pressed="${opt.who === k}"></button>`).join("");
+  $("rwho").querySelectorAll("button").forEach(b => (b.textContent = b.dataset.w === "both" ? "Os dois" : "Só " + ctx.names[b.dataset.w as "a" | "b"]));
+  $("ropt").querySelectorAll<HTMLElement>("button").forEach(b => b.setAttribute("aria-pressed", String(opt[b.dataset.o as "photos"])));
+}
+// Escrever o dia e a hora à mão: só algarismos, a barra e os dois pontos entram sozinhos.
+const digits = (i: HTMLInputElement, sep: string) => { const d = i.value.replace(/\D/g, "").slice(0, 4); i.value = d.length > 2 ? d.slice(0, 2) + sep + d.slice(2) : d; };
+function readDay(v: string) {
+  const m = v.match(/^(\d\d)\/(\d\d)$/); if (!m) return "";
+  const t = today(), y = +t.slice(0, 4);
+  for (const k of [y, y + 1]) { const s = `${k}-${m[2]}-${m[1]}`; if (s >= t) { const d = parse(s); return d.getDate() === +m[1] && d.getMonth() + 1 === +m[2] ? s : ""; } }
+  return "";
+}
 
 export function initReport() {
-  preset(7);
+  preset(7); drawOpt();
+  const keepOpt = () => { try { localStorage.setItem("ropt", JSON.stringify(opt)); } catch {} drawOpt(); $("rout").hidden = $("ract").hidden = true; };
+  $("rwho").addEventListener("click", e => { const b = (e.target as HTMLElement).closest<HTMLElement>("button"); if (b) { opt.who = b.dataset.w as Opt["who"]; keepOpt(); } });
+  $("ropt").addEventListener("click", e => { const b = (e.target as HTMLElement).closest<HTMLElement>("button"); if (b) { const k = b.dataset.o as "photos"; opt[k] = !opt[k]; keepOpt(); } });
+  onCtx(drawOpt);
   document.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach(b => b.addEventListener("click", () => preset(Number(b.dataset.preset))));
   $("rgo").addEventListener("click", build);
   $("rpdf").addEventListener("click", pdf);
@@ -23,16 +43,26 @@ export function initReport() {
   $("nedit").addEventListener("click", () => {
     pick = next.date && next.date >= today() ? next.date : "";
     const base = parse(pick || today()); cm = new Date(base.getFullYear(), base.getMonth(), 1);
-    $<Hora24>("ntime").value = pick ? next.time : "";
+    $<HTMLInputElement>("ntime").value = pick ? next.time : ""; dayText();
+    const wk = lastVisit() ? addDays(lastVisit(), 7) : ""; $("nweek").hidden = !!pick || !wk || wk < today(); $("nweek").dataset.d = wk;
+    if (wk) $("nweek").textContent = "Uma semana depois da última: " + fmtDay(wk, { weekday: "long", day: "numeric", month: "long" });
     $("nclear").hidden = !next.date; $("nmsg").textContent = "";
     drawCal(); dlg.showModal();
   });
+  $("nday").addEventListener("input", () => {
+    const i = $<HTMLInputElement>("nday"); digits(i, "/"); pick = readDay(i.value);
+    $("nmsg").textContent = i.value.length === 5 && !pick ? "Esse dia não existe. Escreve o dia e o mês, por exemplo 31/12." : "";
+    if (pick) { const b = parse(pick); cm = new Date(b.getFullYear(), b.getMonth(), 1); $("ntime").focus(); }
+    drawCal();
+  });
+  $("ntime").addEventListener("input", () => { digits($<HTMLInputElement>("ntime"), ":"); $("nmsg").textContent = ""; });
+  $("nweek").addEventListener("click", () => { pick = $("nweek").dataset.d!; const b = parse(pick); cm = new Date(b.getFullYear(), b.getMonth(), 1); dayText(); drawCal(); $("ntime").focus(); });
   $("nprev").addEventListener("click", () => { cm.setMonth(cm.getMonth() - 1); drawCal(); });
   $("nnext").addEventListener("click", () => { cm.setMonth(cm.getMonth() + 1); drawCal(); });
   $("ncal").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-d]"); if (!b || b.disabled) return;
-    pick = b.dataset.d!; drawCal();
-    if (!$<Hora24>("ntime").value) $<Hora24>("ntime").focus();
+    pick = b.dataset.d!; $("nmsg").textContent = ""; dayText(); drawCal();
+    if (!$<HTMLInputElement>("ntime").value) $("ntime").focus();
   });
   $("nics").addEventListener("click", () => {
     const at = new Date(`${next.date}T${next.time || "09:00"}`), z = (d: Date) => d.toISOString().replace(/[-:]|\.\d+/g, "");
@@ -47,8 +77,8 @@ export function initReport() {
   $("nclear").addEventListener("click", () => { dlg.close(); setNext({ date: "", time: "" }); });
   $("nxf").addEventListener("submit", e => {
     e.preventDefault(); if (!pick) return;
-    const time = $<Hora24>("ntime").value;
-    if (!time) { $("nmsg").textContent = "Escolhe a hora da consulta."; return; }
+    const raw = $<HTMLInputElement>("ntime").value.replace(/\D/g, ""), d = raw.length < 3 ? raw.padStart(2, "0") + "00" : raw.padStart(4, "0"), time = d.slice(0, 2) + ":" + d.slice(2); // "9" = 09:00, "930" = 09:30
+    if (!raw || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) { $("nmsg").textContent = raw ? "Essa hora não existe. Escreve por exemplo 10:30." : "Escreve a hora da consulta."; $("ntime").focus(); return; }
     dlg.close(); setNext({ date: pick, time });
   });
   onCtx(drawNext);
@@ -59,6 +89,7 @@ let next: Next = { date: "", time: "" }, pick = "", cm = new Date();
 export function watchNextData() { ctx.store.watchNext(n => { next = n; drawNext(); }); }
 function setNext(n: Next) { next = n; drawNext(); ctx.store.setNext(n).catch(e => { console.error(e); msg("Não foi possível guardar a consulta."); }); }
 
+const dayText = () => { $<HTMLInputElement>("nday").value = pick ? `${pick.slice(8)}/${pick.slice(5, 7)}` : ""; };
 function drawCal() {
   const y = cm.getFullYear(), m = cm.getMonth(), days = new Date(y, m + 1, 0).getDate(), lead = (new Date(y, m, 1).getDay() + 6) % 7, t = today();
   const ml = cm.toLocaleDateString("pt-PT", { month: "long", year: "numeric" });
@@ -70,12 +101,12 @@ function drawCal() {
     h += `<button type="button" data-d="${ds}" class="${ds === pick ? "sel" : ""}${ds === t ? " today" : ""}" ${ds < t ? "disabled" : ""} aria-pressed="${ds === pick}">${d}</button>`;
   }
   $("ncal").innerHTML = h;
-  $("ntimew").hidden = !pick;
-  $("nchosen").textContent = pick ? fmtDay(pick, { weekday: "long", day: "numeric", month: "long" }) : "";
+  $("nchosen").textContent = pick ? cap(fmtDay(pick, { weekday: "long", day: "numeric", month: "long" })) : "";
   $<HTMLButtonElement>("nsave").disabled = !pick;
 }
 export const nextDate = () => next.date;
 const lastVisit = () => bodyList().filter(b => !b.home).map(b => b.date).filter(d => d <= today()).sort().at(-1) ?? "";
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const daysBetween = (a: string, b: string) => Math.round((+parse(b) - +parse(a)) / 864e5);
 let drawing = 0, tick = 0;
 function countdown(when: Date) {
@@ -124,7 +155,7 @@ async function gather(withPhotos: boolean): Promise<Data | null> {
   let from = $<HTMLInputElement>("rfrom").value, to = $<HTMLInputElement>("rto").value;
   if (!from || !to) return null;
   if (from > to) [from, to] = [to, from];
-  const [log, water, photos] = await Promise.all([ctx.store.range(from, to), ctx.store.waterRange(from, to), withPhotos ? ctx.store.photoRange(from, to) : Promise.resolve([])]);
+  const [log, water, photos] = await Promise.all([ctx.store.range(from, to), opt.water ? ctx.store.waterRange(from, to) : Promise.resolve([]), withPhotos && opt.photos ? ctx.store.photoRange(from, to) : Promise.resolve([])]);
   const days: string[] = []; for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
   const L = new Map(log.map(e => [`${e.date}_${e.p}_${e.m}`, e]));
   // Ceia mais cedo do que o jantar (ou antes das 05:00) foi depois da meia-noite: fica no mesmo dia, mas diz-se.
@@ -132,8 +163,9 @@ async function gather(withPhotos: boolean): Promise<Data | null> {
     const ja = L.get(k.replace(/_ce$/, "_ja"))?.time;
     if (e.time < "05:00" || (ja && e.time < ja)) L.set(k, { ...e, time: `${e.time}, dia seguinte` });
   }
+  if (!opt.times) for (const [k, e] of L) L.set(k, { ...e, time: "" });
   return {
-    from, to, days, L,
+    from, to, days, L, who: people(),
     W: new Map(water.map(w => [`${w.date}_${w.p}`, w])),
     F: new Map(photos.map(f => [`${f.date}_${f.p}_${f.m}`, f])),
   };
@@ -145,7 +177,7 @@ async function build() {
     const d = await gather(false); if (!d) return;
     const long = (s: string) => fmtDay(s, { day: "numeric", month: "long" });
     let out = `Diário alimentar: ${long(d.from)} a ${long(d.to)}\n`;
-    for (const p of order()) {
+    for (const p of d.who) {
       out += `\n=== ${ctx.names[p]} ===\n`;
       for (const day of d.days) {
         const rows = M.map(([m, l]) => { const e = d.L.get(`${day}_${p}_${m}`); if (!e || e.skip) return ""; return `  ${l}${e.time ? ` (${e.time})` : ""}: ${e.text.trim().replace(/\n+/g, "; ") || (e.out ? "(fora de casa)" : e.time ? "—" : "(só foto)")}`; }).filter(Boolean);

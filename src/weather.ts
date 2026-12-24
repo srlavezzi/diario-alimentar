@@ -29,7 +29,7 @@ export function initWeather(onChange: () => void) {
   changed = onChange;
   const b = $("wxtog"), say = $("wxs");
   const show = (t?: string) => { const w = weather(); b.setAttribute("aria-pressed", String(!!place())); say.textContent = t ?? (place() ? (w ? `Agora: ${NAMES[w]}. Dados: Open-Meteo` : "Sem dados de momento") : "Pede a localização uma vez"); };
-  $("look").addEventListener("click", () => show());
+  document.addEventListener("setpage", e => { if ((e as CustomEvent).detail === "look") show(); });
   b.addEventListener("click", () => {
     if (place()) { keep("wxat", null); keep("wx", null); show(); changed(); return; }
     show("A pedir a localização…");

@@ -81,10 +81,12 @@
 
   <section class="view" id="v-mes">
     <div class="mnav"><button class="icon" id="mprev" aria-label="Mês anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="mlabel"></b><button class="icon" id="mnext" aria-label="Mês seguinte"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <div class="seg" id="mview" role="group" aria-label="O que o calendário mostra"></div>
     <div class="card cal" id="mcal"></div>
     <div class="card msum" id="msum" hidden></div>
     <p class="note" id="mlegend"></p>
     <div class="tiles" id="mstats"></div>
+    <div class="card mtodo" id="mtodo" hidden></div>
   </section>
 
   <section class="view" id="v-perfil">
@@ -106,7 +108,8 @@
 
   <section class="view" id="v-compras">
     <form class="addrow" id="sform"><input id="sin" aria-label="Adicionar à lista" placeholder="Adicionar à lista" autocomplete="off" enterkeyhint="done" maxlength="1500"><button class="primary" type="submit">Adicionar</button></form>
-    <button class="ghost" id="market" type="button" hidden>Modo supermercado</button>
+    <div class="todo" id="snew" role="status" hidden><span id="snewt"></span><div class="tbtns"><button type="button" id="snewb">Já vi</button></div></div>
+    <div class="sbtns" id="sbtns" hidden><button class="ghost" id="market" type="button">Modo supermercado</button><button class="ghost" id="ssend" type="button">Mandar lista</button></div>
     <ul class="card list shop" id="slist"></ul>
     <div class="actions"><span class="note" id="scount"></span><button class="ghost" id="sclear">Limpar riscados</button></div>
   </section>
@@ -123,6 +126,8 @@
     <div class="card form">
       <div class="dates"><label>De<input type="date" id="rfrom"></label><label>Até<input type="date" id="rto"></label></div>
       <div class="chips"><button class="chip" id="rlast" hidden>Desde a última consulta</button><button class="chip" data-preset="7">Última semana</button><button class="chip" data-preset="15">Últimos 15 dias</button><button class="chip" data-preset="30">Últimos 30 dias</button></div>
+      <div class="seg" id="rwho" role="group" aria-label="De quem"></div>
+      <div class="chips ropt" id="ropt" role="group" aria-label="O que vai no resumo"><button type="button" class="chip" data-o="photos">Fotos</button><button type="button" class="chip" data-o="water">Água</button><button type="button" class="chip" data-o="times">Horas</button></div>
       <div class="actions two"><button class="primary" id="rpdf">Ver PDF</button><button class="ghost" id="rgo">Ver em texto</button></div>
     </div>
     <div class="actions" id="ract" hidden><button class="ghost" id="rshare">Partilhar texto</button><button class="ghost" id="rcopy">Copiar</button></div>
@@ -152,6 +157,7 @@
 </form></dialog>
 <dialog id="bdlg"><form id="bf">
   <h3 id="btitle" tabindex="-1" autofocus>Nova medição</h3>
+  <label id="bpastew">Colar da consulta<textarea id="bpaste" rows="1" placeholder="Cola aqui a linha" autocomplete="off"></textarea><small class="note" id="bpmsg" role="status"></small></label>
   <label>Data<input type="date" id="bdate"></label>
   <div class="seg" id="bplace" role="group" aria-label="Onde foi"><button type="button" data-h="1" aria-pressed="true">Em casa</button><button type="button" data-h="0" aria-pressed="false">Na consulta</button></div>
   <div id="bform"></div>
@@ -159,23 +165,55 @@
   <div class="actions"><button class="primary" type="submit" id="bsave">Guardar</button><button class="ghost" type="button" id="bcancel">Cancelar</button></div>
 </form></dialog>
 <dialog id="ndlg"><form id="nxf">
-  <h3>Próxima consulta</h3>
+  <h3 tabindex="-1" autofocus>Próxima consulta</h3>
+  <div class="dates"><label>Dia<input id="nday" inputmode="numeric" autocomplete="off" placeholder="31/12" maxlength="5"></label><label>Hora<input id="ntime" inputmode="numeric" autocomplete="off" placeholder="10:30" maxlength="5"></label></div>
+  <p class="nchosen" id="nchosen"></p>
+  <button class="ghost wide" type="button" id="nweek" hidden></button>
   <div class="mnav"><button class="icon" type="button" id="nprev" aria-label="Mês anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="nmlabel"></b><button class="icon" type="button" id="nnext" aria-label="Mês seguinte"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div class="cal pick" id="ncal"></div>
-  <label class="ntime" id="ntimew" hidden><span id="nchosen"></span>A que horas?<hora-24 no-now id="ntime" class="tm big"></hora-24></label>
   <p class="note" id="nmsg"></p>
   <div class="actions"><button class="primary" type="submit" id="nsave" disabled>Guardar</button><button class="ghost" type="button" id="nxcancel">Cancelar</button><button class="link" type="button" id="nclear">Tirar data</button></div>
 </form></dialog>
 <input type="file" id="phin" accept="image/*" hidden>
-<dialog id="odlg" class="sheet"><form method="dialog">
-  <button type="button" class="srow" id="look">Aspeto e som</button>
-  <button type="button" class="srow" id="dates">Datas especiais</button>
-  <button type="button" class="srow" id="catname">Nome do gato</button>
-  <button type="button" class="srow" id="backup">Guardar cópia</button>
-  <button type="button" class="srow" id="restore">Repor cópia</button>
-  <button type="button" class="srow" id="out">Sair da conta</button>
-  <button class="srow mut" value="x">Cancelar</button>
-</form></dialog>
+<dialog id="odlg" class="full">
+  <div class="pbar"><button class="icon" type="button" id="setback" aria-label="Voltar" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="settitle" tabindex="-1" autofocus>Definições</b><button class="ghost sm" type="button" id="setx">Fechar</button></div>
+  <div id="setb">
+    <section data-page="">
+      <div class="card slist">
+        <button type="button" class="sgo" data-go="look"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M12 8h6.500M12 12h8M12 16h6.500"/></svg><span>Aspeto e som<small>Claro ou escuro, sons, vibração, céu</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button type="button" class="sgo" data-go="food"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v5a3 3 0 0 0 6 0V3M8 3v18"/><path d="M17 21V3c-2.500 1.500-3.500 5-3.500 10H17"/></svg><span>Refeições e compras<small>O que aparece no Dia e na lista</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button type="button" class="sgo" data-go="us"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.500"/><circle cx="16.500" cy="10" r="2.700"/><path d="M3 19c.5-3.500 3-5 6-5s5.500 1.500 6 5M16 14.500c2.700 0 4.500 1.300 5 4"/></svg><span>Nomes e datas<small>Os vossos nomes, aniversários, o gato</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button type="button" class="sgo" data-go="acc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.500 3v5.500c0 4.500-3 7.700-7.500 9.500-4.500-1.800-7.500-5-7.500-9.500V6z"/><path d="M9 12l2.200 2.200L15.200 10"/></svg><span>Cópia e conta<small>Guardar, repor, sair</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <p class="note" id="setwho"></p>
+    </section>
+    <section data-page="look" hidden>
+      <div class="seg" id="thseg" role="group" aria-label="Tema"><button type="button" data-t="auto">Automático</button><button type="button" data-t="light">Claro</button><button type="button" data-t="dark">Escuro</button></div>
+      <button type="button" class="mtog" id="sndtog"><span>Sons</span><i></i></button>
+      <button type="button" class="mtog" id="hpttog"><span>Vibração ao tocar</span><i></i></button>
+      <button type="button" class="mtog" id="wxtog"><span>Tempo real no céu<small id="wxs"></small></span><i></i></button>
+      <p class="note">Só neste telemóvel. A cor de cada um muda-se no Perfil, a tocar na foto.</p>
+    </section>
+    <section data-page="food" hidden>
+      <div class="card slist"><button type="button" class="sgo" id="mpick2"><span>Refeições que aparecem<small>Esconde as que não usas</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+      <button type="button" class="mtog" id="shoptog"><span>Limpar riscados sozinho<small>Saem da lista no dia seguinte</small></span><i></i></button>
+      <p class="note">Só neste telemóvel. Se um dos dois tiver isto ligado, os riscados saem da lista de ambos.</p>
+    </section>
+    <section data-page="us" hidden>
+      <div class="card slist"><button type="button" class="sgo" id="names2"><span>Mudar nomes</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" class="sgo" id="dates"><span>Datas especiais<small>Aniversários, namoro e outras</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" class="sgo" id="catname"><span>Nome do gato</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+      <p class="note">Muda nos dois telemóveis.</p>
+    </section>
+    <section data-page="acc" hidden>
+      <div class="card slist"><button type="button" class="sgo" id="backup"><span>Guardar cópia<small>Um ficheiro com tudo o que escreveram</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" class="sgo" id="restore"><span>Repor cópia<small>Junta só o que faltar</small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+      <div class="card slist"><button type="button" class="sgo" id="out"><span>Sair da conta</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    </section>
+  </div>
+</dialog>
+<dialog id="mxdlg"><h3 id="mxtitle" tabindex="-1" autofocus></h3>
+  <div class="seg" id="mxseg" role="group" aria-label="O que fazer"></div>
+  <div id="mxbody"></div>
+  <button class="ghost" type="button" id="mxclose">Fechar</button>
+</dialog>
 <input type="file" id="avin" accept="image/*" hidden>
 <dialog id="pfdlg" class="sheet"><form method="dialog">
   <h3 id="pftitle"></h3>
@@ -184,15 +222,6 @@
   <button type="button" class="srow" id="pfdel" hidden>Remover foto</button>
   <button type="button" class="srow" id="names">Mudar nomes</button>
   <button class="srow mut" value="x">Cancelar</button>
-</form></dialog>
-<dialog id="lkdlg" class="sheet"><form method="dialog">
-  <h3>Aspeto e som</h3>
-  <div class="seg" id="thseg" role="group" aria-label="Tema"><button type="button" data-t="auto">Automático</button><button type="button" data-t="light">Claro</button><button type="button" data-t="dark">Escuro</button></div>
-  <button type="button" class="mtog" id="sndtog"><span>Sons</span><i></i></button>
-  <button type="button" class="mtog" id="hpttog"><span>Vibração ao tocar</span><i></i></button>
-  <button type="button" class="mtog" id="wxtog"><span>Tempo real no céu<small id="wxs"></small></span><i></i></button>
-  <p class="note">Só neste telemóvel. A cor de cada um muda-se no Perfil, a tocar na foto.</p>
-  <button class="srow mut" value="x">Fechar</button>
 </form></dialog>
 <dialog id="ddlg"><h3 tabindex="-1" autofocus>Datas especiais</h3>
   <p class="note">Põe-se uma vez e repete todos os anos. No dia, o topo da app muda para os dois.</p>

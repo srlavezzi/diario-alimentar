@@ -6,7 +6,8 @@ import { shrink } from "./photo";
 import { openPhoto } from "./viewer";
 import { $, M, P, avatar, other, ctx, changed, hiddenMeals, setHiddenMeals, hm, localOk, msg, parse, iso, today, undoToast, onCtx, fullDay } from "./util";
 import { suggestions, applySuggestion, noteDay, noteSaved, lastBefore, recent, RANGE } from "./suggest";
-import { openReact, watchReactDay } from "./react";
+import { moveReact, openReact, watchReactDay } from "./react";
+import { openTools } from "./mealtools";
 import { after, drawRings, progress } from "./ring";
 import { initWater, watchWaterDay } from "./water";
 import { SFX } from "./sound";
@@ -40,7 +41,7 @@ export function initDay() {
         `<div class="phbox" id="f-${p}-${m}" hidden><button class="phimg" type="button" data-p="${p}" data-m="${m}" aria-label="Ver foto"><img alt=""></button><button class="phx" type="button" data-p="${p}" data-m="${m}" aria-label="Tirar foto">×</button></div>` +
         `<div class="mbtns"><button class="skipb" id="k-${p}-${m}" data-p="${p}" data-m="${m}" type="button">Não comi</button>` +
         `<button class="phb" id="pb-${p}-${m}" data-p="${p}" data-m="${m}" type="button" aria-label="Foto"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg><span>Foto</span></button><button class="outb clrb" id="x-${p}-${m}" data-p="${p}" data-m="${m}" type="button" hidden>Limpar</button>` +
-        `<button class="outb" id="o-${p}-${m}" data-p="${p}" data-m="${m}" type="button" hidden>Fora de casa</button><button class="rxb" id="r-${p}-${m}" data-p="${p}" data-m="${m}" type="button" hidden>Reagir</button></div>` +
+        `<button class="outb" id="o-${p}-${m}" data-p="${p}" data-m="${m}" type="button" hidden>Fora de casa</button><button class="rxb" id="r-${p}-${m}" data-p="${p}" data-m="${m}" type="button" hidden>Reagir</button><button class="outb morb" id="mo-${p}-${m}" data-p="${p}" data-m="${m}" type="button" hidden>Mais</button></div>` +
         `<small class="outtag" id="ot-${p}-${m}" hidden>${CUTLERY}<span>${cap(ate(m, 0))}</span></small><span class="rx" data-k="${p}_${m}" role="img" hidden></span>` +
         `<div class="skipped"><span>Não comeu</span><button class="undo" data-p="${p}" data-m="${m}" type="button">Desfazer</button></div>` +
       `</div>`).join("") + `</div></section>`).join("");
@@ -110,6 +111,7 @@ export function initDay() {
   $("grid").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".jbtn, .fbtn, .outb, .rxb"); if (!b || !ready) return;
     const p = b.dataset.p as Person, m = b.dataset.m!;
+    if (b.classList.contains("morb")) { flush(); return openTools(p, m); }
     if (b.classList.contains("clrb")) { before = null; return clearMeal(p, m); }
     if (b.classList.contains("jbtn")) startJoint(m);
     else if (b.classList.contains("rxb")) openReact(p, m, b.closest<HTMLElement>(".meal")!);
@@ -276,6 +278,7 @@ function syncCopy(p: Person, m: string) {
   card.classList.toggle("away", on && !!out[k] && !written(p, m)); // só "fora": fechada diz "Almoçou fora"
   $(`o-${p}-${m}`).hidden = !on || ctx.show !== "both" || !!joint; // em "Ambos", para mudar só um
   $(`o-${p}-${m}`).setAttribute("aria-pressed", String(!!out[k])); $(`ot-${p}-${m}`).hidden = !on || !out[k];
+  $(`mo-${p}-${m}`).hidden = !on || !written(p, m) || !!joint;
   $(`r-${p}-${m}`).hidden = !on || p === ctx.me;
   const f = $(`fo-${m}`), ps = heads(m); f.hidden = !ready || !ps.length; f.setAttribute("aria-pressed", String(ps.length > 0 && ps.every(x => out[x + "_" + m])));
   $(`j-${m}`).hidden = !ready || !!joint || written("a", m) || written("b", m);
@@ -483,7 +486,7 @@ async function addPhoto() {
   } catch (err) { console.error(err); if (date === ctx.day) st(p, m).textContent = "não deu para guardar a foto"; }
 }
 // Esconder refeições (só neste telemóvel).
-function openMeals() {
+export function openMeals() {
   const h = hiddenMeals();
   $("mlist").innerHTML = M.map(([m, l]) => `<button type="button" class="mtog" data-m="${m}" aria-pressed="${!h.has(m)}"><span>${l}</span><i></i></button>`).join("");
   const d = $<HTMLDialogElement>("mdlg"); if (!d.open) d.showModal();
@@ -492,6 +495,45 @@ function applyHidden() {
   const h = hiddenMeals();
   document.querySelectorAll<HTMLElement>(".mrow[data-m]").forEach(s => (s.hidden = h.has(s.dataset.m!)));
   yesterday(); changed();
+}
+
+// Para a janela "Mais" (mealtools.ts): ler, mudar o texto, copiar só uma parte e passar a refeição para outro sítio.
+export const mealText = (p: Person, m: string) => ta(p, m).value;
+export const mealFilled = (p: Person, m: string) => filled(p, m) && !skip[p + "_" + m];
+export function setMealText(p: Person, m: string, text: string) {
+  const k = p + "_" + m; clearTimeout(timers[k]); delete timers[k];
+  ta(p, m).value = text; dirty[k] = true; sg(p, m).hidden = true; save(p, m, ctx.day, text, hr(p, m).value); syncCopy(p, m);
+}
+// põe a refeição exatamente como "s", foto incluída
+function putSnap(date: string, p: Person, m: string, s: Snap) {
+  if (!s.photo && (date !== ctx.day || photos[p + "_" + m])) { if (date === ctx.day) delete photos[p + "_" + m]; ctx.store.delPhoto(date, p, m).catch(console.error); }
+  restore(date, p, m, s);
+}
+const NONE: Snap = { text: "", time: "", skip: false, out: false };
+export function copyTo(p: Person, m: string, text: string) {
+  const o = other(p), day = ctx.day, old = snap(o, m); if (!ready) return;
+  setOpen(null);
+  putSnap(day, o, m, { ...old, text: text[0].toUpperCase() + text.slice(1), time: hr(p, m).value, skip: false, out: !!out[p + "_" + m] });
+  undoToast(`Copiado para ${ctx.names[o]}`, () => putSnap(day, o, m, old));
+}
+export function moveMeal(p: Person, m: string, q: Person, n: string) {
+  if (!ready) return;
+  const day = ctx.day, from = snap(p, m), to = snap(q, n), swap = mealFilled(q, n);
+  setOpen(null);
+  putSnap(day, p, m, swap ? to : NONE); putSnap(day, q, n, from);
+  const undoRx = moveReact(p, m, q, n), name = M.find(x => x[0] === n)![1];
+  undoToast(swap ? "Refeições trocadas" : `Passou para ${name.toLowerCase()} de ${ctx.names[q]}`, () => { putSnap(day, p, m, from); putSnap(day, q, n, to); undoRx(); });
+}
+
+// Marcar de uma vez as minhas refeições que faltam num dia que já passou.
+export function skipDay(date: string, ms: string[], redraw: () => void) {
+  const p = ctx.me;
+  for (const m of ms) { const e: Entry = { date, p, m, text: "", time: "", skip: true, at: Date.now() }; noteSaved(e); ctx.store.put(e).catch(err => { console.error(err); msg("Não foi possível guardar esse dia."); }); }
+  drawWeek(); redraw();
+  undoToast(ms.length === 1 ? "1 refeição marcada" : `${ms.length} refeições marcadas`, () => {
+    for (const m of ms) { noteSaved({ date, p, m }); ctx.store.del(date, p, m).catch(console.error); }
+    drawWeek(); redraw();
+  });
 }
 
 // Aviso do dia anterior: ao passar o dia, lembra as refeições de ontem que ficaram por escrever (minhas).
