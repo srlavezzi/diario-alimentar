@@ -1,4 +1,4 @@
-// Anel do dia: fecha com as refeições escritas hoje e com a água (que vale o mesmo que uma refeição).
+// Anel do dia: fecha só com as refeições de hoje ("Não comi" também conta). A água não entra.
 import type { Person } from "./store";
 import { $, M, ctx, fullDay, liters, today } from "./util";
 import { recent } from "./suggest";
@@ -9,10 +9,7 @@ import { catDo } from "./cat";
 
 export const ring = (p: Person) => `<svg class="ring" data-p="${p}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle class="rf" cx="50" cy="50" r="46" pathLength="100"/></svg>`;
 const meals = (p: Person) => M.filter(([m]) => recent.has(`${today()}_${p}_${m}`)).length;
-export function progress(p: Person) {
-  const full = fullDay(), w = waterToday(p);
-  return (Math.min(full, meals(p)) + Math.min(1, w.ml / Math.max(1, w.goal))) / (full + 1);
-}
+export const progress = (p: Person) => Math.min(1, meals(p) / Math.max(1, fullDay()));
 export const todayText = (p: Person) => { const n = meals(p), w = waterToday(p); return `Hoje: ${n} ${n === 1 ? "refeição" : "refeições"} e ${liters(w.ml)} de água`; };
 
 export function drawRings() {

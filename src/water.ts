@@ -1,6 +1,6 @@
 // Água: um cartão por pessoa que enche como um copo, +250 ml / −. A meta fica gravada em cada dia.
 import type { Person, Water } from "./store";
-import { after, drawRings, progress } from "./ring";
+import { drawRings } from "./ring";
 import { tick } from "./sound";
 import { buzz } from "./feel";
 import { catDo } from "./cat";
@@ -59,7 +59,7 @@ export function initWater() {
   onCtx(render);
 }
 
-// A água de hoje, mesmo com outro dia aberto (para o anel).
+// A água de hoje, mesmo com outro dia aberto (para a frase do Perfil).
 const day0: Record<Person, { date: string; ml: number; goal: number } | null> = { a: null, b: null };
 export const waterToday = (p: Person) => (day0[p]?.date === today() ? day0[p]! : { ml: 0, goal: ctx.goals[p] });
 const goalOf = (p: Person) => cur[p]?.goal ?? ctx.goals[p];
@@ -79,8 +79,8 @@ function bump(p: Person, d: number) {
   write({ date: ctx.day, p, ml, goal: goalOf(p), at: Date.now() });
 }
 function write(w: Water) {
-  const k = `${w.date}_${w.p}`, was = progress(w.p);
-  cur[w.p] = w; unsent[k] = w; render(); after(w.p, was);
+  const k = `${w.date}_${w.p}`;
+  cur[w.p] = w; unsent[k] = w; render();
   ctx.store.putWater(w)
     .catch(e => { console.error(e); msg("Não foi possível guardar a água."); })
     .finally(() => { if (unsent[k] === w) delete unsent[k]; });
