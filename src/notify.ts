@@ -6,12 +6,13 @@ import { $, M, P, ctx, esc, hiddenMeals, liters, onCtx, other, toast, today, und
 import { recent } from "./suggest";
 import { waterToday } from "./water";
 import { nextVisit } from "./report";
+import { pushDates } from "./dates";
 import { PUSH_KEY, PUSH_URL } from "./push-config";
 
 type Own = { t: string; at: string; days: number[]; on: boolean };
-type Prefs = { water: { on: boolean; from: number; to: number; every: number }; meals: { on: boolean; at: string }; visit: boolean; react: boolean; shop: boolean; own: Own[] };
-type Kind = "water" | "meals" | "visit" | "react" | "shop" | "own";
-let prefs: Prefs = { water: { on: false, from: 10, to: 20, every: 2 }, meals: { on: false, at: "21:30" }, visit: true, react: true, shop: false, own: [] };
+type Prefs = { water: { on: boolean; from: number; to: number; every: number }; meals: { on: boolean; at: string }; visit: boolean; dates: boolean; react: boolean; shop: boolean; own: Own[] };
+type Kind = "water" | "meals" | "visit" | "dates" | "react" | "shop" | "own";
+let prefs: Prefs = { water: { on: false, from: 10, to: 20, every: 2 }, meals: { on: false, at: "21:30" }, visit: true, dates: true, react: true, shop: false, own: [] };
 let sub: PushSubscription | null = null, busy = false, show: Kind = "water", days = [0, 1, 2, 3, 4, 5, 6], note = "";
 const demo = new URLSearchParams(location.search).has("demo");
 export const hasPush = !!PUSH_URL || demo;
@@ -33,7 +34,7 @@ let lastSent = "", stateT = 0, skipDay = "";
 const missing = (p: Person) => { const h = hiddenMeals(), t = today(); return M.filter(([m]) => m !== "ce" && !h.has(m) && !recent.has(`${t}_${p}_${m}`)).map(([, l]) => l.toLowerCase()); };
 function state() {
   const one = (p: Person) => { const w = waterToday(p); return { ...("at" in w ? { ml: w.ml, goal: w.goal, at: w.at } : {}), ...(recent.size ? { miss: missing(p) } : {}) }; };
-  return { op: "state", day: today(), a: one("a"), b: one("b"), next: nextVisit() as Next | undefined };
+  return { op: "state", day: today(), a: one("a"), b: one("b"), next: nextVisit() as Next | undefined, dates: pushDates() };
 }
 function sendState(leaving = false) {
   clearTimeout(stateT); stateT = 0;
@@ -100,6 +101,7 @@ function sample(k: Kind): [string, string, string] {
   if (k === "water") { const full = w.ml >= w.goal; return ["Beber água", w.ml && !full ? `Já bebeste ${liters(w.ml)}. Faltam ${liters(w.goal - w.ml)} para a meta.` : full ? `Já bebeste 1 L. Faltam ${liters(Math.max(250, w.goal - 1000))} para a meta.` : `Ainda não marcaste água hoje. A meta é ${liters(w.goal)}.`, hh(Math.min(prefs.water.to, prefs.water.from + prefs.water.every))]; }
   if (k === "meals") { const l = missing(ctx.me), x = l.length ? l : ["jantar"]; return ["Refeições por escrever", `${x.length > 1 ? "Faltam" : "Falta"} ${x.length > 1 ? x.slice(0, -1).join(", ") + " e " + x.at(-1) : x[0]}.`, prefs.meals.at]; }
   if (k === "visit") return ["Consulta amanhã", `Às ${v?.time || "10:30"}.`, "19:00"];
+  if (k === "dates") return [`${o} faz anos hoje`, "Não te esqueças dos parabéns.", "09:00"];
   if (k === "react") return [`${o} reagiu ao teu almoço`, "😋", "13:40"];
   if (k === "shop") return [`${o} juntou às compras`, "Ovos, leite", "18:10"];
   const r = prefs.own.at(-1); return [r?.t || "Levar a marmita", "O teu lembrete", r?.at || "08:00"];
@@ -116,7 +118,7 @@ function draw() {
     : `<button type="button" class="mtog ntmain" id="ntmain" aria-pressed="${on}" ${busy ? "disabled" : ""}><span>Notificações neste telemóvel<small>${busy ? "A ligar…" : on ? "Ligadas" : "Desligadas. Liga para escolheres."}</small></span><i></i></button>`;
   box.innerHTML = master + (note ? `<p class="note ntbad" role="status">${esc(note)}</p>` : "") +
     `<h3 class="sec">Como vai aparecer</h3><div class="ntprev"><img src="icon-192.png" alt="" width="38" height="38"><div><b>${esc(st)}</b><p>${esc(sb)}</p></div><time>${sh}</time></div>` +
-    `<div class="chips" role="group" aria-label="Ver exemplo de">${([["water", "Água"], ["meals", "Refeições"], ["visit", "Consulta"], ["react", "Reações"], ["shop", "Compras"], ["own", "Lembrete"]] as [Kind, string][]).map(([k, t]) => `<button type="button" class="chip${k === show ? " on" : ""}" data-s="${k}" aria-pressed="${k === show}">${t}</button>`).join("")}</div>` +
+    `<div class="chips" role="group" aria-label="Ver exemplo de">${([["water", "Água"], ["meals", "Refeições"], ["visit", "Consulta"], ["dates", "Datas"], ["react", "Reações"], ["shop", "Compras"], ["own", "Lembrete"]] as [Kind, string][]).map(([k, t]) => `<button type="button" class="chip${k === show ? " on" : ""}" data-s="${k}" aria-pressed="${k === show}">${t}</button>`).join("")}</div>` +
     (on ? `<button type="button" class="ghost wide" id="nttest">Mandar este exemplo para o telemóvel</button>` : "") +
     `<fieldset ${on ? "" : "disabled"}><h3 class="sec">O que queres receber</h3>` +
     tog("water", "Beber água", "Só enquanto não chegas à meta", w.on) +
@@ -124,6 +126,7 @@ function draw() {
     tog("meals", "Refeições por escrever", "Se faltar alguma à hora que escolheres", prefs.meals.on) +
     (prefs.meals.on ? `<div class="card ntsub one"><span>A que horas</span><hora-24 class="tm has" id="ntmeal"></hora-24></div>` : "") +
     tog("visit", "Consulta", "Na véspera às 19h e uma hora antes", prefs.visit) +
+    tog("dates", "Datas especiais", "Anos, namoro e outras, no dia às 9h", prefs.dates) +
     tog("react", `Quando ${o} reage`, "Às tuas refeições", prefs.react) +
     tog("shop", `Quando ${o} junta compras`, "Com o que juntou", prefs.shop) +
     `<h3 class="sec">Os teus lembretes</h3>` +
@@ -167,7 +170,7 @@ export function initNotify() {
     if (bad) { $("ownmsg").textContent = bad; return; }
     prefs.own.push({ t, at: ownAt, days: [...days], on: true }); ownAt = ""; days = [0, 1, 2, 3, 4, 5, 6]; show = "own"; i.blur(); save();
   });
-  document.addEventListener("water", noteState); onCtx(noteState);
+  document.addEventListener("water", noteState); document.addEventListener("dates", noteState); onCtx(noteState);
   document.addEventListener("visibilitychange", () => { if (document.hidden && stateT) sendState(true); });
   navigator.serviceWorker?.addEventListener("message", e => { const v = e.data?.ir; if (typeof v === "string" && document.body.classList.contains("in")) { document.querySelectorAll<HTMLDialogElement>("dialog[open]").forEach(d => d.close()); location.hash = "#" + v; } });
 }

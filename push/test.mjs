@@ -18,7 +18,7 @@ assert.ok(okEndpoint("https://web.push.apple.com/abc") && okEndpoint("https://fc
 // horas de Lisboa: verão +1, e o dia do diário só muda às 05:00
 const at = s => Date.parse(s);
 assert.deepEqual(clock(at("2026-07-01T23:30:00Z")), { date: "2026-07-02", time: "00:30", day: "2026-07-01" }); assert.equal(clock(at("2026-12-24T10:00:00Z")).time, "10:00");
-const P = o => cleanPrefs({ visit: false, react: false, ...o }), W = P({ water: { on: true, from: 10, to: 20, every: 2 } }), day = "2026-12-24", S = o => ({ day, a: { ml: 500, goal: 2500, at: 1 }, ...o });
+const P = o => cleanPrefs({ visit: false, dates: false, react: false, ...o }), W = P({ water: { on: true, from: 10, to: 20, every: 2 } }), day = "2026-12-24", S = o => ({ day, a: { ml: 500, goal: 2500, at: 1 }, ...o });
 const T = (h, p, s, d = day) => due(at(`${d}T${h}:00Z`), "a", p, s).map(m => m.t + ": " + m.b);
 assert.deepEqual(T("12:00", W, S()), ["Beber água: Já bebeste 0,5 L. Faltam 2 L para a meta."]);
 for (const h of ["09:00", "11:00", "12:01", "22:00"]) assert.deepEqual(T(h, W, S()), []);
@@ -34,6 +34,12 @@ const O = P({ own: [{ t: "Vitamina", at: "08:00", days: [3] }, { t: "Off", at: "
 assert.deepEqual(T("08:00", O, {}), ["Vitamina: O teu lembrete"]); assert.deepEqual(T("08:00", O, {}, "2026-12-25"), []);
 const bad = cleanPrefs({ water: { on: 1, from: 99, every: 0 }, meals: { at: "25:00" }, own: [{ t: "x".repeat(500), at: "10:00", days: [1, 9, 1] }, { t: "", at: "10:00", days: [1] }] });
 assert.deepEqual([bad.water, bad.meals.at, bad.own.length, bad.own[0].t.length, bad.own[0].days], [{ on: false, from: 10, to: 20, every: 2 }, "21:30", 1, 80, [1]]);
+
+// datas especiais, às 9h do próprio dia
+const DP = P({ dates: true }), DS = { dates: [{ d: "03-10", t: "Rui", k: "a", y: 2000 }, { d: "03-10", t: "Ana", k: "b", y: 2001 }, { d: "02-29", t: "Namoro", k: "n", y: 2024 }, { d: "05-01", t: "Viagem" }] };
+assert.deepEqual(T("09:00", DP, DS, "2027-03-10"), ["Parabéns, Rui!: Hoje fazes 27 anos.", "Ana faz anos hoje: Faz 26 anos. Não te esqueças dos parabéns."]); assert.deepEqual(T("09:01", DP, DS, "2027-03-10"), []); assert.deepEqual(T("09:00", P({}), DS, "2027-03-10"), []);
+assert.deepEqual(T("09:00", DP, DS, "2027-02-28"), ["3 anos de namoro: É hoje. Feliz dia aos dois!"]); assert.deepEqual(T("09:00", DP, DS, "2028-02-28"), []); assert.equal(T("09:00", DP, DS, "2028-02-29").length, 1);
+assert.deepEqual(T("08:00", DP, DS, "2027-05-01"), ["Viagem: É hoje."]); // verão: 9h em Lisboa
 
 // programa inteiro
 const rsa = await wc.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]), other = await wc.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
@@ -64,6 +70,7 @@ assert.equal((await go({ op: "test", t: "Olá", b: "ção 😋", endpoint: A.end
 await go({ op: "event", kind: "react", t: "Ele reagiu", b: "👏" }, ta); assert.deepEqual(got.pop(), ["B", { t: "Ele reagiu", b: "👏", tag: "react", v: "dia" }]);
 await go({ op: "event", kind: "shop", t: "x", b: "y" }, ta); assert.equal(got.length, 0); // compras vêm desligadas
 await go({ op: "prefs", prefs: { shop: true, water: { on: true, from: 10, to: 20, every: 2 } } }, tb); await go({ op: "event", kind: "shop", t: "x", b: "y" }, ta); assert.equal(got.pop()[1].v, "compras");
+await go({ op: "state", day: "2027-01-01", dates: [{ d: "01-02", t: "Ana", k: "b", y: 2001 }, { d: "99-99", t: "x" }, { d: "01-02", t: 5 }] }, ta); await go({ op: "state", day: "2027-01-02" }, tb); assert.equal(mem.get("state").dates.length, 1); // sem datas no pedido, ficam as que havia
 const d0 = "2027-01-04", tk = h => worker.scheduled({ scheduledTime: at(`${d0}T${h}Z`) }, env);
 await go({ op: "state", day: d0, b: { ml: 750, goal: 2000, at: 50 }, a: { miss: ["jantar"] } }, tb); await go({ op: "state", day: d0, b: { ml: 0, goal: 2000, at: 10 } }, ta); // atrasado: ignora-se
 assert.equal(mem.get("state").b.ml, 750); await go({ op: "state", day: "2027-01-03", b: { ml: 9, goal: 1, at: 99 } }, ta); assert.equal(mem.get("state").day, d0);

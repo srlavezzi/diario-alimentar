@@ -74,4 +74,6 @@ export function initDates() {
     save([...list, { d: d.slice(5), t }]); $<HTMLFormElement>("df").reset();
   });
 }
-export const watchDates = () => ctx.store.watchDates(l => { list = l; loaded = true; draw(); });
+export const watchDates = () => ctx.store.watchDates(l => { list = l; loaded = true; draw(); document.dispatchEvent(new Event("dates")); });
+// para as notificações: os anos levam o nome de quem os faz
+export const pushDates = () => loaded ? list.map(x => ({ ...x, t: (x.k === "a" || x.k === "b" ? ctx.names[x.k] : x.t).slice(0, 60) })) : undefined;

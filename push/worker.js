@@ -2,7 +2,7 @@
 // Só entra quem tem sessão iniciada na app com um dos dois emails (guardados como segredos, tal como a chave de envio).
 import { DurableObject } from "cloudflare:workers";
 import { b64, okEndpoint, send, unb64 } from "./webpush.js";
-import { DEFAULTS, cleanPrefs, due } from "./rules.js";
+import { DEFAULTS, cleanDates, cleanPrefs, due } from "./rules.js";
 
 const JWK = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 let keys = null, keysAt = 0;
@@ -46,13 +46,14 @@ export class Avisos extends DurableObject {
     if (x.op === "state") {
       if (!/^\d{4}-\d\d-\d\d$/.test(x.day)) return { error: "dia" };
       const old = await this.get("state", {}); if (old.day > x.day) return { ok: true };
-      const st = { day: x.day, next: old.next };
+      const st = { day: x.day, next: old.next, dates: old.dates };
       for (const q of ["a", "b"]) {
         const was = old[q] ?? {}, base = old.day === x.day ? was : { goal: was.goal }, n = x[q]; if (!n) { st[q] = base; continue; }
         const newer = (num(n.at) ?? 0) >= (base.at ?? 0); // um telemóvel atrasado não apaga a água mais recente
         st[q] = { ...base, ...(newer ? { ml: num(n.ml) ?? 0, goal: num(n.goal) ?? base.goal, at: num(n.at) ?? 0 } : {}), ...(Array.isArray(n.miss) ? { miss: n.miss.slice(0, 5).map(m => str(m, 30)).filter(Boolean) } : {}) };
       }
       if (x.next && /^(\d{4}-\d\d-\d\d)?$/.test(x.next.date)) st.next = { date: x.next.date, time: /^\d\d:\d\d$/.test(x.next.time) ? x.next.time : "" };
+      if (Array.isArray(x.dates)) st.dates = cleanDates(x.dates);
       await S.put("state", st);
       return { any: (await this.get("subs_a", [])).length + (await this.get("subs_b", [])).length > 0 };
     }
