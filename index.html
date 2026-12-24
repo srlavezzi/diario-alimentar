@@ -73,6 +73,7 @@
     <div class="card week" id="week" role="group" aria-label="Dias da semana"></div>
     <div class="todo" id="todoy" hidden><span id="todot"></span><div class="tbtns"><button type="button" id="todono">Não comi</button><button type="button" id="todogo">Escrever</button></div></div>
     <p class="todo" id="wstale" role="status" hidden></p>
+    <div id="pillc" hidden></div>
     <div class="wgrid" id="water"></div>
     <div id="grid"></div>
     <button class="primary wide" id="restno" type="button" hidden>O resto não comi</button>
@@ -101,6 +102,7 @@
       <ul class="card list cons" id="blist"></ul>
       <button class="link ball" id="ball" type="button" hidden></button>
       <button class="card pgoal" id="pgoal" type="button"><span>Meta de água por dia</span><b id="pgoalv"></b><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="card pgoal" id="pillrow" type="button" hidden><span>Pílula e período</span><b id="pillv"></b><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
       <!-- escondido a pedido: os dois já têm o atalho. Tirar o hidden para voltar a ligar um iPhone. -->
       <button class="card pgoal" id="wlink" type="button" hidden><span>Ligar o relógio</span><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
@@ -264,6 +266,10 @@
   <p class="note" id="rsnote" role="status"></p>
   <ul class="list dlist" id="rslist"></ul>
   <div class="actions"><button class="primary" type="button" id="rsgo" hidden>Juntar o que falta</button><button class="ghost" type="button" id="rsclose">Fechar</button></div>
+</dialog>
+<dialog id="pildlg" class="full">
+  <div class="pbar"><button class="icon" type="button" id="pilback" aria-label="Voltar" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="pilt" tabindex="-1" autofocus>Pílula e período</b><button class="ghost sm" type="button" id="pilx">Fechar</button></div>
+  <div id="pilb"></div>
 </dialog>
 <dialog id="mkdlg" class="full">
   <div class="pbar"><b id="mkcount" role="status"></b><button class="ghost sm" type="button" id="mkclose">Sair</button></div>

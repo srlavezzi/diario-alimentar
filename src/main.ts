@@ -10,6 +10,7 @@ import { initBody, watchBodyData } from "./body";
 import { clearHist, initHealth, watchHealthData } from "./health";
 import { initSleep } from "./sleep";
 import { initShop, watchShopData } from "./shop";
+import { initPill, watchPillData } from "./pill";
 import { initReport, watchNextData, drawNext } from "./report";
 import { loadSuggest } from "./suggest";
 import { applyLook, initLook } from "./look";
@@ -43,6 +44,7 @@ initBody();
 initHealth();
 initSleep();
 initShop();
+initPill();
 initMarket();
 initRestore();
 initReport();
@@ -143,7 +145,7 @@ store.onUser(email => {
     store.watchLook(l => { applyLook(l); changed(); });
     store.watchGoals(g => { ctx.goals = g; changed(); });
     subscribe();
-    stops = [watchBodyData(), watchShopData(), watchAvatars(), watchHealthData()];
+    stops = [watchBodyData(), watchShopData(), watchAvatars(), watchHealthData(), watchPillData()];
     loadSuggest().then(() => { yesterday(); drawRings(); noteState(); });
     startNotify();
   }

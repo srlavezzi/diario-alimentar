@@ -14,6 +14,9 @@ export type Body = { date: string; p: Person; at: number; home?: boolean } & Par
 export type Photo = { date: string; p: Person; m: string; data: string; at: number }; // data = JPEG pequeno em data URL
 export type HealthDoc = { date: string; p: Person; raw: string }; // date = dia em que o atalho correu
 export type ShopItem = { id: string; text: string; done: boolean; at: number; note?: string };
+// Pílula: start = 1.º dia de uma cartela de 28 (len comprimidos e o resto pausa); nextAt vale a partir de nextFrom; since = dia em que se ligou.
+export type PillPlan = { on: boolean; start: string; len: number; at: string; every: number; show: boolean; since: string; nextAt?: string; nextFrom?: string };
+export type PillDay = { t?: string; p?: boolean }; // t = "21:04", "sim" (sem hora), "no" (não tomou) ou "" ; p = período
 type Unsub = () => void;
 
 export interface Store {
@@ -68,6 +71,10 @@ export interface Store {
   setShopOrder(l: { id: string; at: number }[]): Promise<void>; // "at" é também o lugar na lista
   delShop(id: string): Promise<void>;
   putShop(it: ShopItem): Promise<void>; // repor um item apagado
+  // pílula e período (só a própria pessoa escreve; as regras da base de dados também o garantem). Fica fora da cópia de segurança.
+  watchPill(cb: (x: { plan: PillPlan | null; days: Record<string, PillDay> }) => void): Unsub;
+  setPillPlan(p: PillPlan): Promise<void>;
+  setPillDay(date: string, x: PillDay): Promise<void>;
   // cópia de segurança: tudo, lido do servidor (falha sem internet, para nunca sair incompleta)
   addMissing(col: string, id: string, data: object): Promise<void>; // repor um registo de uma cópia
   exportAll(): Promise<Record<string, Record<string, unknown>>>;

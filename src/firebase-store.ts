@@ -5,7 +5,7 @@ import {
   collection, doc, setDoc, deleteDoc, updateDoc, writeBatch, addDoc, onSnapshot, query, where, getDocs, getDoc, getDocsFromServer, getDocFromServer, documentId,
 } from "firebase/firestore";
 import { firebaseConfig } from "./firebase-config";
-import { BODY_FIELDS, docId, type Body, type Entry, type Goals, type Photo, type Names, type Person, type ShopItem, type Store, type Water } from "./store";
+import { BODY_FIELDS, docId, type Body, type Entry, type Goals, type Photo, type Names, type Person, type PillDay, type PillPlan, type ShopItem, type Store, type Water } from "./store";
 
 const per = (x: any): Person => (x === "b" ? "b" : "a");
 const num = (x: any) => (typeof x === "number" && isFinite(x) ? x : undefined);
@@ -15,7 +15,7 @@ export function firebaseStore(): Store {
   const auth = getAuth(app);
   auth.languageCode = "pt";
   const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
-  const log = collection(db, "log"), water = collection(db, "water"), body = collection(db, "body"), shop = collection(db, "shop"), photo = collection(db, "photo"), react = collection(db, "react"), health = collection(db, "health");
+  const log = collection(db, "log"), water = collection(db, "water"), body = collection(db, "body"), shop = collection(db, "shop"), photo = collection(db, "photo"), react = collection(db, "react"), health = collection(db, "health"), pill = collection(db, "pill");
   const entry = (x: any): Entry => ({ date: String(x.date), p: per(x.p), m: String(x.m), text: String(x.text ?? ""), at: Number(x.at) || 0, time: /^\d\d:\d\d$/.test(String(x.time ?? "")) ? String(x.time) : "", skip: x.skip === true || undefined, out: x.out === true || undefined });
   const wat = (x: any): Water => ({ date: String(x.date), p: per(x.p), ml: num(x.ml) ?? 0, goal: num(x.goal) ?? 2000, at: Number(x.at) || 0 });
   const bod = (x: any): Body => { const b: Body = { date: String(x.date), p: per(x.p), at: Number(x.at) || 0 }; for (const f of BODY_FIELDS) b[f] = num(x[f]); if (x.home === true) b.home = true; return b; };
@@ -69,6 +69,17 @@ export function firebaseStore(): Store {
     setShopOrder: l => { const b = writeBatch(db); for (const { id, at } of l) b.update(doc(shop, id), { at }); return b.commit(); }, // tudo de uma vez: a lista nunca aparece meio arrumada
     delShop: id => deleteDoc(doc(shop, id)),
     putShop: ({ id, ...x }) => setDoc(doc(shop, id), clean(x)),
+    watchPill: cb => onSnapshot(pill, s => { // "plan" e um documento por mês
+      let plan: PillPlan | null = null; const days: Record<string, PillDay> = {}, D = /^\d{4}-\d\d-\d\d$/, H = /^\d\d:\d\d$/;
+      s.docs.forEach(d => { const x = d.data();
+        if (d.id !== "plan") { for (const [k, v] of Object.entries(x.d ?? {}) as [string, any][]) if (D.test(k)) days[k] = { t: String(v?.t ?? ""), p: v?.p === true }; return; }
+        if (!D.test(x.start) || !H.test(x.at)) return;
+        plan = { on: x.on === true, start: x.start, len: x.len === 24 ? 24 : 21, at: x.at, every: [15, 30, 60].includes(x.every) ? x.every : 30, show: x.show === true, since: D.test(x.since) ? x.since : x.start, ...(H.test(x.nextAt) && D.test(x.nextFrom) ? { nextAt: x.nextAt, nextFrom: x.nextFrom } : {}) };
+      });
+      cb({ plan, days });
+    }, console.error),
+    setPillPlan: p => setDoc(doc(pill, "plan"), clean(p)),
+    setPillDay: (date, x) => setDoc(doc(pill, date.slice(0, 7)), { d: { [date]: x } }, { merge: true }),
     addMissing: (col, id, data) => setDoc(doc(db, col, id), data),
     exportAll: async () => {
       const out: Record<string, Record<string, unknown>> = { config: {} };

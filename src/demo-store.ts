@@ -1,5 +1,5 @@
 // Armazenamento em memória só para testar a interface localmente (?demo).
-import { docId, type Body, type Entry, type Goals, type Photo, type React, type Special, type Names, type ShopItem, type Store, type Water } from "./store";
+import { docId, type Body, type Entry, type Goals, type Photo, type PillDay, type PillPlan, type React, type Special, type Names, type ShopItem, type Store, type Water } from "./store";
 import { DAY_START_H } from "./util";
 
 export function demoStore(): Store {
@@ -10,6 +10,9 @@ export function demoStore(): Store {
   let names: Names = { a: "Ele", b: "Ela" }, goals: Goals = { a: 2500, b: 2000 };
   const react = new Map<string, React>(); let dates: Special[] = [];
   let look = { a: "", b: "" };
+  let pill: PillPlan | null = { on: true, start: ago(65), len: 21, at: "21:00", every: 30, show: false, since: ago(60) };
+  const pillDays: Record<string, PillDay> = {};
+  for (let i = 60; i > 0; i--) { const n = (65 - i) % 28; if (n < 21) pillDays[ago(i)] = { t: i === 7 ? "no" : `21:0${i % 9}` }; else if (n > 22 && n < 27) pillDays[ago(i)] = { p: true }; }
   const subs = new Set<() => void>();
   const fire = () => subs.forEach(f => f());
   const sub = (f: () => void) => { subs.add(f); setTimeout(f, 30); return () => { subs.delete(f); }; };
@@ -87,6 +90,9 @@ export function demoStore(): Store {
     setShopOrder: async l => { for (const { id, at } of l) { const s = shop.get(id); if (s) shop.set(id, { ...s, at }); } fire(); },
     delShop: async id => { shop.delete(id); fire(); },
     putShop: async it => { shop.set(it.id, it); fire(); },
+    watchPill: cb => sub(() => cb({ plan: pill, days: { ...pillDays } })),
+    setPillPlan: async p => { pill = p; fire(); },
+    setPillDay: async (d, x) => { pillDays[d] = { ...pillDays[d], ...x }; fire(); },
     addMissing: async (col, id, data) => { (({ log, water, body, photo, react }) as Record<string, Map<string, any>>)[col]?.set(id, data); fire(); },
     exportAll: async () => ({ log: Object.fromEntries(log), water: Object.fromEntries(water), body: Object.fromEntries(body), shop: Object.fromEntries(shop), photo: Object.fromEntries(photo), react: Object.fromEntries(react), config: { names, goals, next, look, dates: { list: dates } } }),
   };

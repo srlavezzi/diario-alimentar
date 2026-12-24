@@ -1,4 +1,5 @@
 // Separador Perfil: uma pessoa de cada vez, escolhida pela foto. Números grandes que escolhem o gráfico, lista de consultas.
+import { drawPillRow } from "./pill";
 import { BODY_FIELDS, type Body, type BodyField, type Person } from "./store";
 import { $, P, addDays, avatar, order, changed, ctx, esc, fmtDay, liters, msg, localOk, onCtx, pad, today } from "./util";
 import { nextDate } from "./report";
@@ -78,6 +79,7 @@ export function initBody() {
   const inp = (f: BodyField) => `<label>${FIELD[f].l}${unit(f) ? ` (${unit(f)})` : ""}<input id="b-${f}" inputmode="decimal" autocomplete="off" placeholder="Ex.: ${FIELD[f].ph}"><small id="bl-${f}"></small></label>`;
   $("bform").innerHTML = `<div class="mgrid">${TILES.map(inp).join("")}</div>`;
 
+  document.addEventListener("pillrow", () => drawPillRow(chose ? who : ctx.me));
   $("bwho").addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-p]"); if (!b) return;
     const p = b.dataset.p as Person;
@@ -230,6 +232,7 @@ async function save() {
 const mine = () => list.filter(b => b.p === who);
 
 function draw() {
+  drawPillRow(chose ? who : ctx.me);
   if (!chose) who = ctx.me; // abre sempre em mim; troca só se eu escolher
   $("bwho").querySelectorAll<HTMLButtonElement>("button").forEach(b => {
     const p = b.dataset.p as Person, pic = b.querySelector(".pfin")!, h = avatar(p), on = p === who;

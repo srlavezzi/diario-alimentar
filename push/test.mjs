@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createDecipheriv, createECDH, createPublicKey, hkdfSync, verify, webcrypto as wc } from "node:crypto";
 import { registerHooks } from "node:module";
 import { b64, encrypt, okEndpoint, unb64, vapid } from "./webpush.js";
-import { DEFAULTS, cleanPrefs, clock, due } from "./rules.js";
+import { DEFAULTS, cleanPill, cleanPrefs, clock, due, pillDue } from "./rules.js";
 registerHooks({ resolve: (s, c, n) => s === "cloudflare:workers" ? { url: "data:text/javascript,export class DurableObject{constructor(c,e){this.ctx=c;this.env=e}}", shortCircuit: true } : n(s, c) });
 const { default: worker, Avisos } = await import("./worker.js");
 
@@ -41,6 +41,17 @@ assert.deepEqual(T("09:00", DP, DS, "2027-03-10"), ["Parabéns, Rui!: Hoje fazes
 assert.deepEqual(T("09:00", DP, DS, "2027-02-28"), ["3 anos de namoro: É hoje. Feliz dia aos dois!"]); assert.deepEqual(T("09:00", DP, DS, "2028-02-28"), []); assert.equal(T("09:00", DP, DS, "2028-02-29").length, 1);
 assert.deepEqual(T("08:00", DP, DS, "2027-05-01"), ["Viagem: É hoje."]); // verão: 9h em Lisboa
 
+// pílula: cartela a começar a 1/3/2027; repete até 3 vezes, cala-se marcada e na pausa
+const K = o => cleanPill({ on: true, start: "2027-03-01", len: 21, at: "21:00", every: 30, done: [], ...o }), Q = (d, h, o) => pillDue(at(`${d}T${h}:00Z`), K(o)).map(m => m.t);
+assert.deepEqual(["20:59", "21:00", "21:15", "21:30", "22:00", "22:30", "23:00"].map(h => Q("2027-03-10", h)[0]), [undefined, "Lembrete das 21:00", undefined, "Ainda por marcar", "Ainda por marcar", "Ainda por marcar", undefined]);
+assert.deepEqual(Q("2027-03-10", "21:30", { done: ["2027-03-10"] }), []); assert.deepEqual(Q("2027-03-10", "21:00", { on: false }), []);
+assert.equal(pillDue(at("2027-03-21T21:00:00Z"), K({ show: true }))[0].b, "É a última da cartela. Amanhã começa a pausa."); assert.deepEqual(Q("2027-03-22", "21:00"), []); assert.equal(Q("2027-03-22", "21:00", { len: 24 }).length, 1);
+assert.deepEqual(Q("2027-03-28", "20:00"), ["Recomeça amanhã"]); assert.deepEqual(Q("2027-03-29", "20:00"), ["Lembrete das 21:00"]); // a hora de verão começa a 28/3
+assert.deepEqual(Q("2027-02-28", "21:00"), ["Recomeça amanhã"]); assert.deepEqual(Q("2027-02-27", "21:00"), []); // antes de começar
+const NX = { nextAt: "22:30", nextFrom: "2027-03-29" }; assert.deepEqual(Q("2027-03-10", "21:00", NX), ["Lembrete das 21:00"]); assert.deepEqual(Q("2027-03-29", "20:00", NX), []); assert.deepEqual(Q("2027-03-29", "21:30", NX), ["Lembrete das 22:30"]);
+assert.deepEqual(Q("2027-03-11", "00:00", { at: "23:30" }), ["Ainda por marcar"]); assert.deepEqual(Q("2027-03-11", "00:00", { at: "23:30", done: ["2027-03-10"] }), []); // depois da meia-noite ainda é o mesmo dia
+assert.equal(cleanPill({ on: true, start: "x", at: "21:00" }), null);
+
 // programa inteiro
 const rsa = await wc.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]), other = await wc.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
 const vk = await wc.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]), vp = b64(await wc.subtle.exportKey("raw", vk.publicKey)), vd = (await wc.subtle.exportKey("jwk", vk.privateKey)).d;
@@ -76,5 +87,7 @@ await go({ op: "state", day: d0, b: { ml: 750, goal: 2000, at: 50 }, a: { miss: 
 assert.equal(mem.get("state").b.ml, 750); await go({ op: "state", day: "2027-01-03", b: { ml: 9, goal: 1, at: 99 } }, ta); assert.equal(mem.get("state").day, d0);
 await tk("11:58:00"); await tk("12:00:30"); await tk("12:00:40"); await tk("12:01:00"); assert.deepEqual(got.splice(0).map(g => [g[0], g[1].b]), [["B", "Já bebeste 0,75 L. Faltam 1,25 L para a meta."]]); // nunca repete
 await tk("14:03:00"); assert.equal(got.splice(0).length, 1); // minutos falhados recuperam-se
+await go({ op: "prefs", prefs: { visit: false, dates: false } }, tb); await go({ op: "pill", on: true, start: d0, len: 21, at: "15:00", every: 30, show: true }, tb); await tk("15:00:00"); assert.deepEqual(got.splice(0).map(g => [g[0], g[1].t]), [["B", "Hora da pílula"]]); // só para ela
+await go({ op: "pill", on: true, start: d0, len: 21, at: "15:00", every: 30, done: [d0] }, tb); await tk("15:30:00"); assert.equal(got.length, 0); assert.equal((await go({ op: "pill", start: 1 }, tb))[0], 400); await go({ op: "prefs", prefs: { water: { on: true, from: 10, to: 20, every: 2 } } }, tb);
 gone = B.endpoint; await tk("16:00:00"); assert.equal(mem.get("subs_b").length, 0); await go({ op: "off", endpoint: A.endpoint }, ta); assert.equal((await go({ op: "state", day: d0 }, ta))[1].any, false);
 console.log("notificações: tudo certo");

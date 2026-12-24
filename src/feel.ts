@@ -62,7 +62,7 @@ const SOUNDS: [string, (b: HTMLElement) => void][] = [
   ["#next, #mnext, #nnext", () => SFX.step(1)],
   ["#more, #find, .h24v, .phimg, .sgo, .morb, #market, #mpick, #bnew, #nedit, .rxb", () => SFX.open()],
   ["#setback", () => {}],
-  [".fold, .mut, #setx, #mxclose, #mkclose, .pvx, #qclose, #pclose, #dclose, #cclose, #ncancel, #bcancel, #nxcancel, #gcancel, #crno, #catx", () => SFX.close()],
+  [".fold, .mut, #setx, #pilx, #pilback, #mxclose, #mkclose, .pvx, #qclose, #pclose, #dclose, #cclose, #ncancel, #bcancel, #nxcancel, #gcancel, #crno, #catx", () => SFX.close()],
 ];
 
 export function initFeel() {

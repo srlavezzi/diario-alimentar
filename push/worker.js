@@ -2,7 +2,7 @@
 // Só entra quem tem sessão iniciada na app com um dos dois emails (guardados como segredos, tal como a chave de envio).
 import { DurableObject } from "cloudflare:workers";
 import { b64, okEndpoint, send, unb64 } from "./webpush.js";
-import { DEFAULTS, cleanDates, cleanPrefs, due } from "./rules.js";
+import { DEFAULTS, cleanDates, cleanPill, cleanPrefs, due, pillDue } from "./rules.js";
 
 const JWK = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
 let keys = null, keysAt = 0;
@@ -57,6 +57,7 @@ export class Avisos extends DurableObject {
       await S.put("state", st);
       return { any: (await this.get("subs_a", [])).length + (await this.get("subs_b", [])).length > 0 };
     }
+    if (x.op === "pill") { const v = cleanPill(x); if (!v) return { error: "pílula" }; await S.put("pill_" + p, v); return { ok: true }; } // cada um só mexe no seu
     if (x.op === "event" && (x.kind === "react" || x.kind === "shop")) {
       const prefs = await this.get("prefs_" + o, DEFAULTS); if (!prefs[x.kind]) return { sent: 0 };
       return { sent: await this.push(o, { t: str(x.t, 60), b: str(x.b, 140), tag: x.kind, v: x.kind === "shop" ? "compras" : "dia" }) };
@@ -70,8 +71,8 @@ export class Avisos extends DurableObject {
     const state = await this.get("state", {}); let n = 0;
     for (const p of ["a", "b"]) {
       if (!(await this.get("subs_" + p, [])).length) continue;
-      const prefs = await this.get("prefs_" + p, DEFAULTS);
-      for (let m = Math.max(last + 1, now - 9); m <= now; m++) for (const msg of due(m * 60e3, p, prefs, state)) n += await this.push(p, msg);
+      const prefs = await this.get("prefs_" + p, DEFAULTS), pill = await this.get("pill_" + p);
+      for (let m = Math.max(last + 1, now - 9); m <= now; m++) for (const msg of [...due(m * 60e3, p, prefs, state), ...pillDue(m * 60e3, pill)]) n += await this.push(p, msg);
     }
     return n;
   }

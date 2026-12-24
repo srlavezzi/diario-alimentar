@@ -25,6 +25,24 @@ export function cleanPrefs(x) {
   };
 }
 
+// Pílula: start = 1.º dia de uma cartela de 28; os comprimidos são os primeiros "len", o resto é pausa.
+const DAY = /^\d{4}-\d\d-\d\d$/;
+export function cleanPill(x) {
+  if (!DAY.test(x?.start) || !HM.test(x.at)) return null;
+  return { on: x.on === true, start: x.start, len: x.len === 24 ? 24 : 21, at: x.at, every: [15, 30, 60].includes(x.every) ? x.every : 30, show: x.show === true,
+    ...(HM.test(x.nextAt) && DAY.test(x.nextFrom) ? { nextAt: x.nextAt, nextFrom: x.nextFrom } : {}), done: (Array.isArray(x.done) ? x.done : []).filter(d => DAY.test(d)).slice(0, 5) };
+}
+const since5 = t => (mins(t) - 300 + 1440) % 1440; // minutos desde as 05:00, quando muda o dia do diário
+export function pillDue(ms, x) {
+  if (!x?.on) return [];
+  const { time, day } = clock(ms), n = Math.round((Date.parse(day) - Date.parse(x.start)) / 864e5); if (n < -1) return [];
+  const c = n < 0 ? 28 : n % 28 + 1, at = x.nextAt && day >= x.nextFrom ? x.nextAt : x.at, late = since5(time) - since5(at), m = (t, b) => [{ t, b, tag: "pilula", v: "dia" }];
+  if (c > x.len) return c === 28 && late === 0 ? (x.show ? m("Cartela nova amanhã", n < 0 ? "Amanhã é o primeiro comprimido." : "Hoje é o último dia da pausa.") : m("Recomeça amanhã", "Abre o diário para ver.")) : [];
+  if (x.done.includes(day) || late < 0 || late % x.every || late > 3 * x.every) return [];
+  if (late) return x.show ? m("Já tomaste a pílula?", "Ainda não está marcada.") : m("Ainda por marcar", "Abre o diário quando puderes.");
+  return x.show ? m("Hora da pílula", c === x.len ? "É a última da cartela. Amanhã começa a pausa." : `Dia ${c} de ${x.len}.`) : m("Lembrete das " + at, "Abre o diário.");
+}
+
 export function waterMsg(w) { const ml = w?.ml ?? 0, goal = w?.goal ?? 2000; return { t: "Beber água", b: ml ? `Já bebeste ${L(ml)}. Faltam ${L(goal - ml)} para a meta.` : `Ainda não marcaste água hoje. A meta é ${L(goal)}.`, tag: "agua", v: "dia" }; }
 // Datas especiais. k: "a" ou "b" = anos dessa pessoa (t é o nome), "n" = namoro; sem k é uma data vossa.
 const MD = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;

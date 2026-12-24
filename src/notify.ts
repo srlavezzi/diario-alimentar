@@ -47,6 +47,9 @@ export function noteState() { if (!stateT) stateT = window.setTimeout(sendState,
 // avisar o outro na hora: reagi à refeição dele, ou juntei compras
 export function tell(kind: "react" | "shop", t: string, b: string) { if (hasPush) call({ op: "event", kind, t, b }).catch(() => {}); }
 
+export const pushOn = () => !!sub;
+export const sendPill = (x: object) => call({ op: "pill", ...x });
+
 // ---- ligar e desligar
 const reg = () => navigator.serviceWorker.ready;
 const bytes = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -71,7 +74,7 @@ async function turnOff() {
   catch (e) { console.error(e); sub = s; remember(); note = "Não deu para desligar. Tenta outra vez com internet."; draw(); }
 }
 const DENIED = ios ? "O iPhone está a bloquear. Abre Definições, Notificações, Diário e liga Permitir notificações." : "As notificações desta página estão bloqueadas. Liga-as nas definições do navegador.";
-const remember = () => { try { localStorage.setItem(KEY, JSON.stringify({ on: !!sub, prefs })); } catch {} };
+const remember = () => { try { localStorage.setItem(KEY, JSON.stringify({ on: !!sub, prefs })); } catch {} document.dispatchEvent(new Event("pushchange")); };
 let saveT = 0;
 function save() { remember(); draw(); clearTimeout(saveT); saveT = window.setTimeout(() => { if (sub) call({ op: "prefs", prefs }).catch(e => { console.error(e); toast("Não foi possível guardar. Tenta com internet."); }); }, 500); }
 
